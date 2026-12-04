@@ -39,11 +39,17 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 <!-- ============ 今天 ============ -->
 <style>
 .hello{margin-bottom:6px}.hello .d{font-size:15px;color:var(--mute)}
-.orbwrap{display:grid;place-items:center;margin:64px 0 50px}
+.orbwrap{position:relative;display:grid;place-items:center;margin:64px 0 0}
 .orb{width:min(60vw,230px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;
   background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.55),transparent 55%),radial-gradient(circle,var(--o1),var(--o2));
   box-shadow:0 0 0 14px color-mix(in srgb,var(--o2) 12%,transparent),0 0 0 30px color-mix(in srgb,var(--o2) 5%,transparent);
-  animation:breathe 10s ease-in-out infinite;color:var(--warmink);--o1:#f9dcc8;--o2:#eeb393}
+  animation:breathe 10s ease-in-out infinite;color:var(--warmink);--o1:#f9dcc8;--o2:#eeb393;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative;z-index:1;transition:filter .3s}
+.orb.guiding{animation:none;transition:transform var(--bt,4s) ease-in-out,filter .3s}.orb.press{filter:saturate(1.12) brightness(1.04)}
+.orb .n,.orb .l{transition:opacity .5s}.orb.fade .n,.orb.fade .l{opacity:0}.orb.guiding .n{font-size:40px}
+.ripple{position:absolute;left:50%;top:50%;width:min(60vw,230px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(1);pointer-events:none;z-index:0;border:2px solid rgba(238,179,147,.55);animation:ripple 2.2s cubic-bezier(.2,.6,.3,1) forwards}
+.ripple.soft{border:0;background:radial-gradient(circle,rgba(249,220,200,.45),rgba(249,220,200,0) 70%)}
+@keyframes ripple{to{transform:translate(-50%,-50%) scale(1.45);opacity:0}}
+.orbhint{text-align:center;font-size:13px;color:var(--mute);margin:52px 0 14px;min-height:1.6em}
 .orb.notice{--o1:#f6cdb2;--o2:#e39b78}.orb.care{--o1:#f2c0b2;--o2:#d27f6d}
 .orb .n{font-family:"LXGW WenKai TC",serif;font-size:64px;line-height:1}.orb .l{font-size:15px}
 @keyframes breathe{0%,100%{transform:scale(1)}40%{transform:scale(1.06)}}
@@ -72,7 +78,8 @@ details.why a{color:inherit}
 <section class="view" id="v-today"><div class="col">
   <div class="inapp" id="inapp" hidden><b>目前是在 LINE 等 App 裡打開的</b><p>App 內建的視窗可能會清掉紀錄，也沒辦法分享圖片。請改用手機的瀏覽器開啟，再加入主畫面。</p><a class="btn pri" id="openExt" href="#">用瀏覽器開啟</a><p class="small" style="margin:10px 0 0">如果按了沒反應：點右上角「⋯」，選「用預設瀏覽器開啟」。</p></div>
   <div class="hello"><h1 id="hi">你好</h1><div class="d" id="dateLine"></div></div>
-  <div class="orbwrap"><div class="orb" id="orb" role="img"><div><div class="n" id="orbN">0</div><div class="l">近 30 天頭痛天數</div></div></div></div>
+  <div class="orbwrap" id="orbWrap"><div class="orb" id="orb" role="button" tabindex="0"><div><div class="n" id="orbN">0</div><div class="l" id="orbL">近 30 天頭痛天數</div></div></div></div>
+  <p class="orbhint" id="orbHint">輕點，一起呼吸三次</p>
   <p class="say" id="say">載入中…</p>
   <div class="week" id="week" aria-label="最近七天"></div>
   <p class="wkey" aria-hidden="true">不痛 <i style="background:var(--line)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i><i style="background:var(--p4)"></i> 很痛<span style="margin-left:18px">點一下看那天</span></p>
@@ -367,8 +374,8 @@ function sentence(m,lv){if(!S.entries.length)return'還沒有紀錄。下次頭�
 function renderToday(m){const h=new Date().getHours();
   $('#hi').textContent=h<5?'夜深了':h<11?'早安':h<14?'午安':h<18?'下午好':'晚安';
   const d=new Date();$('#dateLine').textContent=`${d.getMonth()+1} 月 ${d.getDate()} 日　星期${'日一二三四五六'[d.getDay()]}`;
-  const lv=level(m);const orb=$('#orb');orb.className='orb'+(lv==='calm'?'':' '+lv);$('#orbN').textContent=m.headache_days_30d;
-  orb.setAttribute('aria-label',`近 30 天頭痛 ${m.headache_days_30d} 天`);$('#say').textContent=sentence(m,lv);
+  const lv=level(m);S.orbLv=lv;S.orbN=m.headache_days_30d;if(!B.on){const orb=$('#orb');orb.className='orb'+(lv==='calm'?'':' '+lv);$('#orbN').textContent=m.headache_days_30d;
+  orb.setAttribute('aria-label',`近 30 天頭痛 ${m.headache_days_30d} 天。輕點，一起呼吸三次`)}$('#say').textContent=sentence(m,lv);
   const t=today();let w='';for(let i=6;i>=0;i--){const k=addDays(t,-i);const mx=Math.max(0,...S.entries.filter(e=>ekey(e)===k).map(e=>+e.intensity||0));const lvl=LV(mx);
     w+=`<button data-day="${k}" aria-label="${+k.slice(5,7)} 月 ${+k.slice(8)} 日${mx?`，最痛 ${mx} 分`:'，沒有頭痛'}"><i class="dot${lvl?' i'+lvl:''}${i===0?' today':''}"></i>${'日一二三四五六'[parseLocal(k).getDay()]}</button>`}
   $('#week').innerHTML=w;
@@ -378,6 +385,23 @@ function renderToday(m){const h=new Date().getHours();
   const hasS=S.entries.some(e=>e.sample);
   $('#sampleBox').innerHTML=hasS?'目前包含範例資料　<button class="btn ghost" id="clearSample" style="min-height:40px">清除範例</button>':(!S.entries.length?'<button class="btn ghost" id="loadSample" style="min-height:40px">先看看範例</button>':'');
 }
+
+
+/* ---------- 首頁呼吸圓：輕點，一起呼吸三次 ---------- */
+const B={on:false,t:null,round:0};
+function ripple(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const w=$('#orbWrap');
+  [['soft',0],['',0],['',380]].forEach(([c,d])=>setTimeout(()=>{const r=document.createElement('span');r.className='ripple'+(c?' '+c:'');w.appendChild(r);setTimeout(()=>r.remove(),2400)},d))}
+function orbBase(){const lv=S.orbLv||'calm';return'orb guiding'+(lv==='calm'?'':' '+lv)}
+function orbText(n,l){const o=$('#orb');o.classList.add('fade');setTimeout(()=>{$('#orbN').textContent=n;$('#orbL').textContent=l;o.classList.remove('fade')},250)}
+function startOrb(){if(!KB)return;const b=KB.ease_mode.breathing,o=$('#orb'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  B.on=true;B.round=0;ripple();o.className=orbBase()+' press';setTimeout(()=>o.classList.remove('press'),300);$('#orbHint').textContent='再點一下就停止';
+  const inhale=()=>{B.round++;if(B.round>3){stopOrb(true);return}o.style.setProperty('--bt',b.inhale_s+'s');if(!still)o.style.transform='scale(1.1)';orbText('吸氣',`${B.round}／3`);B.t=setTimeout(exhale,b.inhale_s*1000)};
+  const exhale=()=>{o.style.setProperty('--bt',b.exhale_s+'s');if(!still)o.style.transform='scale(.94)';orbText('吐氣',`${B.round}／3`);B.t=setTimeout(inhale,b.exhale_s*1000)};
+  B.t=setTimeout(inhale,350)}
+function stopOrb(done){if(!B.on)return;clearTimeout(B.t);B.on=false;const o=$('#orb');o.style.setProperty('--bt','1.2s');o.style.transform='';
+  orbText(String(S.orbN??0),'近 30 天頭痛天數');$('#orbHint').textContent='輕點，一起呼吸三次';
+  setTimeout(()=>{if(!B.on){o.style.removeProperty('--bt');o.className='orb'+((S.orbLv||'calm')==='calm'?'':' '+S.orbLv)}},1300);if(done)ripple()}
+function toggleOrb(){B.on?stopOrb(false):startOrb()}
 
 /* ---------- 發作中 ---------- */
 let bTimer=null;
@@ -631,11 +655,13 @@ function render(){if(!KB)return;const v=view(),m=metrics();
   document.body.classList.toggle('nobar',v==='log');
   const tab=v;$$('.tabbar a').forEach(a=>{if(a.dataset.v===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='today')renderToday(m);if(v==='ease')renderEase(m);if(v==='history')renderHistory();if(v==='report')renderReport();if(v==='learn')renderLearn()}
-function onRoute(){const v=view();if(v!=='log'&&v!==last)S.prev=v;if(v==='log'){if(last!=='log')renderForm()}
+function onRoute(){const v=view();if(v!=='today')stopOrb(false);if(v!=='log'&&v!==last)S.prev=v;if(v==='log'){if(last!=='log')renderForm()}
   if(v==='ease'&&KB)startBreath();else stopBreath();last=v;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',onRoute);
 function openLog(){S.editing=null;S.prefill=null;if(view()==='log'){renderForm()}else location.hash='#log'}
 $('#plusBtn').addEventListener('click',openLog);
+$('#orb').addEventListener('click',toggleOrb);
+$('#orb').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();toggleOrb()}});
 $('#painBtn').addEventListener('click',()=>location.hash='#ease');
 $('#prevM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m-2,1)).slice(0,7);render()});
 $('#nextM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m,1)).slice(0,7);render()});
