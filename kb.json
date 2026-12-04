@@ -1,12 +1,13 @@
 {
   "meta": {
     "name": "尋跡 Trace：知識庫",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "last_reviewed": "2026-12-05",
     "locale": "zh-TW",
     "status": "整理自國際頭痛分類、臨床指引與台灣衛教資料，每一條都附出處",
     "disclaimer": "本工具僅協助記錄與整理，不提供診斷或處方。任何紅旗警訊請立即就醫；用藥請詳閱包裝說明並諮詢藥師或醫師。",
     "changelog": [
+      "0.7.0：新增 weather 區塊（自動帶入天氣與氣壓變化、縣市清單、天氣代碼文字、氣壓觀察句與門檻）與 4 個來源",
       "0.6.0：「和平常不太一樣」即使沒勾任何警訊也會提醒就醫評估：新增欄位規則 r_differs、指標 differs_days_30d 與今天頁規則 r_pattern_change",
       "0.5.2：儲存時檢查的規則加上精簡的 action.toast（16 字內），提示泡泡不再換行",
       "0.5.1：頁面拿掉「草稿、尚未審閱」標示，改為說明內容來源（使用者決定）",
@@ -26,7 +27,8 @@
       "rules": "宣告式規則。condition 使用 all/any + {metric|field, op, value}；op 支援 >=, >, <=, <, ==, in, includes_level（紅旗等級）, same_day_shared_ingredient（同日重複成分，比對 otc_medications.ingredients）。只含 metric 的規則顯示在總覽；含 field 的規則在儲存每筆紀錄時檢查。",
       "ui_layers": "介面分三層：可以做的事（按鈕與選項）→ 需要知道的事（short、one_liner，一句話）→ 為什麼／更多（label、cautions、sources，預設收起）。改文案時請維持 short 在 16 字內、one_liner 在 24 字內。",
       "pausable": "rules 或 red_flags 標記 pausable_when_seeing_doctor: true 的提醒，在使用者按下「我已經在看醫生了」後暫停 seeing_doctor_pause_days 天。藥物過度使用與緊急警訊不可暫停。",
-      "toast": "含 field 的規則若有 action.toast，存檔後的提示泡泡會用它（16 字內）；沒有才用 message。"
+      "toast": "含 field 的規則若有 action.toast，存檔後的提示泡泡會用它（16 字內）；沒有才用 message。",
+      "weather": "自動帶入天氣用。pressure_drop_hpa 是本工具為了分組比較訂的分界（和 24 小時前相比的海平面氣壓），不是醫學標準。觀察句依頭痛次數分階段：min_early 次以上出現初步比例，min_confident 次以上才直接下結論；higher_margin 是頭痛時的比例要比平常高多少才說「比較常」。places 是台灣 22 縣市的大約中心點，定位後找最近的縣市，只存縣市名稱與粗略座標。"
     }
   },
   "sources": [
@@ -197,6 +199,30 @@
       "title": "衛福部國健署：居家量血壓 722 原則",
       "url": "https://mohw.gov.tw/cp-6564-74604-1.html",
       "type": "台灣政府"
+    },
+    {
+      "id": "bp_review_2025",
+      "title": "Impact of Barometric Pressure Changes on the Severity, Frequency, and Duration of Migraine Attacks: A Systematic Review（Cureus 2025）",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12617017/",
+      "type": "系統性回顧"
+    },
+    {
+      "id": "weather_review_2024",
+      "title": "Whether Weather Matters with Migraine（Curr Pain Headache Rep 2024）",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10940451/",
+      "type": "文獻回顧"
+    },
+    {
+      "id": "kimoto_2011",
+      "title": "Influence of barometric pressure in patients with migraine headache（Intern Med 2011）",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21921370/",
+      "type": "研究"
+    },
+    {
+      "id": "open_meteo",
+      "title": "Open-Meteo 天氣資料（CC BY 4.0）",
+      "url": "https://open-meteo.com/",
+      "type": "資料來源"
     }
   ],
   "diary_fields": [
@@ -1917,5 +1943,184 @@
       "ichd3_htn"
     ]
   },
-  "seeing_doctor_pause_days": 30
+  "seeing_doctor_pause_days": 30,
+  "weather": {
+    "pressure_drop_hpa": 4,
+    "min_early": 3,
+    "min_confident": 10,
+    "higher_margin": 0.15,
+    "copy": {
+      "off_hint": "開啟後，每次儲存會自動帶入當地的天氣、溫度、濕度和氣壓變化。只用大約位置（縣市），紀錄不會上傳。",
+      "obs_waiting": "已經有 {n} 次頭痛帶上天氣，累積到 {min} 次就會開始比較氣壓。",
+      "obs_early": "目前 {n} 次頭痛裡，有 {k} 次在氣壓明顯下降時。{base}再多記幾次會看得更準。",
+      "obs_base": "平常這種時候占{b}。",
+      "obs_higher": "你的頭痛約有{k}發生在氣壓明顯下降時，平常這種時候只占{b}。",
+      "obs_none": "目前看不出你的頭痛和氣壓下降有關。",
+      "obs_nobase": "你的頭痛約有{k}發生在氣壓明顯下降時。",
+      "more": "「明顯下降」是指和 24 小時前相比，海平面氣壓降了 4 hPa 以上，這是本工具為了比較而訂的分界，不是醫學標準。研究發現氣壓下降或波動可能和偏頭痛變頻繁有關，但結果並不一致，天氣通常也要加上睡眠、壓力等其他因素才會誘發。這不是診斷，可以帶給醫師參考。"
+    },
+    "source_ids": [
+      "bp_review_2025",
+      "weather_review_2024",
+      "kimoto_2011"
+    ],
+    "codes": [
+      {
+        "max": 0,
+        "label": "晴"
+      },
+      {
+        "max": 1,
+        "label": "晴時多雲"
+      },
+      {
+        "max": 2,
+        "label": "多雲"
+      },
+      {
+        "max": 3,
+        "label": "陰天"
+      },
+      {
+        "max": 48,
+        "label": "有霧"
+      },
+      {
+        "max": 57,
+        "label": "毛毛雨"
+      },
+      {
+        "max": 67,
+        "label": "下雨"
+      },
+      {
+        "max": 77,
+        "label": "下雪"
+      },
+      {
+        "max": 82,
+        "label": "陣雨"
+      },
+      {
+        "max": 86,
+        "label": "下雪"
+      },
+      {
+        "max": 99,
+        "label": "雷雨"
+      }
+    ],
+    "places": [
+      {
+        "name": "台北市",
+        "lat": 25.04,
+        "lon": 121.56
+      },
+      {
+        "name": "新北市",
+        "lat": 25.01,
+        "lon": 121.47
+      },
+      {
+        "name": "基隆市",
+        "lat": 25.13,
+        "lon": 121.74
+      },
+      {
+        "name": "桃園市",
+        "lat": 24.99,
+        "lon": 121.3
+      },
+      {
+        "name": "新竹市",
+        "lat": 24.81,
+        "lon": 120.97
+      },
+      {
+        "name": "新竹縣",
+        "lat": 24.84,
+        "lon": 121.02
+      },
+      {
+        "name": "苗栗縣",
+        "lat": 24.56,
+        "lon": 120.82
+      },
+      {
+        "name": "台中市",
+        "lat": 24.15,
+        "lon": 120.67
+      },
+      {
+        "name": "彰化縣",
+        "lat": 24.08,
+        "lon": 120.54
+      },
+      {
+        "name": "南投縣",
+        "lat": 23.9,
+        "lon": 120.69
+      },
+      {
+        "name": "雲林縣",
+        "lat": 23.71,
+        "lon": 120.43
+      },
+      {
+        "name": "嘉義市",
+        "lat": 23.48,
+        "lon": 120.45
+      },
+      {
+        "name": "嘉義縣",
+        "lat": 23.46,
+        "lon": 120.29
+      },
+      {
+        "name": "台南市",
+        "lat": 23.0,
+        "lon": 120.23
+      },
+      {
+        "name": "高雄市",
+        "lat": 22.63,
+        "lon": 120.3
+      },
+      {
+        "name": "屏東縣",
+        "lat": 22.67,
+        "lon": 120.49
+      },
+      {
+        "name": "宜蘭縣",
+        "lat": 24.76,
+        "lon": 121.75
+      },
+      {
+        "name": "花蓮縣",
+        "lat": 23.99,
+        "lon": 121.61
+      },
+      {
+        "name": "台東縣",
+        "lat": 22.76,
+        "lon": 121.14
+      },
+      {
+        "name": "澎湖縣",
+        "lat": 23.57,
+        "lon": 119.58
+      },
+      {
+        "name": "金門縣",
+        "lat": 24.45,
+        "lon": 118.38
+      },
+      {
+        "name": "連江縣",
+        "lat": 26.16,
+        "lon": 119.95
+      }
+    ]
+  }
 }

@@ -9,6 +9,9 @@
 血壓危象、就醫提醒暫停、摘要與知識庫頁能正常顯示。截圖存到 tools/shots/。
 """
 import asyncio
+import datetime
+import json
+import urllib.parse
 import os
 import pathlib
 import subprocess
@@ -248,6 +251,97 @@ async def house(p):
     await browser.close()
 
 
+async def fake_meteo(route):
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(route.request.url).query)
+    if "past_days" in q:
+        end = datetime.date.today() + datetime.timedelta(days=1)
+        start = datetime.date.today() - datetime.timedelta(days=int(q["past_days"][0]))
+    else:
+        start = datetime.date.fromisoformat(q["start_date"][0]); end = datetime.date.fromisoformat(q["end_date"][0])
+    times = []
+    d = start
+    while d <= end:
+        times += [f"{d.isoformat()}T{h:02d}:00" for h in range(24)]
+        d += datetime.timedelta(days=1)
+    n = len(times)
+    # 前一半每小時降 0.25 hPa（24 小時降 6），後一半持平：平常「明顯下降」約占一半
+    pr = [1015 - 0.25 * min(i, n // 2) for i in range(n)]
+    body = {"hourly": {"time": times, "temperature_2m": [22.4] * n, "relative_humidity_2m": [81] * n,
+                       "pressure_msl": pr, "weather_code": [61] * n}}
+    await route.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=json.dumps(body))
+
+
+async def weather(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[天氣自動帶入]")
+    ctx = await browser.new_context(viewport={"width": 390, "height": 860}, permissions=["geolocation"],
+                                    geolocation={"latitude": 25.033, "longitude": 121.565})
+    await ctx.route("**/*open-meteo.com/**", fake_meteo)
+    pg = await ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    await pg.goto(URL)
+    await pg.wait_for_timeout(500)
+    await pg.click("#plusBtn")
+    await pg.wait_for_timeout(300)
+    await pg.locator("details.more:has(#wxEnable) > summary").click()
+    check(await pg.is_visible("#wxEnable"), "記一筆的「多記一點」裡有「自動帶入天氣」")
+    await pg.click("#wxEnable")
+    await pg.wait_for_timeout(500)
+    check(await pg.is_visible("#wxPlace") and "目前位置" in await pg.inner_text("#wxPlace"), "開啟後顯示地點選單（自動：目前位置）")
+    await pg.locator('.scale label:has(input[value="6"])').click()
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(1200)
+    await pg.goto(URL + "#history")
+    await pg.wait_for_timeout(400)
+    txt = await pg.inner_text("#dayList")
+    check("台北市" in txt and "22°C" in txt and "濕度 81%" in txt, f"紀錄帶入地點與天氣")
+    check("氣壓" in txt, "紀錄帶入氣壓變化")
+    # 補記兩天前：沿用上次地點，也查得到天氣
+    two = (datetime.date.today() - datetime.timedelta(days=2)).isoformat()
+    await pg.goto(URL + "#today")
+    await pg.wait_for_timeout(300)
+    await pg.click(f'#week button[data-day="{two}"]')
+    await pg.wait_for_timeout(300)
+    await pg.click("[data-addday]")
+    await pg.wait_for_timeout(300)
+    await pg.locator('.scale label:has(input[value="4"])').click()
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(1200)
+    await pg.goto(URL + "#today")
+    await pg.wait_for_timeout(300)
+    await pg.click(f'#week button[data-day="{two}"]')
+    await pg.wait_for_timeout(400)
+    check("沿用上次" in await pg.inner_text("#dayList") and "°C" in await pg.inner_text("#dayList"), "補記的紀錄沿用上次地點並帶入天氣")
+    # 第三筆後出現初步觀察句
+    three = (datetime.date.today() - datetime.timedelta(days=5)).isoformat()
+    await pg.goto(URL + "#today")
+    await pg.wait_for_timeout(300)
+    await pg.click(f'#week button[data-day="{three}"]')
+    await pg.wait_for_timeout(300)
+    await pg.click("[data-addday]")
+    await pg.wait_for_timeout(300)
+    await pg.locator('.scale label:has(input[value="5"])').click()
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(1500)
+    await pg.goto(URL + "#history")
+    await pg.wait_for_timeout(1200)
+    obs = await pg.text_content("#observe")
+    check("次頭痛裡" in obs and "平常這種時候占" in obs, f"3 次後出現氣壓觀察句與平常比例")
+    await pg.screenshot(path=str(SHOTS / "weather-history.png"), full_page=True)
+    await pg.goto(URL + "#report")
+    await pg.wait_for_timeout(600)
+    check("天氣" in await pg.inner_text("#reportOut"), "摘要頁顯示天氣觀察")
+    await pg.evaluate("window.__shared=null;navigator.share=async d=>{window.__shared=d};navigator.canShare=()=>true")
+    await pg.click("#shareRep")
+    await pg.wait_for_timeout(200)
+    t = (await pg.evaluate("window.__shared")).get("text", "")
+    check("天氣（近 90 天）" in t and "台北市" not in t, "傳出的文字有天氣、不含地點")
+    check(not errors, f"沒有 JS 錯誤 {errors}")
+    await browser.close()
+
+
 async def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
@@ -259,6 +353,7 @@ async def main():
                 await run(p, width, scheme)
             await line_banner(p)
             await house(p)
+            await weather(p)
     finally:
         srv.terminate()
     print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))

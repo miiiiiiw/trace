@@ -503,6 +503,7 @@ function renderForm(){
     <div class="q"><span class="lab">可能的原因</span><div class="chips">${KB.triggers.map(t=>chip('triggers',t.id,esc(t.label),(v.triggers||[]).includes(t.id),'checkbox')).join('')}</div></div>
     <div class="q"><span class="lab">影響到生活嗎？</span><div class="chips">${F('function_impact').options.map(o=>chip('function_impact',o,esc(o),v.function_impact===o)).join('')}</div></div>
     <div class="q"><span class="lab">大約痛了多久（小時）</span><input class="inp" type="number" name="duration_hours" min="0" step="0.5" inputmode="decimal" value="${esc(v.duration_hours??'')}" style="max-width:200px"></div>
+    ${wxRow(v)}
     <div class="q"><span class="lab">清單裡沒有的藥</span><div style="display:flex;flex-wrap:wrap;gap:8px"><input class="inp" id="cmName" placeholder="例如醫師開的藥" maxlength="40" style="flex:1 1 180px;width:auto"><select class="inp" id="cmClass" style="flex:0 1 190px;width:auto"><option value="simple">單方止痛藥</option><option value="combination">複方止痛藥</option><option value="specific">翠普登等專用藥</option></select><button type="button" class="btn" id="cmAdd">加入</button></div></div>
     <div class="q"><span class="lab">備註</span><textarea class="inp" name="note" rows="3" maxlength="500">${esc(v.note||'')}</textarea></div>
   </details>
@@ -519,13 +520,74 @@ function readForm(){const fd=new FormData($('#form'));const meds=allMeds();
     meds:fd.getAll('med').map(id=>meds.find(m=>m.id===id)).filter(Boolean).map(m=>({id:m.id,name:m.name,moh_class:m.moh_class,ingredients:m.ingredients||[]})),saved_at:new Date().toISOString()};
   for(const id of['worse_with_activity','nausea_vomiting','photophobia','phonophobia','aura','autonomic','restless'])e[id]=fd.has(id);
   const bp=readBP(fd.get('bp_systolic'),fd.get('bp_diastolic'));if(bp===false){toast('血壓數字不太對，再確認一下');return null}e.bp_systolic=bp?bp[0]:null;e.bp_diastolic=bp?bp[1]:null;
-  const old=S.editing&&S.entries.find(x=>x.id===S.editing);if(old&&old.sample)e.sample=true;return e}
-async function submitForm(ev){ev.preventDefault();const e=readForm();if(!e)return;
-  await putEntry(e);S.editing=null;S.prefill=null;S.sel=ekey(e);S.month=ekey(e).slice(0,7);
+  const old=S.editing&&S.entries.find(x=>x.id===S.editing);if(old&&old.sample)e.sample=true;if(old&&old.wx)e.wx=old.wx;return e}
+async function submitForm(ev){ev.preventDefault();const e=readForm();if(!e)return;const pick=$('#wxPlace')?.value||'',old=S.editing?S.entries.find(x=>x.id===S.editing):null;
+  await putEntry(e);attachWx(e,pick,old);S.editing=null;S.prefill=null;S.sel=ekey(e);S.month=ekey(e).slice(0,7);
   const hits=KB.rules.filter(r=>!metricOnly(r)).sort((a,b)=>b.priority-a.priority).filter(r=>evalCond(r.condition,{e}));
   location.hash='#'+(S.prev==='ease'?'today':S.prev||'today');
   if(hits.some(r=>r.action.type==='block_alert')){const ems=e.red_flags.map(rfById).filter(f=>f&&f.level==='emergency');if(hits.some(r=>r.id==='r_bp_crisis')&&rfById('bp_crisis'))ems.push(rfById('bp_crisis'));$('#sosList').innerHTML=ems.map(f=>`<li>${esc(f.label)}</li>`).join('');$('#sos').hidden=false;$('#sosClose').focus()}
   else if(hits.length)toast(hits[0].action.toast||hits[0].action.message);else toast('記好了，好好休息')}
+
+/* ---------- 天氣自動帶入（Open-Meteo，只用縣市層級的大約位置） ---------- */
+const WX={base:null,loading:false};
+const W=()=>KB.weather;
+const rad=x=>x*Math.PI/180;
+const km=(a,b,c,d)=>{const h=Math.sin(rad(c-a)/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(rad(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+function placeAt(lat,lon){let best=null,bd=1e9;for(const p of W().places){const d=km(lat,lon,p.lat,p.lon);if(d<bd){bd=d;best=p}}
+  return{name:bd<=60?best.name:'其他地區',lat:Math.round(lat*10)/10,lon:Math.round(lon*10)/10}}
+const placeByName=n=>{const p=W().places.find(x=>x.name===n);return p?{name:p.name,lat:p.lat,lon:p.lon}:null};
+function locate(){return new Promise(res=>{if(!navigator.geolocation)return res(null);
+  navigator.geolocation.getCurrentPosition(p=>res(placeAt(p.coords.latitude,p.coords.longitude)),()=>res(null),{enableHighAccuracy:false,timeout:8000,maximumAge:1800000})})}
+const codeTxt=c=>c==null?'':(W().codes.find(x=>c<=x.max)||{}).label||'';
+async function fetchWx(pl,st){const day=String(st).slice(0,10),hr=String(st).slice(11,13)||'12',prev=addDays(day,-1);
+  const old=daysSince(day)>80;const base=old?'https://archive-api.open-meteo.com/v1/archive':'https://api.open-meteo.com/v1/forecast';
+  const u=`${base}?latitude=${pl.lat}&longitude=${pl.lon}&hourly=temperature_2m,relative_humidity_2m,pressure_msl,weather_code&start_date=${prev}&end_date=${day}&timezone=auto`;
+  const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json(),h=j.hourly;const i=h.time.indexOf(`${day}T${hr}:00`);if(i<0)throw 0;
+  const p=h.pressure_msl[i],p0=i>=24?h.pressure_msl[i-24]:null;if(p==null)throw 0;
+  return{t:h.temperature_2m[i],rh:h.relative_humidity_2m[i],p:Math.round(p),dp:p0==null?null:Math.round((p-p0)*10)/10,code:h.weather_code[i]}}
+function wxTxt(e,withPlace){const w=e.wx;if(!w)return'';const a=[];
+  if(withPlace&&w.place)a.push(w.place+(w.src==='last'?'（沿用上次）':''));
+  if(w.pending)return a.concat('天氣稍後帶入').join('，');
+  const c=codeTxt(w.code);if(c)a.push(c);if(w.t!=null)a.push(`${Math.round(w.t)}°C`);if(w.rh!=null)a.push(`濕度 ${Math.round(w.rh)}%`);
+  if(w.dp!=null)a.push(Math.abs(w.dp)<1?'氣壓持平':`氣壓 24 小時${w.dp<0?'降':'升'} ${Math.round(Math.abs(w.dp))} hPa`);return a.join('，')}
+async function fillWx(e){const w=e.wx;if(!w||!w.pending||w.lat==null)return;
+  try{const d=await fetchWx(w,e.start_time);const cur=S.entries.find(x=>x.id===e.id);if(!cur||cur.start_time!==e.start_time)return;
+    const ne=Object.assign({},cur,{wx:Object.assign({},w,d)});delete ne.wx.pending;await putEntry(ne);WX.base=null;if(['history','report','today'].includes(view()))render()}catch(err){}}
+async function attachWx(e,pick,old){
+  if(old&&old.wx&&old.start_time===e.start_time&&(!pick||pick===old.wx.place))return;
+  if(!S.profile.wxOn)return;
+  let pl=null,src='last';
+  if(pick&&placeByName(pick)){pl=placeByName(pick);src='manual'}
+  else if(Math.abs(parseLocal(e.start_time)-Date.now())<3*36e5){pl=await locate();if(pl)src='gps'}
+  if(!pl){const sd=S.entries.find(x=>x.id!==e.id&&ekey(x)===ekey(e)&&x.wx&&x.wx.lat!=null);pl=sd?{name:sd.wx.place,lat:sd.wx.lat,lon:sd.wx.lon}:S.profile.lastPlace||null}
+  if(!pl)return;
+  if(src!=='last'&&Math.abs(parseLocal(e.start_time)-Date.now())<3*36e5){S.profile.lastPlace={name:pl.name,lat:pl.lat,lon:pl.lon};saveProfile()}
+  const cur=S.entries.find(x=>x.id===e.id);if(!cur)return;const ne=Object.assign({},cur,{wx:{place:pl.name,lat:pl.lat,lon:pl.lon,src,pending:true}});
+  await putEntry(ne);if(['history','today'].includes(view()))render();fillWx(ne)}
+function retryWx(){S.entries.filter(e=>e.wx&&e.wx.pending&&!e.sample).slice(0,5).forEach(fillWx)}
+function wxRow(v){const on=!!S.profile.wxOn;
+  if(!on)return`<div class="q"><span class="lab">天氣</span><p class="small mute" style="margin:0 0 10px">${esc(W().copy.off_hint)}</p><button type="button" class="sndbtn" id="wxEnable">自動帶入天氣</button></div>`;
+  const cur=v.wx&&v.wx.place&&placeByName(v.wx.place)?v.wx.place:'';const lp=S.profile.lastPlace;
+  const auto=v.wx&&v.wx.place?`自動（${v.wx.place}）`:(S.editing||S.prefill)?(lp?`自動（沿用 ${lp.name}）`:'自動'):'自動（目前位置）';
+  return`<div class="q"><span class="lab">天氣與地點</span><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select class="inp" name="wx_place" id="wxPlace" style="flex:1 1 200px;width:auto" aria-label="這筆紀錄的地點"><option value="">${esc(auto)}</option>${W().places.map(p=>`<option${p.name===cur&&v.wx.src==='manual'?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button type="button" class="sndbtn" id="wxDisable">關閉</button></div><p class="small mute" style="margin:8px 0 0">儲存時自動帶入天氣，人在別的縣市可以改。</p></div>`}
+async function enableWx(){const pl=await locate();S.profile.wxOn=true;if(pl)S.profile.lastPlace=pl;saveProfile();
+  const box=$('#wxEnable')?.closest('.q');if(box){const t=document.createElement('div');t.innerHTML=wxRow(S.editing?S.entries.find(x=>x.id===S.editing)||{}:{});box.replaceWith(t.firstElementChild)}
+  toast(pl?'已開啟，會自動帶入天氣':'沒有定位，可以選縣市')}
+function wxBase(){const ps={};for(const e of S.entries)if(e.wx&&e.wx.lat!=null&&!e.wx.pending){const k=e.wx.place;(ps[k]=ps[k]||{n:0,lat:e.wx.lat,lon:e.wx.lon}).n++}
+  const top=Object.entries(ps).sort((a,b)=>b[1].n-a[1].n)[0];if(!top)return null;const key=top[0]+today();
+  if(WX.base&&WX.base.key===key)return WX.base.rate;if(WX.loading)return undefined;WX.loading=true;
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${top[1].lat}&longitude=${top[1].lon}&hourly=pressure_msl&past_days=92&forecast_days=1&timezone=auto`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+    const now=nowLocal().slice(0,13)+':00',t=j.hourly.time,p=j.hourly.pressure_msl,T=W().pressure_drop_hpa;let n=0,k=0;
+    for(let i=24;i<t.length&&t[i]<=now;i++){if(p[i]==null||p[i-24]==null)continue;n++;if(p[i]-p[i-24]<=-T)k++}
+    WX.base={key,rate:n>48?k/n:null}}).catch(()=>{WX.base={key,rate:null}}).finally(()=>{WX.loading=false;if(['history','report'].includes(view()))render()});return undefined}
+const cheng=(x,ap)=>{const c=Math.round(x*10);return c<=0?'不到 1 成':c>=10?'幾乎全部':(ap?'約 ':'')+c+' 成'};
+function wxObs(){if(!KB.weather)return null;const es=metrics().w90.es.filter(e=>+e.intensity>0&&e.wx&&e.wx.dp!=null);const n=es.length;if(!n)return null;
+  const C=W().copy,T=W().pressure_drop_hpa,k=es.filter(e=>e.wx.dp<=-T).length;
+  if(n<W().min_early)return wxObs.early?null:C.obs_waiting.replace('{n}',n).replace('{min}',W().min_early);
+  const b=wxBase(),bt=typeof b==='number'?C.obs_base.replace('{b}',cheng(b,1)):'';
+  if(n<W().min_confident)return C.obs_early.replace('{n}',n).replace('{k}',k).replace('{base}',bt);
+  if(typeof b!=='number')return C.obs_nobase.replace('{k}',cheng(k/n));
+  return k>=3&&k/n-b>=W().higher_margin?C.obs_higher.replace('{k}',cheng(k/n)).replace('{b}',cheng(b,1)):C.obs_none}
 
 /* ---------- 加到主畫面、備份提醒（一次只出現一張） ---------- */
 let A2HS=null;
@@ -566,15 +628,16 @@ function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle')
 const where=e=>[e.side,e.quality].filter(Boolean).join('、');
 const medLine=e=>{const m=(e.meds||[]).map(x=>x.name).join('、');if(!m)return'沒吃藥';return e.relief_2h?`${m}，2 小時後${e.relief_2h==='沒什麼改善'?'沒什麼改善':e.relief_2h}`:m};
 function entHtml(e){
-  return`<div class="ent"><div><div>${esc(String(e.start_time).slice(11,16))}　<span class="hand" style="font-size:19px">${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</span>${e.sample?' <span class="pill off">範例</span>':''}</div>${where(e)?`<div class="meta">${esc(where(e))}</div>`:''}<div class="meta">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="meta">${esc(bpTxt(e))}</div>`:''}${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div><div class="acts"><button data-edit="${esc(e.id)}">修改</button><button data-del="${esc(e.id)}">刪除</button></div></div>`}
+  return`<div class="ent"><div><div>${esc(String(e.start_time).slice(11,16))}　<span class="hand" style="font-size:19px">${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</span>${e.sample?' <span class="pill off">範例</span>':''}</div>${where(e)?`<div class="meta">${esc(where(e))}</div>`:''}<div class="meta">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="meta">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,true)?`<div class="meta">${esc(wxTxt(e,true))}</div>`:''}${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div><div class="acts"><button data-edit="${esc(e.id)}">修改</button><button data-del="${esc(e.id)}">刪除</button></div></div>`}
 function subHtml(e){const st=String(e.start_time);
-  return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</b></div>${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="sx">${esc(bpTxt(e))}</div>`:''}</div></div>`}
+  return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</b></div>${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="sx">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,false)?`<div class="sx">${esc(wxTxt(e,false))}</div>`:''}</div></div>`}
 function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observe').innerHTML='<p class="small mute">累積幾筆紀錄後，這裡會整理出規律。</p>';return}
   const tc={};for(const e of es)for(const t of e.triggers||[])tc[t]=(tc[t]||0)+1;const top=Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,3);
   $('#observe').innerHTML=`<p class="small mute" style="margin:0 0 10px">近 90 天 ${es.length} 筆。這些只是規律，不是診斷。</p>
     ${m.tm.res.map(r=>`<div class="small">${esc(r.t.name)}　${Math.round(r.ratio*100)}%</div><div class="bar"><i style="width:${r.ratio*100}%"></i></div>`).join('')}
     ${top.length?`<p class="small" style="margin:14px 0 0">常一起出現的：${top.map(([id,n])=>`${esc(KB.triggers.find(x=>x.id===id)?.label||id)}（${n}）`).join('、')}</p>`:''}
-    ${why(m.tm.total<5?'至少 5 筆以後，類型的比例才比較有參考價值。':'比例是用國際頭痛分類的特徵比對每一次紀錄算出來的。',['ichd3_migraine','ichd3_tth','ichd3_cluster'])}`}
+    ${why(m.tm.total<5?'至少 5 筆以後，類型的比例才比較有參考價值。':'比例是用國際頭痛分類的特徵比對每一次紀錄算出來的。',['ichd3_migraine','ichd3_tth','ichd3_cluster'])}
+    ${(o=>o?`<p class="small" style="margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)">${esc(o)}</p>${why(W().copy.more,W().source_ids)}`:'')(wxObs())}`}
 
 /* ---------- 摘要 ---------- */
 function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.reduce((s,e)=>s+(+e.intensity||0),0)/es.length).toFixed(1):'–';
@@ -593,7 +656,8 @@ function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=ba
   const line=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
   $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.w.any+' 天')}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
     ${r.md.length?`<div class="row"><h3 class="rh">吃了哪些藥</h3>${kvRows(r.md,'天')}${Object.keys(r.rel).length?`<p class="kvnote">吃完 2 小時後：${Object.entries(r.rel).map(([k,v])=>`${esc(k)} ${v} 次`).join('，')}</p>`:''}</div>`:''}
-    ${r.sym.length?`<div class="row"><h3 class="rh">伴隨症狀</h3>${kvRows([...r.sym].sort((x,y)=>y[1]-x[1]),'次')}</div>`:''}`}
+    ${r.sym.length?`<div class="row"><h3 class="rh">伴隨症狀</h3>${kvRows([...r.sym].sort((x,y)=>y[1]-x[1]),'次')}</div>`:''}
+    ${(()=>{wxObs.early=true;const o=wxObs();wxObs.early=false;return o?`<div class="row"><h3 class="rh">天氣</h3><p style="margin:6px 0 0">${esc(o)}</p><p class="kvnote">近 90 天，用頭痛當時的氣壓和 24 小時前比較</p>${why(W().copy.more,W().source_ids)}</div>`:''})()}`}
 const kvRows=(arr,u)=>`<div class="kv">${arr.map(([k,v])=>`<div><span>${esc(k)}</span><b>${v} ${u}</b></div>`).join('')}</div>`;
 function reportText(){const r=reportData(S.period),L=[];
   L.push(`尋跡｜頭痛摘要（近 ${S.period} 天，${today()}）`,`頭痛 ${r.w.hd} 天、發作 ${r.es.length} 次、平均疼痛程度 ${r.avg}/10（約${r.avgAnc}）`,`最痛的一次：${r.maxTxt}`,`吃藥 ${r.w.any} 天（單方 ${r.w.simple}、複方 ${r.w.combination}、專用藥 ${r.w.specific}）`);
@@ -602,7 +666,8 @@ function reportText(){const r=reportData(S.period),L=[];
   if(Object.keys(r.rel).length)L.push('吃藥 2 小時後：'+Object.entries(r.rel).map(([k,v])=>`${k} ${v} 次`).join('、'));
   if(r.sym.length)L.push('伴隨症狀：'+r.sym.map(([k,v])=>`${k} ${v} 次`).join('、'));
   const bg=KB.red_flags.filter(f=>S.profile.bg[f.id]).map(f=>f.label);if(bg.length)L.push('其他狀況：'+bg.join('；'));
-  L.push('','每次發作：');for(const e of r.es)L.push(`${String(e.start_time).replace('T',' ')}　${e.intensity} 分（${ANC(e.intensity)}）${where(e)?'，'+where(e):''}，${medLine(e)}${bpTxt(e)?'，'+bpTxt(e):''}`);
+  wxObs.early=true;const wo=wxObs();wxObs.early=false;if(wo)L.push('天氣（近 90 天）：'+wo);
+  L.push('','每次發作：');for(const e of r.es)L.push(`${String(e.start_time).replace('T',' ')}　${e.intensity} 分（${ANC(e.intensity)}）${where(e)?'，'+where(e):''}，${medLine(e)}${bpTxt(e)?'，'+bpTxt(e):''}${wxTxt(e,false)?'，'+wxTxt(e,false):''}`);
   return L.join('\n')}
 
 /* ---------- 了解 ---------- */
@@ -624,7 +689,7 @@ function renderLearn(){
     <div class="row"><b>平常也建議看神經內科，如果</b><ul><li>每週頭痛超過 1 次</li><li>每週需要吃藥超過 2 天</li></ul>${why('台灣頭痛學會醫師的建議。',['tw_ths_limit'])}</div>`;
   $('#careList').innerHTML=`<div class="row"><ul style="margin:0">${KB.self_care.map(s=>`<li>${esc(s.label)}${s.evidence?`<span class="small mute">（${esc(s.evidence)}）</span>`:''}</li>`).join('')}</ul></div>`;
   $('#typeList').innerHTML=KB.headache_types.map(t=>`<div class="row"><b>${esc(t.name.replace('特徵',''))}</b><div class="small mute">${esc(t.summary)}</div>${why(t.otc_note+' 何時就醫：'+t.see_doctor_when.join('、')+'。',t.source_ids)}</div>`).join('');
-  $('#srcList').innerHTML=`<p class="mute">知識庫 v${esc(KB.meta.version)}，${esc(KB.meta.last_reviewed)}。${esc(KB.meta.status)}。</p><p class="mute">紀錄存放在哪裡：${esc(S.store)}</p><ul>${KB.sources.map(s=>`<li>${/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}</li>`).join('')}</ul><p class="mute">${esc(KB.meta.disclaimer)}</p>`;
+  $('#srcList').innerHTML=`<p class="mute">知識庫 v${esc(KB.meta.version)}，${esc(KB.meta.last_reviewed)}。${esc(KB.meta.status)}。</p><p class="mute">紀錄存放在哪裡：${esc(S.store)}</p><p class="mute">天氣資料來自 Open-Meteo.com（CC BY 4.0）。開啟自動帶入時，只會送出縣市層級的大約座標和時間，紀錄內容不會送出。</p><ul>${KB.sources.map(s=>`<li>${/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}</li>`).join('')}</ul><p class="mute">${esc(KB.meta.disclaimer)}</p>`;
 }
 
 /* ---------- sample ---------- */
@@ -633,7 +698,8 @@ function makeSample(){const t=today(),o=[];const med=id=>{const m=medById(id);re
   const mig=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:d%2?'左側':'右側',quality:'搏動/抽痛',worse_with_activity:true,nausea_vomiting:i>=7,photophobia:true,phonophobia:true,duration_hours:8,meds:ms.map(med),relief_2h:'變輕微',function_impact:'需要休息/請假',triggers:tr});
   const tth=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:'雙側',quality:'壓迫/緊箍',duration_hours:3,meds:ms.map(med),relief_2h:ms.length?'完全不痛':'',function_impact:'效率降低',triggers:tr});
   o.push(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),tth(17,15,4,[],['screen_posture']),mig(14,7,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),tth(12,16,3,['ibuprofen'],['stress']),mig(10,10,6,['ibuprofen'],['weather']),tth(8,14,4,[],['screen_posture','dehydration']),mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),tth(4,17,5,['acetaminophen'],['stress']),mig(2,9,6,['acetaminophen'],['sleep_short']),tth(1,15,3,[],['screen_posture']));return o}
-async function loadSample(){for(const e of makeSample())await putEntry(e);render();toast('已放入範例，隨時可以清除')}
+const sampleWx=(e,i)=>Object.assign(e,{wx:{place:'台北市',lat:25.04,lon:121.56,src:'gps',t:16+(i*7)%9,rh:65+(i*11)%25,p:1012-(i%4),dp:[-6,-1.5,-5,2,-0.5,-4.5,1][i%7],code:[3,2,61,1,3,63,0][i%7]}});
+async function loadSample(){for(const [i,e] of makeSample().entries())await putEntry(sampleWx(e,i));render();toast('已放入範例，隨時可以清除')}
 async function clearSample(){const ids=S.entries.filter(e=>e.sample).map(e=>e.id);S.entries=S.entries.filter(e=>!e.sample);if(S.mode==='db'){for(const id of ids){try{await S.col.doc(id).delete()}catch(e){}}}else lsSave();render()}
 
 /* ---------- 分享卡（canvas PNG） ---------- */
@@ -738,6 +804,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(b.id==='a2hsGo'&&A2HS){const p=A2HS;A2HS=null;p.prompt();p.userChoice.then(c=>{if(c&&c.outcome==='accepted'){S.profile.a2hsUntil='9999-12-31';saveProfile()}render()}).catch(()=>render())}
   else if(b.dataset.later){const k=b.dataset.later;if(k==='a2hs-done')S.profile.a2hsUntil='9999-12-31';else if(k==='a2hs')S.profile.a2hsUntil=addDays(today(),14);else if(k==='backup')S.profile.backupUntil=addDays(today(),7);saveProfile();renderHouse()}
   else if(b.id==='bkGo'){location.hash='#report';setTimeout(()=>{const d=$('#exportJson')?.closest('details');if(d){d.open=true;d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}},60)}
+  else if(b.id==='wxEnable')enableWx();
+  else if(b.id==='wxDisable'){S.profile.wxOn=false;saveProfile();const q=b.closest('.q');if(q){const t=document.createElement('div');t.innerHTML=wxRow({});q.replaceWith(t.firstElementChild)}toast('已關閉天氣自動帶入')}
   else if(b.id==='resumeDoc'){delete S.profile.seeDocUntil;saveProfile();render()}
   else if(b.id==='sosClose')$('#sos').hidden=true;
   else if(b.id==='shareRep')shareReport();
@@ -758,7 +826,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#sos').hidden
 
 if(IN_APP){$('#inapp').hidden=false;try{const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');$('#openExt').href=u.toString()}catch(e){}}
 lsLoad();
-fetch('kb.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(k=>{KB=k;last='';onRoute();initDb()})
+fetch('kb.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(k=>{KB=k;last='';onRoute();initDb();setTimeout(retryWx,1500)})
   .catch(()=>{$('#say').textContent='資料載入失敗，請重新整理頁面。'});
 }
 </script>

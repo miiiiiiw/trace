@@ -46,11 +46,12 @@ icons/              主畫面圖示（PIL 產生：杏桃圓＋亞麻底）
 
 ## 技術約定
 
-- 純 HTML/CSS/原生 JS，不引入框架與建置工具。外部資源只有 Google Fonts（霞鶩文楷 TC 標題、Noto Sans TC 內文）。
+- 純 HTML/CSS/原生 JS，不引入框架與建置工具。外部資源只有 Google Fonts（霞鶩文楷 TC 標題、Noto Sans TC 內文），以及使用者開啟「自動帶入天氣」後才會呼叫的 Open-Meteo（免金鑰，CC BY 4.0，「了解」頁要保留出處）。
 - 路由用 `location.hash`：`#today`、`#ease`（正在頭痛嗎）、`#log`、`#history`、`#report`、`#learn`。
 - 資料存在瀏覽器 `localStorage`（鍵 `hd-diary-v1`）。程式碼也支援在 Claude artifact 裡改用帳號資料庫（`window.claude`），GitHub Pages 上沒有這個物件，會自動退回 `localStorage`。
 - 使用者輸入與 `kb.json` 的文字一律經過 `esc()` 再放進 HTML。
 - 顏色只用 `:root` 定義的 CSS 變數，深淺色模式都要能讀。尊重 `prefers-reduced-motion`。
+- 天氣自動帶入：預設關閉，使用者在「記一筆 › 多記一點」主動開啟時才詢問定位。只存縣市名稱與四捨五入到 0.1 度的座標；分享卡與傳出的文字**不放地點**。抓天氣不能擋住儲存：先存紀錄，再在背景補上天氣（`wx.pending`）。
 - 加到主畫面只做輕量版（manifest＋圖示＋meta），**沒有 service worker**：避免更新後還顯示舊版。要加離線功能前先在 `docs/decisions.md` 記下快取與更新策略。
 - 觸控目標：主要按鈕至少 44px、選項膠囊（`.chip`）38px、次要小膠囊與文字按鈕 36px，相鄰目標間距至少 8px。輸入框字級至少 16px。
 
@@ -72,7 +73,7 @@ python tools/smoke_test.py
 # 或用本機 Chrome：CHROME=/usr/bin/google-chrome python tools/smoke_test.py
 ```
 
-測試涵蓋手機與電腦寬度、深淺色模式、首頁呼吸圓互動與水聲開關、記錄流程、緊急警訊、血壓危象、就醫提醒暫停、原生分享（模擬）、分享卡 10／30／90 天、LINE 內建瀏覽器提醒、「不太一樣」的就醫提醒、加到主畫面提示（iPhone 步驟與 Android 一鍵安裝，模擬）、備份提醒。真正的分享選單只能在手機上確認。截圖在 `tools/shots/`（不進版控）。
+測試涵蓋手機與電腦寬度、深淺色模式、首頁呼吸圓互動與水聲開關、記錄流程、緊急警訊、血壓危象、就醫提醒暫停、原生分享（模擬）、分享卡 10／30／90 天、LINE 內建瀏覽器提醒、「不太一樣」的就醫提醒、加到主畫面提示（iPhone 步驟與 Android 一鍵安裝，模擬）、備份提醒、天氣自動帶入（模擬定位與 Open-Meteo）。真正的分享選單只能在手機上確認。截圖在 `tools/shots/`（不進版控）。
 
 ## 部署
 
