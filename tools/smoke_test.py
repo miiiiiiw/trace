@@ -110,9 +110,38 @@ async def run(p, width, scheme):
         await pg.screenshot(path=str(SHOTS / f"{tag}-{view}.png"), full_page=True)
     check("頭痛天數" in await pg.inner_text("#v-report"), "摘要頁顯示統計")
 
+    # 分享摘要：模擬手機的 navigator.share，確認帶出摘要文字
+    await pg.goto(URL + "#report")
+    await pg.evaluate("window.__shared=null;navigator.share=async d=>{window.__shared=d};navigator.canShare=()=>true")
+    await pg.click("#shareRep")
+    await pg.wait_for_timeout(200)
+    shared = await pg.evaluate("window.__shared")
+    check(bool(shared) and "頭痛日記摘要" in (shared.get("text") or ""), "「傳給醫生或家人」帶出摘要文字")
+    await pg.locator("details.more:has(#exportJson) > summary").click()
+    await pg.click("#exportJson")
+    await pg.wait_for_timeout(200)
+    shared = await pg.evaluate("window.__shared")
+    check(bool(shared) and "files" in shared, "匯出備份用分享選單傳出檔案")
+
     sw = await pg.evaluate("document.documentElement.scrollWidth")
     check(sw <= width, f"沒有橫向捲動（{sw}px）")
     check(not errors, f"沒有 JS 錯誤 {errors}")
+    await browser.close()
+
+
+async def line_banner(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    ctx = await browser.new_context(viewport={"width": 390, "height": 860},
+        user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Line/14.0.0")
+    pg = await ctx.new_page()
+    await pg.goto(URL)
+    await pg.wait_for_timeout(600)
+    print("[LINE 內建瀏覽器]")
+    check(await pg.is_visible("#inapp"), "在 LINE 裡打開時顯示改用瀏覽器的提醒")
+    href = await pg.get_attribute("#openExt", "href")
+    check("openExternalBrowser=1" in (href or ""), "「用瀏覽器開啟」帶 openExternalBrowser=1")
+    await pg.screenshot(path=str(SHOTS / "line-inapp.png"))
     await browser.close()
 
 
@@ -125,6 +154,7 @@ async def main():
         async with async_playwright() as p:
             for width, scheme in ((390, "light"), (390, "dark"), (1280, "light")):
                 await run(p, width, scheme)
+            await line_banner(p)
     finally:
         srv.terminate()
     print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))

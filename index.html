@@ -59,11 +59,13 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 details.why{margin-top:6px}details.why summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none;min-height:32px;display:inline-flex;align-items:center}
 details.why summary::before{content:"＋";margin-right:6px;font-size:12px}details.why[open] summary::before{content:"－"}
 details.why summary::-webkit-details-marker{display:none}
+.inapp{background:var(--calmbg);color:var(--calm);border-radius:22px;padding:18px 20px;margin:0 0 22px}.inapp b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:19px;color:var(--ink)}.inapp p{margin:4px 0 12px;color:var(--ink)}.inapp .btn{display:inline-flex;align-items:center;text-decoration:none}
 .seedoc{border:0;background:none;padding:6px 0;min-height:36px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px;display:block}
 details.why .in{font-size:14px;color:var(--mute);line-height:1.75;padding:2px 0 4px}
 details.why a{color:inherit}
 </style>
 <section class="view" id="v-today"><div class="col">
+  <div class="inapp" id="inapp" hidden><b>目前是在 LINE 裡打開的</b><p>LINE 的視窗可能會清掉紀錄。請改用手機的瀏覽器開啟，再加入主畫面。</p><a class="btn pri" id="openExt" href="#">用瀏覽器開啟</a><p class="small" style="margin:10px 0 0">如果按了沒反應：點右上角「⋯」，選「用預設瀏覽器開啟」。</p></div>
   <div class="hello"><h1 id="hi">你好</h1><div class="d" id="dateLine"></div></div>
   <div class="orbwrap"><div class="orb" id="orb" role="img"><div><div class="n" id="orbN">0</div><div class="l">近 30 天頭痛天數</div></div></div></div>
   <p class="say" id="say">載入中…</p>
@@ -180,13 +182,14 @@ details.more .q{margin-top:18px}
 <!-- ============ 就醫摘要 ============ -->
 <section class="view" id="v-report" hidden><div class="col">
   <h1>給醫生看的摘要</h1>
-  <p class="mute small" style="margin:6px 0 16px">看診時打開這頁，或複製文字傳給診所。</p>
+  <p class="mute small" style="margin:6px 0 16px">看診時打開這頁，或直接傳給醫生和家人。</p>
   <div class="chips" id="periodChips" style="margin-bottom:18px"></div>
   <div id="reportOut"></div>
-  <div style="display:grid;gap:10px;margin-top:22px"><button class="btn pri" id="copyRep">複製摘要文字</button></div>
+  <div style="display:grid;gap:10px;margin-top:22px"><button class="btn pri" id="shareRep">傳給醫生或家人</button><button class="btn" id="copyRep">複製文字</button></div>
+  <p class="small mute" style="margin:8px 2px 0">會打開手機的分享選單，可以選 LINE、訊息或其他 App。</p>
   <details class="more" style="margin-top:22px"><summary>備份與搬家</summary>
-    <p class="small mute">匯出的檔案可以在換手機或換瀏覽器時匯入。</p>
-    <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="exportJson">匯出紀錄</button><label class="btn" style="display:inline-flex;align-items:center">匯入紀錄<input type="file" id="importJson" accept=".json,application/json" hidden></label></div>
+    <p class="small mute">手機上會打開分享選單，可以存到「檔案」或傳到 LINE 給自己保存；換手機或換瀏覽器時再匯入。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="exportJson">匯出備份</button><label class="btn" style="display:inline-flex;align-items:center">匯入紀錄<input type="file" id="importJson" accept=".json,application/json" hidden></label></div>
     <p class="small mute" id="ioMsg"></p>
   </details>
 </div></section>
@@ -533,9 +536,16 @@ function makeSample(){const t=today(),o=[];const med=id=>{const m=medById(id);re
   o.push(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),tth(17,15,4,[],['screen_posture']),mig(14,7,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),tth(12,16,3,['ibuprofen'],['stress']),mig(10,10,6,['ibuprofen'],['weather']),tth(8,14,4,[],['screen_posture','dehydration']),mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),tth(4,17,5,['acetaminophen'],['stress']),mig(2,9,6,['acetaminophen'],['sleep_short']),tth(1,15,3,[],['screen_posture']));return o}
 async function loadSample(){for(const e of makeSample())await putEntry(e);render();toast('已放入範例，隨時可以清除')}
 async function clearSample(){const ids=S.entries.filter(e=>e.sample).map(e=>e.id);S.entries=S.entries.filter(e=>!e.sample);if(S.mode==='db'){for(const id of ids){try{await S.col.doc(id).delete()}catch(e){}}}else lsSave();render()}
+const isMobile=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+async function shareReport(){const text=reportText();
+  if(!reportData(S.period).es.length){toast('這段期間還沒有紀錄可以傳');return}
+  if(navigator.share&&!window.claude){try{await navigator.share({title:'尋跡頭痛摘要',text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  if(isMobile()&&!window.claude){location.href='https://line.me/R/share?text='+encodeURIComponent(text);return}
+  try{await navigator.clipboard.writeText(text);toast('這裡無法開啟分享選單，已經幫你複製文字')}catch(e){toast('無法分享，請改用「複製文字」')}}
 async function exportJson(){const data=JSON.stringify({app:'尋跡',kb_version:KB.meta.version,exported_at:new Date().toISOString(),entries:S.entries.filter(e=>!e.sample),profile:S.profile},null,2);
   let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
   if(dl){try{await dl.save({filename:`尋跡-${today()}.json`,data});$('#ioMsg').textContent='已匯出。';return}catch(e){}}
+  if(!window.claude){try{const file=new File([data],`尋跡-${today()}.json`,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'尋跡紀錄備份'});$('#ioMsg').textContent='已打開分享選單。';return}}catch(e){if(e&&e.name==='AbortError')return}}
   if(!window.claude){try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=`尋跡-${today()}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#ioMsg').textContent='已匯出，檔案在下載資料夾。';return}catch(e){}}
   try{await navigator.clipboard.writeText(data);$('#ioMsg').textContent='這裡無法直接下載，已把內容複製到剪貼簿，可以貼到記事本存檔。'}catch(e){$('#ioMsg').textContent='目前無法匯出，請稍後再試。'}}
 async function importJson(file){try{const o=JSON.parse(await file.text());const arr=Array.isArray(o)?o:o.entries;if(!Array.isArray(arr))throw 0;
@@ -573,6 +583,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(b.id==='seeDoc'){S.profile.seeDocUntil=addDays(today(),KB.seeing_doctor_pause_days||30);saveProfile();render();toast('好的，這類就醫提醒會先暫停 '+(KB.seeing_doctor_pause_days||30)+' 天')}
   else if(b.id==='resumeDoc'){delete S.profile.seeDocUntil;saveProfile();render()}
   else if(b.id==='sosClose')$('#sos').hidden=true;
+  else if(b.id==='shareRep')shareReport();
   else if(b.id==='copyRep')navigator.clipboard.writeText(reportText()).then(()=>toast('已複製，可以貼到訊息或記事本'),()=>toast('無法複製，請手動選取'));
   else if(b.id==='exportJson')exportJson()});
 document.addEventListener('input',ev=>{const t0=ev.target;if(t0.id==='bpS'||t0.id==='bpD'){t0.value=t0.value.replace(/\D/g,'').slice(0,3);if(t0.id==='bpS'&&t0.value.length===3)$('#bpD').focus();$('#bpNote').innerHTML=bpNoteHtml($('#bpS').value,$('#bpD').value)}});
@@ -588,6 +599,7 @@ document.addEventListener('change',ev=>{const t=ev.target;
 $('#form').addEventListener('submit',submitForm);
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#sos').hidden)$('#sos').hidden=true});
 
+if(/\bLine\//i.test(navigator.userAgent)){$('#inapp').hidden=false;try{const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');$('#openExt').href=u.toString()}catch(e){}}
 lsLoad();
 fetch('kb.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(k=>{KB=k;last='';onRoute();initDb()})
   .catch(()=>{$('#say').textContent='資料載入失敗，請重新整理頁面。'});
