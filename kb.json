@@ -1,0 +1,1713 @@
+{
+  "meta": {
+    "name": "頭痛紀錄與應對指引：知識庫",
+    "version": "0.3.1",
+    "last_reviewed": "2026-12-04",
+    "locale": "zh-TW",
+    "status": "draft：尚未經醫師或藥師審閱",
+    "disclaimer": "本工具僅協助記錄與整理，不提供診斷或處方。任何紅旗警訊請立即就醫；用藥請詳閱包裝說明並諮詢藥師或醫師。",
+    "changelog": [
+      "0.3.1：疼痛分數加上每一分的四字描述與輕／中／重分段（參考 DVPRS 的功能描述改寫）",
+      "0.3.0：為分層介面補上短文案（red_flags.short、otc_medications.short_name / one_liner）與發作中模式設定 ease_mode",
+      "0.2.0：修正混用藥規則（單一成分用藥不再誤判為混用）；新增專用藥類別（翠普登、麥角胺、鴉片類）；新增禁忌對照表 contraindications；成藥流程第 2 步加入可調門檻 warn_at"
+    ],
+    "schema_notes": {
+      "sources": "所有內容條目都以 source_ids 指向這裡，方便日後審閱與更新。",
+      "headache_types": "用來產生『你的紀錄與某類型特徵相似』這類提示，不做診斷。match_features 對應 diary_fields 的欄位 id；pain 需符合 criteria_reference.pain_features_need 項（未設定則為 2 項），associated 需符合 associated_need 項（未設定則為 1 項），exclude 任一符合即排除。",
+      "red_flags": "level=emergency 立即就醫或撥打 119；level=urgent 盡快（數日內）就醫評估。check_at 表示要在哪個時機檢查。",
+      "otc_medications": "以『成分類別』為主，products 只是台灣常見商品的舉例，配方可能變動，一律以包裝標示為準。moh_class：simple（單方，15 天）、combination（複方，10 天）、specific（翠普登、麥角胺、鴉片類等處方專用藥，10 天）。不存放每次劑量，App 一律提示『依包裝標示』。",
+      "contraindications": "使用者在『用藥指引』勾選的狀況；avoid 列出的成分會標為『不建議自行使用』，caution 標為『先問醫師或藥師』。",
+      "metrics": "由紀錄計算出的衍生指標，供 rules 使用。",
+      "rules": "宣告式規則。condition 使用 all/any + {metric|field, op, value}；op 支援 >=, >, <=, <, ==, in, includes_level（紅旗等級）, same_day_shared_ingredient（同日重複成分，比對 otc_medications.ingredients）。只含 metric 的規則顯示在總覽；含 field 的規則在儲存每筆紀錄時檢查。",
+      "ui_layers": "介面分三層：可以做的事（按鈕與選項）→ 需要知道的事（short、one_liner，一句話）→ 為什麼／更多（label、cautions、sources，預設收起）。改文案時請維持 short 在 16 字內、one_liner 在 24 字內。"
+    }
+  },
+  "sources": [
+    {
+      "id": "ichd3_migraine",
+      "title": "ICHD-3 1.1 Migraine without aura",
+      "url": "https://ichd-3.org/1-migraine/1-1-migraine-without-aura/",
+      "type": "國際分類標準"
+    },
+    {
+      "id": "ichd3_tth",
+      "title": "ICHD-3 2.2 Frequent episodic tension-type headache",
+      "url": "https://ichd-3.org/2-tension-type-headache/2-2-frequent-episodic-tension-type-headache/",
+      "type": "國際分類標準"
+    },
+    {
+      "id": "ichd3_cluster",
+      "title": "ICHD-3 3.1 Cluster headache",
+      "url": "https://ichd-3.org/3-trigeminal-autonomic-cephalalgias/3-1-cluster-headache/",
+      "type": "國際分類標準"
+    },
+    {
+      "id": "ichd3_moh",
+      "title": "ICHD-3 8.2 Medication-overuse headache",
+      "url": "https://ichd-3.org/8-headache-attributed-to-a-substance-or-its-withdrawal/8-2-medication-overuse-headache-moh/",
+      "type": "國際分類標準"
+    },
+    {
+      "id": "moh_subtypes",
+      "title": "ICHD-3 MOH subtypes table (Ther Adv Drug Saf 2016)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4959634/table/table1-2042098616653390",
+      "type": "期刊"
+    },
+    {
+      "id": "snnoop10",
+      "title": "Red and orange flags for secondary headaches: SNNOOP10 list (Neurology 2019)",
+      "url": "https://read.qxmd.com/doi/10.1212/WNL.0000000000006697",
+      "type": "期刊"
+    },
+    {
+      "id": "redflags_review",
+      "title": "Red flags for secondary headache review (Curr Pain Headache Rep 2019)",
+      "url": "https://www.pubmed.gov/30587518/",
+      "type": "期刊"
+    },
+    {
+      "id": "snoop_cmaj",
+      "title": "Headache red flags — modified SNOOP4 (CMAJ 2023)",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9888545/table/t1-195e153",
+      "type": "期刊"
+    },
+    {
+      "id": "ahs_acute_2015",
+      "title": "Acute treatment of migraine in adults: AHS evidence assessment (Headache 2015)",
+      "url": "https://www.pubmed.gov/25600718/",
+      "type": "指引"
+    },
+    {
+      "id": "otc_migraine_review",
+      "title": "Over-the-counter drugs for acute migraine attacks: literature review",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12680479",
+      "type": "期刊"
+    },
+    {
+      "id": "efns_tth",
+      "title": "EFNS guideline on the treatment of tension-type headache (2010)",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/20482606/",
+      "type": "指引"
+    },
+    {
+      "id": "mohw_analgesic",
+      "title": "衛福部：止痛藥安全使用提醒",
+      "url": "https://www.mohw.gov.tw/fp-3794-41222-1.html",
+      "type": "台灣政府"
+    },
+    {
+      "id": "tw_advil_label",
+      "title": "康健知識庫：安舒疼止痛速溶軟膠囊（資料來源為食藥署）",
+      "url": "https://kb.commonhealth.com.tw/amp/drugs/9674.html",
+      "type": "台灣藥品資料"
+    },
+    {
+      "id": "tw_panadol_extra",
+      "title": "康健知識庫：普拿疼止痛加強錠（資料來源為食藥署）",
+      "url": "https://kb.commonhealth.com.tw/drugs/13392.html",
+      "type": "台灣藥品資料"
+    },
+    {
+      "id": "tw_panadol_family",
+      "title": "普拿疼各品項成分比較",
+      "url": "https://uptogo.com.tw/健康/藥品/普拿疼加強差在哪/",
+      "type": "衛教文章（次級來源）"
+    },
+    {
+      "id": "tw_ibuprofen_contra",
+      "title": "早安健康：布洛芬禁忌（引用藥害救濟基金會）",
+      "url": "https://edh.tw/articles/jJeCff3",
+      "type": "衛教文章（次級來源）"
+    },
+    {
+      "id": "tw_eve_tvbs_2023",
+      "title": "TVBS 健康：EVE 成分與台灣未販售原因",
+      "url": "https://health.tvbs.com.tw/nutrition/342531",
+      "type": "新聞（藥師受訪）"
+    },
+    {
+      "id": "tw_eve_tvbs_2025",
+      "title": "TVBS 健康：EVE 禁入南韓、國外購藥風險",
+      "url": "https://health.tvbs.com.tw/nutrition/354234",
+      "type": "新聞（藥師受訪）"
+    },
+    {
+      "id": "tw_eve_ingredients",
+      "title": "美麗佳人：EVE 各款成分",
+      "url": "https://www.marieclaire.com.tw/beauty/health-fitness/85680",
+      "type": "衛教文章（次級來源）"
+    },
+    {
+      "id": "tw_wang_book",
+      "title": "王署君《你可以不頭痛》摘錄（今周刊）",
+      "url": "https://www.businesstoday.com.tw/article/category/183029/post/202511170033/",
+      "type": "專家著作摘錄"
+    },
+    {
+      "id": "tw_wang_tvbs",
+      "title": "TVBS：王署君談 EVE 與普拿疼加強錠",
+      "url": "https://news.tvbs.com.tw/health/3064370",
+      "type": "新聞（醫師受訪）"
+    },
+    {
+      "id": "tw_ths_limit",
+      "title": "台灣頭痛學會醫師：急性藥物每週不超過 2 天",
+      "url": "https://blog.104.com.tw/?p=214679",
+      "type": "新聞（醫師受訪）"
+    },
+    {
+      "id": "tmuh_migraine_leaflet",
+      "title": "北醫附醫：偏頭痛衛教單",
+      "url": "https://www.tmuh.org.tw/UploadFile/files/189偏頭痛.pdf",
+      "type": "台灣醫院衛教"
+    },
+    {
+      "id": "dvprs",
+      "title": "Defense and Veterans Pain Rating Scale（DVPRS）說明與量表",
+      "url": "https://dvcipm.usuhs.edu/dvprs",
+      "type": "臨床量表"
+    },
+    {
+      "id": "dvprs_scale",
+      "title": "DVPRS 各分數描述（painscale.com 整理）",
+      "url": "https://www.painscale.com/article/the-defense-and-veterans-pain-rating-scale-dvprs",
+      "type": "衛教文章（次級來源）"
+    }
+  ],
+  "diary_fields": [
+    {
+      "id": "start_time",
+      "label": "開始時間",
+      "type": "datetime",
+      "required": true
+    },
+    {
+      "id": "duration_hours",
+      "label": "持續時間（小時）",
+      "type": "number",
+      "required": false,
+      "note": "可結束時再補填"
+    },
+    {
+      "id": "intensity",
+      "label": "最痛程度",
+      "type": "scale",
+      "min": 0,
+      "max": 10,
+      "required": true,
+      "anchors": [
+        "完全不痛",
+        "幾乎無感",
+        "感覺得到",
+        "偶爾分心",
+        "常會分心",
+        "打斷做事",
+        "難以忽略",
+        "無法做事",
+        "非常難受",
+        "無法忍受",
+        "痛到極點"
+      ],
+      "anchors_detail": [
+        "沒有疼痛",
+        "幾乎注意不到",
+        "注意得到，但不影響做事",
+        "有時會讓我分心",
+        "會分心，但還能照常做事",
+        "會打斷一部分的事",
+        "很難不去想，會避開平常的活動",
+        "注意力都在痛上，沒辦法做日常的事",
+        "很難受，幾乎什麼都做不了",
+        "痛到受不了，什麼都不能做",
+        "痛到極點，其他事都不重要"
+      ],
+      "bands": [
+        {
+          "label": "輕",
+          "from": 1,
+          "to": 4
+        },
+        {
+          "label": "中",
+          "from": 5,
+          "to": 6
+        },
+        {
+          "label": "重",
+          "from": 7,
+          "to": 10
+        }
+      ],
+      "anchors_note": "以每一分「對生活的影響」來定義，參考 DVPRS 的功能描述與分段（輕 1–4、中 5–6、重 7–10）改寫為中文短句；並非 DVPRS 原量表。",
+      "source_ids": [
+        "dvprs",
+        "dvprs_scale"
+      ]
+    },
+    {
+      "id": "side",
+      "label": "位置",
+      "type": "single",
+      "options": [
+        "左側",
+        "右側",
+        "雙側",
+        "前額",
+        "後腦/頸部",
+        "眼窩周圍"
+      ]
+    },
+    {
+      "id": "quality",
+      "label": "感覺",
+      "type": "single",
+      "options": [
+        "搏動/抽痛",
+        "壓迫/緊箍",
+        "刺痛",
+        "其他"
+      ]
+    },
+    {
+      "id": "worse_with_activity",
+      "label": "走路、爬樓梯時會更痛",
+      "type": "boolean"
+    },
+    {
+      "id": "nausea_vomiting",
+      "label": "噁心或嘔吐",
+      "type": "boolean"
+    },
+    {
+      "id": "photophobia",
+      "label": "怕光",
+      "type": "boolean"
+    },
+    {
+      "id": "phonophobia",
+      "label": "怕吵",
+      "type": "boolean"
+    },
+    {
+      "id": "aura",
+      "label": "頭痛前有視覺閃光、盲點或手腳麻",
+      "type": "boolean"
+    },
+    {
+      "id": "autonomic",
+      "label": "同側流淚、眼紅、鼻塞或流鼻水",
+      "type": "boolean"
+    },
+    {
+      "id": "restless",
+      "label": "痛到坐立難安、無法躺著",
+      "type": "boolean"
+    },
+    {
+      "id": "medications",
+      "label": "使用的藥",
+      "type": "multi_ref",
+      "ref": "otc_medications",
+      "allow_custom": true,
+      "custom_classes": [
+        "simple",
+        "combination",
+        "specific"
+      ]
+    },
+    {
+      "id": "relief_2h",
+      "label": "服藥 2 小時後",
+      "type": "single",
+      "options": [
+        "完全不痛",
+        "變輕微",
+        "沒什麼改善"
+      ]
+    },
+    {
+      "id": "triggers",
+      "label": "可能誘因",
+      "type": "multi",
+      "ref": "triggers"
+    },
+    {
+      "id": "function_impact",
+      "label": "影響程度",
+      "type": "single",
+      "options": [
+        "照常活動",
+        "效率降低",
+        "需要休息/請假"
+      ]
+    },
+    {
+      "id": "red_flag_check",
+      "label": "警訊快速檢查",
+      "type": "multi_ref",
+      "ref": "red_flags",
+      "filter": "check_at includes every_log"
+    },
+    {
+      "id": "note",
+      "label": "備註",
+      "type": "text"
+    }
+  ],
+  "moh_classes": {
+    "simple": {
+      "label": "單方止痛藥",
+      "threshold_days": 15
+    },
+    "combination": {
+      "label": "複方止痛藥",
+      "threshold_days": 10
+    },
+    "specific": {
+      "label": "專用藥（翠普登、麥角胺、鴉片類）",
+      "threshold_days": 10
+    }
+  },
+  "headache_types": [
+    {
+      "id": "migraine",
+      "name": "偏頭痛型特徵",
+      "summary": "反覆發作、常為中重度的頭痛，常伴隨噁心或怕光怕吵，活動時加劇。",
+      "criteria_reference": {
+        "min_attacks": 5,
+        "duration_hours": [
+          4,
+          72
+        ],
+        "pain_features_need": 2,
+        "pain_features": [
+          "單側",
+          "搏動性",
+          "中度或重度",
+          "日常活動加劇或因此避免活動"
+        ],
+        "associated_need": 1,
+        "associated": [
+          "噁心和/或嘔吐",
+          "怕光且怕吵"
+        ]
+      },
+      "match_features": {
+        "pain": [
+          {
+            "field": "side",
+            "op": "in",
+            "value": [
+              "左側",
+              "右側"
+            ]
+          },
+          {
+            "field": "quality",
+            "op": "==",
+            "value": "搏動/抽痛"
+          },
+          {
+            "field": "intensity",
+            "op": ">=",
+            "value": 5
+          },
+          {
+            "field": "worse_with_activity",
+            "op": "==",
+            "value": true
+          }
+        ],
+        "associated": [
+          {
+            "field": "nausea_vomiting",
+            "op": "==",
+            "value": true
+          },
+          {
+            "all": [
+              {
+                "field": "photophobia",
+                "op": "==",
+                "value": true
+              },
+              {
+                "field": "phonophobia",
+                "op": "==",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "variants": [
+        {
+          "id": "migraine_aura",
+          "name": "有預兆",
+          "hint_field": "aura"
+        },
+        {
+          "id": "chronic_migraine",
+          "name": "慢性偏頭痛",
+          "note": "每月頭痛 ≥15 天、持續 >3 個月，且其中每月 ≥8 天具偏頭痛特徵",
+          "source_ids": [
+            "ichd3_moh"
+          ]
+        }
+      ],
+      "self_care_ids": [
+        "dark_quiet_rest",
+        "early_treatment",
+        "cold_compress",
+        "regular_routine",
+        "aerobic_exercise",
+        "trigger_diary"
+      ],
+      "otc_note": "輕至中度發作，乙醯胺酚、NSAID（布洛芬、阿斯匹靈）與含咖啡因複方都有證據支持；中重度或成藥無效時，應就醫討論偏頭痛專用藥物（如翠普登類）或預防性治療。",
+      "see_doctor_when": [
+        "每週頭痛超過 1 次",
+        "成藥 2 小時內常無效",
+        "每週需要用藥超過 2 天"
+      ],
+      "source_ids": [
+        "ichd3_migraine",
+        "ahs_acute_2015",
+        "otc_migraine_review",
+        "tw_ths_limit"
+      ]
+    },
+    {
+      "id": "tension_type",
+      "name": "緊縮型頭痛特徵",
+      "summary": "雙側、壓迫或緊箍感的輕中度頭痛，活動不會加劇，通常沒有噁心。",
+      "criteria_reference": {
+        "duration_hours": [
+          0.5,
+          168
+        ],
+        "pain_features_need": 2,
+        "pain_features": [
+          "雙側",
+          "壓迫或緊箍（非搏動）",
+          "輕度或中度",
+          "日常活動不加劇"
+        ],
+        "exclusions": [
+          "沒有噁心或嘔吐",
+          "怕光、怕吵最多只有其中一項"
+        ]
+      },
+      "match_features": {
+        "pain": [
+          {
+            "field": "side",
+            "op": "in",
+            "value": [
+              "雙側",
+              "前額",
+              "後腦/頸部"
+            ]
+          },
+          {
+            "field": "quality",
+            "op": "==",
+            "value": "壓迫/緊箍"
+          },
+          {
+            "field": "intensity",
+            "op": "<=",
+            "value": 6
+          },
+          {
+            "field": "worse_with_activity",
+            "op": "==",
+            "value": false
+          }
+        ],
+        "exclude": [
+          {
+            "field": "nausea_vomiting",
+            "op": "==",
+            "value": true
+          },
+          {
+            "all": [
+              {
+                "field": "photophobia",
+                "op": "==",
+                "value": true
+              },
+              {
+                "field": "phonophobia",
+                "op": "==",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "self_care_ids": [
+        "stretch_posture",
+        "warm_compress",
+        "relaxation",
+        "regular_routine",
+        "aerobic_exercise",
+        "trigger_diary"
+      ],
+      "otc_note": "單純止痛藥（乙醯胺酚）與 NSAID 為首選，含咖啡因複方屬第二選擇；肌肉鬆弛劑與鴉片類不建議使用。非藥物處理應一併考慮。",
+      "see_doctor_when": [
+        "頻率逐漸增加",
+        "每月用藥接近 10 天"
+      ],
+      "source_ids": [
+        "ichd3_tth",
+        "efns_tth"
+      ]
+    },
+    {
+      "id": "cluster",
+      "name": "叢發性頭痛特徵",
+      "summary": "單側眼窩或太陽穴周圍劇痛，每次 15–180 分鐘，常伴隨同側流淚、鼻塞，或坐立難安。",
+      "criteria_reference": {
+        "min_attacks": 5,
+        "duration_minutes": [
+          15,
+          180
+        ],
+        "pain": "單側眼窩、眼眶上方或太陽穴的重度至極重度疼痛",
+        "associated_any": [
+          "同側眼紅/流淚",
+          "同側鼻塞/流鼻水",
+          "眼瞼水腫",
+          "額頭臉部流汗",
+          "瞳孔縮小/眼瞼下垂",
+          "坐立難安"
+        ],
+        "frequency": "隔天一次到一天 8 次"
+      },
+      "match_features": {
+        "pain": [
+          {
+            "field": "side",
+            "op": "in",
+            "value": [
+              "左側",
+              "右側",
+              "眼窩周圍"
+            ]
+          },
+          {
+            "field": "intensity",
+            "op": ">=",
+            "value": 8
+          },
+          {
+            "field": "duration_hours",
+            "op": "<=",
+            "value": 3
+          }
+        ],
+        "associated": [
+          {
+            "field": "autonomic",
+            "op": "==",
+            "value": true
+          },
+          {
+            "field": "restless",
+            "op": "==",
+            "value": true
+          }
+        ]
+      },
+      "self_care_ids": [],
+      "otc_note": "一般成藥通常來不及也不夠有效。疑似這類型應盡快就醫，醫師可能使用氧氣治療或專用藥物。",
+      "see_doctor_when": [
+        "第一次出現這種型態就應就醫"
+      ],
+      "source_ids": [
+        "ichd3_cluster"
+      ]
+    },
+    {
+      "id": "moh",
+      "name": "藥物過度使用頭痛（MOH）風險",
+      "summary": "原本有頭痛的人，因為太常吃止痛藥，反而變成幾乎天天頭痛。",
+      "criteria_reference": {
+        "headache_days_per_month": 15,
+        "overuse_months": 3,
+        "thresholds_days_per_month": {
+          "simple": 15,
+          "combination": 10,
+          "specific": 10,
+          "multiple_classes": 10
+        },
+        "evidence_note": "天數門檻來自專家共識，並非正式研究證據，所以 App 呈現為『提醒』而非『診斷』。"
+      },
+      "self_care_ids": [
+        "trigger_diary"
+      ],
+      "otc_note": "不要自行驟然停藥或換藥，請帶著紀錄就醫，由醫師安排減藥與預防性治療。",
+      "see_doctor_when": [
+        "接近或達到門檻時"
+      ],
+      "source_ids": [
+        "ichd3_moh",
+        "moh_subtypes"
+      ]
+    }
+  ],
+  "red_flags": [
+    {
+      "id": "thunderclap",
+      "level": "emergency",
+      "label": "突然爆發的劇烈頭痛，1 分鐘內就痛到最高點（「這輩子最痛」）",
+      "concern": "蜘蛛網膜下腔出血、血管問題",
+      "check_at": [
+        "every_log"
+      ],
+      "source_ids": [
+        "snnoop10",
+        "snoop_cmaj"
+      ],
+      "short": "突然爆炸般劇痛"
+    },
+    {
+      "id": "neuro_deficit",
+      "level": "emergency",
+      "label": "單側無力或麻木、說話不清、意識混亂、步態不穩",
+      "concern": "中風或其他腦部病變",
+      "note": "已知會有預兆的偏頭痛患者，若這次症狀和平常不同、或持續超過 1 小時，也要視為警訊。",
+      "check_at": [
+        "every_log"
+      ],
+      "source_ids": [
+        "snnoop10",
+        "redflags_review"
+      ],
+      "short": "單側無力、麻木或說話不清"
+    },
+    {
+      "id": "fever_stiff_neck",
+      "level": "emergency",
+      "label": "發燒合併脖子僵硬、皮疹或精神變差",
+      "concern": "腦膜炎等感染",
+      "check_at": [
+        "every_log"
+      ],
+      "source_ids": [
+        "snnoop10",
+        "redflags_review"
+      ],
+      "short": "發燒加上脖子僵硬"
+    },
+    {
+      "id": "post_trauma",
+      "level": "emergency",
+      "label": "頭部撞擊後出現或加劇的頭痛",
+      "concern": "顱內出血",
+      "check_at": [
+        "every_log"
+      ],
+      "source_ids": [
+        "redflags_review"
+      ],
+      "short": "頭部撞到之後開始痛"
+    },
+    {
+      "id": "eye_pain_vision",
+      "level": "emergency",
+      "label": "眼睛劇痛、眼紅合併視力模糊或看到光暈",
+      "concern": "急性青光眼等眼科急症",
+      "check_at": [
+        "every_log"
+      ],
+      "source_ids": [
+        "redflags_review"
+      ],
+      "short": "眼睛劇痛、視力模糊"
+    },
+    {
+      "id": "valsalva",
+      "level": "urgent",
+      "label": "咳嗽、打噴嚏、用力或運動時才引發的頭痛",
+      "concern": "顱內壓力問題",
+      "check_at": [
+        "every_log"
+      ],
+      "source_ids": [
+        "redflags_review",
+        "snoop_cmaj"
+      ],
+      "short": "咳嗽或用力時才痛"
+    },
+    {
+      "id": "positional",
+      "level": "urgent",
+      "label": "站起來就痛、躺下就好（或相反）",
+      "concern": "腦脊髓液壓力過低或過高",
+      "check_at": [
+        "every_log"
+      ],
+      "source_ids": [
+        "redflags_review",
+        "snoop_cmaj"
+      ],
+      "short": "站著痛、躺下就好"
+    },
+    {
+      "id": "pattern_change",
+      "level": "urgent",
+      "label": "頭痛型態明顯改變，或最近才出現新的頭痛",
+      "concern": "需要排除次發性原因",
+      "check_at": [
+        "onboarding",
+        "monthly_review"
+      ],
+      "auto_metric": "pattern_change_score",
+      "source_ids": [
+        "snnoop10",
+        "redflags_review"
+      ],
+      "short": "和以往的頭痛不一樣"
+    },
+    {
+      "id": "progressive",
+      "level": "urgent",
+      "label": "頭痛在幾週內越來越頻繁或越來越痛",
+      "concern": "需要排除腦部病變",
+      "check_at": [
+        "monthly_review"
+      ],
+      "auto_metric": "trend_30d_vs_prev",
+      "auto_threshold": {
+        "ratio": 1.5,
+        "min_prev_days": 3
+      },
+      "source_ids": [
+        "redflags_review"
+      ],
+      "short": "幾週內越來越痛、越頻繁"
+    },
+    {
+      "id": "older_onset",
+      "level": "urgent",
+      "label": "50 歲以後才第一次出現的新頭痛",
+      "concern": "腫瘤、巨細胞動脈炎等",
+      "note": "SNNOOP10 原文為 65 歲；CMAJ 版本為 50 歲。這裡採較保守的 50 歲。",
+      "check_at": [
+        "onboarding"
+      ],
+      "source_ids": [
+        "snoop_cmaj",
+        "redflags_review"
+      ],
+      "short": "50 歲後才開始頭痛"
+    },
+    {
+      "id": "systemic",
+      "level": "urgent",
+      "label": "有癌症病史、免疫力低下（如愛滋、正在用免疫抑制藥物），或不明原因體重減輕",
+      "concern": "轉移、感染",
+      "check_at": [
+        "onboarding"
+      ],
+      "source_ids": [
+        "snnoop10",
+        "snoop_cmaj"
+      ],
+      "short": "癌症病史或免疫力低下"
+    },
+    {
+      "id": "pregnancy",
+      "level": "urgent",
+      "label": "懷孕中或產後出現新的或不一樣的頭痛",
+      "concern": "子癲前症、靜脈竇血栓等",
+      "check_at": [
+        "onboarding",
+        "every_log"
+      ],
+      "source_ids": [
+        "snnoop10",
+        "redflags_review"
+      ],
+      "short": "懷孕或產後的新頭痛"
+    },
+    {
+      "id": "otc_no_relief_3d",
+      "level": "urgent",
+      "label": "自行用止痛藥 3 天以上仍沒緩解，甚至更痛",
+      "concern": "需要就醫找原因",
+      "check_at": [
+        "auto"
+      ],
+      "auto_metric": "consecutive_med_days_no_relief",
+      "auto_threshold": {
+        "days": 3
+      },
+      "source_ids": [
+        "mohw_analgesic"
+      ],
+      "short": "吃藥 3 天仍沒改善"
+    }
+  ],
+  "otc_medications": [
+    {
+      "id": "acetaminophen",
+      "name": "乙醯胺酚（Acetaminophen / Paracetamol）",
+      "ingredients": [
+        "acetaminophen"
+      ],
+      "moh_class": "simple",
+      "tw_category": "成藥或指示藥（依品項）",
+      "products": [
+        "普拿疼膜衣錠（500 mg）",
+        "普拿疼速效錠（加碳酸氫鈉）",
+        "普拿疼肌立長效錠（665 mg）",
+        "斯斯解痛錠等同成分學名藥"
+      ],
+      "best_for": [
+        "輕至中度頭痛",
+        "胃不好或不能吃 NSAID 的人",
+        "懷孕或哺乳期間（仍需先問醫師）"
+      ],
+      "evidence": "偏頭痛與緊縮型頭痛的急性治療皆有證據支持。",
+      "cautions": [
+        "每日總量勿超過包裝上限（成人通常為 4000 mg），感冒藥裡常含同成分，要一起算",
+        "嚴重肝病或常喝酒的人須先問醫師",
+        "用藥期間不要喝酒，會增加肝損傷風險"
+      ],
+      "source_ids": [
+        "tw_wang_book",
+        "efns_tth",
+        "otc_migraine_review",
+        "mohw_analgesic",
+        "tw_panadol_family"
+      ],
+      "short_name": "普拿疼類",
+      "one_liner": "溫和、不傷胃，適合輕中度頭痛"
+    },
+    {
+      "id": "acetaminophen_caffeine",
+      "name": "乙醯胺酚＋咖啡因 複方",
+      "ingredients": [
+        "acetaminophen",
+        "caffeine"
+      ],
+      "moh_class": "combination",
+      "tw_category": "指示藥",
+      "products": [
+        "普拿疼止痛加強錠（乙醯胺酚 500 mg＋咖啡因 65 mg）"
+      ],
+      "best_for": [
+        "單方乙醯胺酚效果不夠時"
+      ],
+      "evidence": "咖啡因可增強止痛效果；緊縮型頭痛指引把含咖啡因複方列為第二選擇。",
+      "cautions": [
+        "屬於複方止痛藥：每月 ≥10 天就達到 MOH 門檻（比單方的 15 天嚴格）",
+        "咖啡因可能造成心悸、失眠；記得把咖啡、茶一起算進來",
+        "同時有乙醯胺酚的每日上限"
+      ],
+      "source_ids": [
+        "tw_panadol_extra",
+        "tw_panadol_family",
+        "efns_tth",
+        "moh_subtypes"
+      ],
+      "short_name": "普拿疼加強錠類",
+      "one_liner": "加了咖啡因效果較強，每月 10 天為限"
+    },
+    {
+      "id": "ibuprofen",
+      "name": "布洛芬（Ibuprofen，NSAID）",
+      "ingredients": [
+        "ibuprofen"
+      ],
+      "moh_class": "simple",
+      "tw_category": "低劑量為指示藥（需經藥師），較高劑量為處方藥",
+      "products": [
+        "安舒疼 Advil 止痛速溶軟膠囊（200 mg）",
+        "斯斯舒痛軟膠囊",
+        "伊普膠囊"
+      ],
+      "best_for": [
+        "中度頭痛",
+        "合併經痛或其他發炎性疼痛"
+      ],
+      "evidence": "偏頭痛與緊縮型頭痛的急性治療皆有證據支持。",
+      "cautions": [
+        "勿用：對布洛芬過敏、曾有消化性潰瘍或出血、嚴重出血傾向、肝或腎衰竭、吃阿斯匹靈或其他消炎藥後曾氣喘或過敏、冠狀動脈繞道手術後 14 天內",
+        "腸胃敏感的人建議飯後服用",
+        "懷孕婦女避免自行使用",
+        "不要和其他 NSAID 併用；用藥期間避免喝酒"
+      ],
+      "source_ids": [
+        "tw_advil_label",
+        "tw_ibuprofen_contra",
+        "efns_tth",
+        "otc_migraine_review",
+        "mohw_analgesic"
+      ],
+      "short_name": "布洛芬（如 Advil）",
+      "one_liner": "消炎止痛，胃或腎不好的人避免"
+    },
+    {
+      "id": "aspirin",
+      "name": "阿斯匹靈（Aspirin，NSAID）",
+      "ingredients": [
+        "aspirin"
+      ],
+      "moh_class": "simple",
+      "tw_category": "依品項",
+      "products": [
+        "各廠牌阿斯匹靈止痛錠（注意：低劑量心血管用阿斯匹靈不是止痛用途）"
+      ],
+      "best_for": [
+        "中度頭痛"
+      ],
+      "evidence": "較高劑量阿斯匹靈對急性偏頭痛有證據支持。",
+      "cautions": [
+        "未滿 19 歲避免使用（雷氏症候群風險）",
+        "有消化性潰瘍或正在用抗凝血藥物者須先問醫師",
+        "與布洛芬等其他 NSAID 的禁忌相同"
+      ],
+      "source_ids": [
+        "otc_migraine_review",
+        "ahs_acute_2015"
+      ],
+      "short_name": "阿斯匹靈",
+      "one_liner": "消炎止痛，未滿 19 歲或胃不好的人避免"
+    },
+    {
+      "id": "eve_japan",
+      "name": "日本 EVE（布洛芬＋丙烯異丙乙醯脲＋咖啡因）",
+      "ingredients": [
+        "ibuprofen",
+        "allylisopropylacetylurea",
+        "caffeine"
+      ],
+      "moh_class": "combination",
+      "tw_category": "台灣未核准販售，多為旅遊自購",
+      "products": [
+        "EVE A 錠（布洛芬＋丙烯異丙乙醯脲＋咖啡因）",
+        "EVE A 錠 EX（布洛芬 200 mg＋丙烯異丙乙醯脲 60 mg＋咖啡因 80 mg）",
+        "EVE QUICK 頭痛藥（布洛芬 150 mg＋氧化鎂＋丙烯異丙乙醯脲 60 mg＋咖啡因 80 mg）"
+      ],
+      "best_for": [],
+      "evidence": "主成分是布洛芬；加入的鎮靜成分和咖啡因是一般人覺得「比較有效」的原因。",
+      "cautions": [
+        "屬於複方止痛藥：每月 ≥10 天就達到 MOH 門檻",
+        "丙烯異丙乙醯脲具鎮靜作用，可能嗜睡，服用後避免開車或操作機械",
+        "此成分曾有過敏、血小板低下、紫斑等不良反應報告，在台灣不允許使用；南韓自 2025 年 4 月起列為管制成分、禁止攜帶入境",
+        "國外自購的藥品出事時，不適用台灣的藥害救濟",
+        "布洛芬的所有禁忌一樣適用；日文包裝的每次顆數與台灣藥品不同，務必看懂再用"
+      ],
+      "app_behavior": "not_recommended",
+      "app_note": "可以記錄，但不主動推薦；記錄時自動以『複方』類別累計 MOH 天數。",
+      "source_ids": [
+        "tw_eve_ingredients",
+        "tw_eve_tvbs_2023",
+        "tw_eve_tvbs_2025",
+        "tw_wang_tvbs"
+      ],
+      "short_name": "日本 EVE",
+      "one_liner": "台灣未核准、含鎮靜成分，可記錄不推薦"
+    },
+    {
+      "id": "cold_combo",
+      "name": "綜合感冒藥（含止痛成分）",
+      "ingredients": [
+        "acetaminophen",
+        "caffeine"
+      ],
+      "moh_class": "combination",
+      "tw_category": "成藥或指示藥",
+      "products": [
+        "普拿疼伏冒加強錠等含乙醯胺酚＋咖啡因的感冒藥"
+      ],
+      "best_for": [],
+      "evidence": "不是頭痛用藥；放在這裡是為了避免重複用藥。",
+      "cautions": [
+        "常含乙醯胺酚或咖啡因，和止痛藥一起吃很容易過量",
+        "這些天數也算進 MOH 累計"
+      ],
+      "app_behavior": "not_recommended",
+      "app_note": "記錄時跳出『重複成分』提醒。",
+      "source_ids": [
+        "mohw_analgesic",
+        "tw_panadol_family"
+      ],
+      "short_name": "綜合感冒藥",
+      "one_liner": "常含相同成分，和止痛藥併用易過量"
+    }
+  ],
+  "contraindications": [
+    {
+      "id": "ulcer",
+      "label": "曾有胃潰瘍或腸胃出血",
+      "avoid": [
+        "ibuprofen",
+        "aspirin",
+        "eve_japan"
+      ],
+      "caution": [],
+      "source_ids": [
+        "tw_ibuprofen_contra"
+      ]
+    },
+    {
+      "id": "kidney",
+      "label": "腎臟病",
+      "avoid": [
+        "ibuprofen",
+        "aspirin",
+        "eve_japan"
+      ],
+      "caution": [],
+      "source_ids": [
+        "tw_ibuprofen_contra",
+        "tw_eve_tvbs_2025"
+      ]
+    },
+    {
+      "id": "liver",
+      "label": "肝病，或經常喝酒",
+      "avoid": [],
+      "caution": [
+        "acetaminophen",
+        "acetaminophen_caffeine",
+        "cold_combo",
+        "ibuprofen"
+      ],
+      "source_ids": [
+        "mohw_analgesic",
+        "tw_ibuprofen_contra"
+      ]
+    },
+    {
+      "id": "pregnant",
+      "label": "懷孕或哺乳中",
+      "avoid": [
+        "ibuprofen",
+        "aspirin",
+        "eve_japan"
+      ],
+      "caution": [
+        "acetaminophen",
+        "acetaminophen_caffeine"
+      ],
+      "source_ids": [
+        "tw_wang_book",
+        "tw_ibuprofen_contra"
+      ]
+    },
+    {
+      "id": "nsaid_allergy",
+      "label": "對阿斯匹靈或消炎藥過敏、曾因此氣喘",
+      "avoid": [
+        "ibuprofen",
+        "aspirin",
+        "eve_japan"
+      ],
+      "caution": [],
+      "source_ids": [
+        "tw_ibuprofen_contra"
+      ]
+    },
+    {
+      "id": "anticoagulant",
+      "label": "正在吃抗凝血藥，或有出血傾向",
+      "avoid": [
+        "ibuprofen",
+        "aspirin",
+        "eve_japan"
+      ],
+      "caution": [],
+      "source_ids": [
+        "tw_ibuprofen_contra"
+      ]
+    },
+    {
+      "id": "under19",
+      "label": "未滿 19 歲",
+      "avoid": [
+        "aspirin",
+        "eve_japan"
+      ],
+      "caution": [],
+      "source_ids": [
+        "otc_migraine_review"
+      ]
+    }
+  ],
+  "otc_selection_flow": {
+    "description": "成藥選擇提示的流程（不是處方）。每一步都先檢查紅旗與用藥天數。",
+    "steps": [
+      {
+        "order": 1,
+        "check": "本次有任何 emergency 警訊？",
+        "if_yes": "停止，提示立即就醫或撥打 119，不顯示任何藥物"
+      },
+      {
+        "order": 2,
+        "check": "本月用藥天數接近門檻？",
+        "warn_at": {
+          "simple": 12,
+          "combination": 8,
+          "specific": 8
+        },
+        "if_yes": "顯示 MOH 提醒，優先建議非藥物處理並就醫討論"
+      },
+      {
+        "order": 3,
+        "check": "使用者勾選的狀況",
+        "then": "依 contraindications 標示不適合或需先詢問的成分"
+      },
+      {
+        "order": 4,
+        "check": "依強度給方向",
+        "mild_moderate": [
+          "acetaminophen",
+          "ibuprofen",
+          "aspirin"
+        ],
+        "not_enough": [
+          "acetaminophen_caffeine"
+        ],
+        "severe_or_frequent": "建議就醫討論偏頭痛專用藥或預防性治療"
+      },
+      {
+        "order": 5,
+        "always": "依包裝標示服用、發作初期使用效果較好、2 小時後回來記錄效果"
+      }
+    ],
+    "source_ids": [
+      "efns_tth",
+      "ahs_acute_2015",
+      "moh_subtypes",
+      "tw_ths_limit"
+    ]
+  },
+  "self_care": [
+    {
+      "id": "dark_quiet_rest",
+      "label": "到安靜、昏暗的地方躺下休息",
+      "for": [
+        "migraine"
+      ],
+      "source_ids": [
+        "tmuh_migraine_leaflet"
+      ]
+    },
+    {
+      "id": "early_treatment",
+      "label": "需要吃藥時，在發作初期就吃，不要等到很痛",
+      "for": [
+        "migraine",
+        "tension_type"
+      ],
+      "source_ids": [
+        "tw_ths_limit"
+      ]
+    },
+    {
+      "id": "cold_compress",
+      "label": "冷敷額頭或太陽穴",
+      "for": [
+        "migraine"
+      ],
+      "evidence": "經驗性做法，證據有限",
+      "source_ids": []
+    },
+    {
+      "id": "warm_compress",
+      "label": "熱敷肩頸",
+      "for": [
+        "tension_type"
+      ],
+      "evidence": "經驗性做法，證據有限",
+      "source_ids": []
+    },
+    {
+      "id": "stretch_posture",
+      "label": "起身伸展肩頸、調整久坐姿勢",
+      "for": [
+        "tension_type"
+      ],
+      "source_ids": [
+        "efns_tth"
+      ]
+    },
+    {
+      "id": "relaxation",
+      "label": "放鬆訓練、腹式呼吸",
+      "for": [
+        "tension_type",
+        "migraine"
+      ],
+      "source_ids": [
+        "efns_tth"
+      ]
+    },
+    {
+      "id": "regular_routine",
+      "label": "作息規律：睡眠充足但不過量、三餐定時、避免過勞",
+      "for": [
+        "migraine",
+        "tension_type"
+      ],
+      "source_ids": [
+        "tmuh_migraine_leaflet"
+      ]
+    },
+    {
+      "id": "aerobic_exercise",
+      "label": "規律有氧運動（慢跑、游泳、騎車）",
+      "for": [
+        "migraine",
+        "tension_type"
+      ],
+      "source_ids": [
+        "tmuh_migraine_leaflet"
+      ]
+    },
+    {
+      "id": "trigger_diary",
+      "label": "持續記錄，找出自己的誘因",
+      "for": [
+        "migraine",
+        "tension_type",
+        "moh"
+      ],
+      "source_ids": [
+        "efns_tth"
+      ]
+    },
+    {
+      "id": "caffeine_moderation",
+      "label": "咖啡因適量且固定；突然大量或突然戒斷都可能誘發頭痛",
+      "for": [
+        "migraine",
+        "moh"
+      ],
+      "source_ids": [
+        "tw_ths_limit"
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "sleep_short",
+      "label": "睡太少"
+    },
+    {
+      "id": "sleep_long",
+      "label": "睡太多"
+    },
+    {
+      "id": "skipped_meal",
+      "label": "沒吃飯/延遲吃飯"
+    },
+    {
+      "id": "stress",
+      "label": "壓力大"
+    },
+    {
+      "id": "stress_letdown",
+      "label": "壓力剛解除（假日）"
+    },
+    {
+      "id": "menstruation",
+      "label": "生理期前後"
+    },
+    {
+      "id": "weather",
+      "label": "天氣或溫度劇烈變化"
+    },
+    {
+      "id": "ac_in_out",
+      "label": "頻繁進出冷氣房"
+    },
+    {
+      "id": "alcohol",
+      "label": "喝酒"
+    },
+    {
+      "id": "specific_food",
+      "label": "特定食物"
+    },
+    {
+      "id": "caffeine_change",
+      "label": "咖啡因比平常多或少"
+    },
+    {
+      "id": "screen_posture",
+      "label": "長時間看螢幕或姿勢不良"
+    },
+    {
+      "id": "dehydration",
+      "label": "喝水太少"
+    }
+  ],
+  "metrics": [
+    {
+      "id": "headache_days_30d",
+      "label": "近 30 天頭痛天數",
+      "calc": "count_distinct_days(entries with intensity>0, last=30d)"
+    },
+    {
+      "id": "med_days_30d_simple",
+      "label": "近 30 天單方止痛藥天數",
+      "calc": "count_distinct_days(medications where moh_class=simple, last=30d)"
+    },
+    {
+      "id": "med_days_30d_combination",
+      "label": "近 30 天複方止痛藥天數",
+      "calc": "count_distinct_days(medications where moh_class=combination, last=30d)"
+    },
+    {
+      "id": "med_days_30d_specific",
+      "label": "近 30 天專用藥天數",
+      "calc": "count_distinct_days(medications where moh_class=specific, last=30d)"
+    },
+    {
+      "id": "med_days_30d_any",
+      "label": "近 30 天任何急性用藥天數",
+      "calc": "count_distinct_days(medications, last=30d)"
+    },
+    {
+      "id": "med_classes_30d",
+      "label": "近 30 天用到幾種藥物類別",
+      "calc": "count_distinct(moh_class of medications, last=30d)"
+    },
+    {
+      "id": "med_days_7d_any",
+      "label": "近 7 天任何急性用藥天數",
+      "calc": "count_distinct_days(medications, last=7d)"
+    },
+    {
+      "id": "overuse_months",
+      "label": "連續超過門檻的月數",
+      "calc": "consecutive 30-day windows (ending today, today-30, ...) where any class reaches its threshold, or ≥2 classes total ≥10 days"
+    },
+    {
+      "id": "consecutive_med_days_no_relief",
+      "label": "連續用藥但沒改善的天數",
+      "calc": "streak(days with medication and relief_2h=沒什麼改善)"
+    },
+    {
+      "id": "trend_30d_vs_prev",
+      "label": "頭痛天數變化",
+      "calc": "headache_days_30d / headache_days_prev_30d"
+    },
+    {
+      "id": "pattern_change_score",
+      "label": "型態改變程度",
+      "calc": "distance(recent_feature_profile, baseline_feature_profile)",
+      "note": "尚未實作，至少要有 2 個月資料"
+    },
+    {
+      "id": "entry_count_90d",
+      "label": "近 90 天紀錄筆數",
+      "calc": "count(entries, last=90d)"
+    },
+    {
+      "id": "type_match_ratio",
+      "label": "與各類型特徵相符的發作比例",
+      "calc": "per headache_type: matched_entries / total_entries, last=90d; the rule uses the highest",
+      "min_entries": 5
+    }
+  ],
+  "rules": [
+    {
+      "id": "r_emergency",
+      "priority": 100,
+      "condition": {
+        "any": [
+          {
+            "field": "red_flag_check",
+            "op": "includes_level",
+            "value": "emergency"
+          }
+        ]
+      },
+      "action": {
+        "type": "block_alert",
+        "level": "emergency",
+        "message": "這些症狀需要立即就醫，請撥打 119 或前往急診。"
+      },
+      "source_ids": [
+        "snnoop10"
+      ]
+    },
+    {
+      "id": "r_urgent",
+      "priority": 90,
+      "condition": {
+        "any": [
+          {
+            "field": "red_flag_check",
+            "op": "includes_level",
+            "value": "urgent"
+          }
+        ]
+      },
+      "action": {
+        "type": "alert",
+        "level": "urgent",
+        "message": "這個狀況建議近期就醫評估，可以把這份紀錄帶給醫師看。"
+      },
+      "source_ids": [
+        "snnoop10",
+        "redflags_review"
+      ]
+    },
+    {
+      "id": "r_moh_diagnosable",
+      "priority": 85,
+      "condition": {
+        "all": [
+          {
+            "metric": "headache_days_30d",
+            "op": ">=",
+            "value": 15
+          },
+          {
+            "metric": "overuse_months",
+            "op": ">=",
+            "value": 3
+          }
+        ]
+      },
+      "action": {
+        "type": "alert",
+        "level": "warning",
+        "message": "頭痛天數和用藥天數已經持續 3 個月超標，符合藥物過度使用頭痛需要評估的情況。請不要自行停藥，帶著紀錄就醫。"
+      },
+      "source_ids": [
+        "ichd3_moh"
+      ]
+    },
+    {
+      "id": "r_moh_combination",
+      "priority": 80,
+      "condition": {
+        "all": [
+          {
+            "metric": "med_days_30d_combination",
+            "op": ">=",
+            "value": 10
+          }
+        ]
+      },
+      "action": {
+        "type": "alert",
+        "level": "warning",
+        "message": "近 30 天使用複方止痛藥已達 10 天，若持續 3 個月可能形成藥物過度使用頭痛。建議就醫討論。"
+      },
+      "source_ids": [
+        "moh_subtypes",
+        "ichd3_moh"
+      ]
+    },
+    {
+      "id": "r_moh_specific",
+      "priority": 80,
+      "condition": {
+        "all": [
+          {
+            "metric": "med_days_30d_specific",
+            "op": ">=",
+            "value": 10
+          }
+        ]
+      },
+      "action": {
+        "type": "alert",
+        "level": "warning",
+        "message": "近 30 天使用翠普登等專用藥已達 10 天，請回診和醫師討論。"
+      },
+      "source_ids": [
+        "moh_subtypes",
+        "ichd3_moh"
+      ]
+    },
+    {
+      "id": "r_moh_simple",
+      "priority": 80,
+      "condition": {
+        "all": [
+          {
+            "metric": "med_days_30d_simple",
+            "op": ">=",
+            "value": 15
+          }
+        ]
+      },
+      "action": {
+        "type": "alert",
+        "level": "warning",
+        "message": "近 30 天使用止痛藥已達 15 天，若持續 3 個月可能形成藥物過度使用頭痛。建議就醫討論。"
+      },
+      "source_ids": [
+        "moh_subtypes",
+        "ichd3_moh"
+      ]
+    },
+    {
+      "id": "r_moh_mixed",
+      "priority": 79,
+      "condition": {
+        "all": [
+          {
+            "metric": "med_classes_30d",
+            "op": ">=",
+            "value": 2
+          },
+          {
+            "metric": "med_days_30d_any",
+            "op": ">=",
+            "value": 10
+          },
+          {
+            "metric": "med_days_30d_simple",
+            "op": "<",
+            "value": 15
+          },
+          {
+            "metric": "med_days_30d_combination",
+            "op": "<",
+            "value": 10
+          },
+          {
+            "metric": "med_days_30d_specific",
+            "op": "<",
+            "value": 10
+          }
+        ]
+      },
+      "action": {
+        "type": "alert",
+        "level": "caution",
+        "message": "混用多種止痛藥，合計已達 10 天，同樣有藥物過度使用的風險。"
+      },
+      "source_ids": [
+        "moh_subtypes"
+      ]
+    },
+    {
+      "id": "r_duplicate_ingredient",
+      "priority": 70,
+      "condition": {
+        "all": [
+          {
+            "field": "medications",
+            "op": "same_day_shared_ingredient",
+            "value": [
+              "acetaminophen",
+              "ibuprofen",
+              "aspirin",
+              "caffeine"
+            ]
+          }
+        ]
+      },
+      "action": {
+        "type": "alert",
+        "level": "caution",
+        "message": "今天記錄的藥物中有重複成分，請確認總量沒有超過包裝上限。"
+      },
+      "source_ids": [
+        "mohw_analgesic"
+      ]
+    },
+    {
+      "id": "r_weekly_soft",
+      "priority": 50,
+      "condition": {
+        "all": [
+          {
+            "metric": "med_days_7d_any",
+            "op": ">",
+            "value": 2
+          }
+        ]
+      },
+      "action": {
+        "type": "nudge",
+        "level": "info",
+        "message": "這週已經用藥超過 2 天。台灣頭痛學會醫師建議急性藥物每週不超過 2 天，可以考慮和醫師討論預防性治療。"
+      },
+      "source_ids": [
+        "tw_ths_limit"
+      ]
+    },
+    {
+      "id": "r_see_neuro",
+      "priority": 40,
+      "condition": {
+        "all": [
+          {
+            "metric": "headache_days_30d",
+            "op": ">=",
+            "value": 4
+          }
+        ]
+      },
+      "action": {
+        "type": "nudge",
+        "level": "info",
+        "message": "平均每週頭痛超過 1 次，建議找神經內科評估。"
+      },
+      "source_ids": [
+        "tw_ths_limit"
+      ]
+    },
+    {
+      "id": "r_type_hint",
+      "priority": 20,
+      "condition": {
+        "all": [
+          {
+            "metric": "type_match_ratio",
+            "op": ">=",
+            "value": 0.6
+          },
+          {
+            "metric": "entry_count_90d",
+            "op": ">=",
+            "value": 5
+          }
+        ]
+      },
+      "action": {
+        "type": "insight",
+        "level": "info",
+        "message_template": "你最近的紀錄中，約 {ratio}% 的發作與「{type_name}」的特徵相似。這不是診斷，可以帶給醫師參考。"
+      },
+      "source_ids": [
+        "ichd3_migraine",
+        "ichd3_tth",
+        "ichd3_cluster"
+      ]
+    }
+  ],
+  "ease_mode": {
+    "description": "頭痛發作中的畫面：自動變暗，只留三件事。",
+    "self_care_ids": [
+      "dark_quiet_rest",
+      "cold_compress",
+      "warm_compress",
+      "relaxation"
+    ],
+    "breathing": {
+      "inhale_s": 4,
+      "exhale_s": 6,
+      "label": "跟著圓圈慢慢呼吸"
+    },
+    "source_ids": [
+      "efns_tth",
+      "tmuh_migraine_leaflet"
+    ]
+  }
+}

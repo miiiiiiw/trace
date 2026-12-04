@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>頭痛日記</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, quiet, unhurried — a friend who keeps notes for you, never an alarm.
+   IDEA: a linen-bound pocket journal; each day a soft ink dot, each visit an exhale.
+   PICTURE: a slowly breathing apricot circle holding this month's one number.
+   COLOUR+TYPE: warm linen, apricot, soft sunlight for "all is well"; only true emergencies turn red. WenKai TC titles, Noto Sans TC body.
+   LAYOUT: one centred column (max 600px), lots of air; fixed bottom bar so every action lives in the same place. */
+:root{color-scheme:light dark;--bg:#f6f0e8;--paper:#fffcf8;--ink:#3b3330;--mute:#857770;--line:#ece2d7;--warm:#e39b78;--warmink:#3a2620;--soft:#f5e3d6;--calm:#94702c;--calmbg:#fbf1dc;--p1:#f4e1d4;--p2:#eebfa2;--p3:#df936f;--p4:#c36a59;--sos:#b4463a;--shadow:0 1px 2px rgba(80,50,30,.05),0 8px 24px rgba(80,50,30,.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;transition:background .6s,color .6s}
+h1,h2,h3,.hand{font-family:"LXGW WenKai TC","Noto Sans TC",serif;font-weight:400;line-height:1.25;text-wrap:balance;margin:0}
+h1{font-size:34px}h2{font-size:24px}h3{font-size:19px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--warm);outline-offset:3px}
+.col{max-width:600px;margin:0 auto;padding:28px 22px 140px}
+.mute{color:var(--mute)}.small{font-size:14px;line-height:1.7}
+.btn{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:16px}
+.btn.pri{background:var(--warm);border-color:transparent;color:var(--warmink);font-weight:500}
+.btn.ghost{background:transparent}.btn.wide{width:100%}
+.view[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ============ 今天 ============ -->
+<style>
+.hello{margin-bottom:6px}.hello .d{font-size:15px;color:var(--mute)}
+.orbwrap{display:grid;place-items:center;margin:64px 0 50px}
+.orb{width:min(60vw,230px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;text-align:center;
+  background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.55),transparent 55%),radial-gradient(circle,var(--o1),var(--o2));
+  box-shadow:0 0 0 14px color-mix(in srgb,var(--o2) 12%,transparent),0 0 0 30px color-mix(in srgb,var(--o2) 5%,transparent);
+  animation:breathe 10s ease-in-out infinite;color:var(--warmink);--o1:#f9dcc8;--o2:#eeb393}
+.orb.notice{--o1:#f6cdb2;--o2:#e39b78}.orb.care{--o1:#f2c0b2;--o2:#d27f6d}
+.orb .n{font-family:"LXGW WenKai TC",serif;font-size:64px;line-height:1}.orb .l{font-size:15px}
+@keyframes breathe{0%,100%{transform:scale(1)}40%{transform:scale(1.06)}}
+.say{text-align:center;font-size:18px;max-width:30em;margin:0 auto 22px}
+.week{display:flex;justify-content:space-between;gap:6px;max-width:360px;margin:0 auto 6px}
+.wkey{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--mute);margin:0 0 30px}.wkey i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.week button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);min-width:40px;min-height:48px}
+.dot{width:22px;height:22px;border-radius:50%;background:var(--line)}
+.dot.i1{background:var(--p1)}.dot.i2{background:var(--p2)}.dot.i3{background:var(--p3)}.dot.i4{background:var(--p4)}
+.dot.today{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--mute)}
+.pain{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;border-radius:22px;padding:18px 20px;background:var(--soft);margin-bottom:14px}
+.pain b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:20px}.pain .arr{margin-left:auto;font-size:22px;color:var(--mute)}
+.note{background:var(--paper);border-radius:22px;padding:18px 20px;margin-bottom:12px;box-shadow:var(--shadow)}
+.note.calm{background:var(--calmbg)}.note.care{border-left:4px solid var(--warm)}
+.note p{margin:4px 0 0}
+details.why{margin-top:6px}details.why summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none;min-height:32px;display:inline-flex;align-items:center}
+details.why summary::before{content:"＋";margin-right:6px;font-size:12px}details.why[open] summary::before{content:"－"}
+details.why summary::-webkit-details-marker{display:none}
+details.why .in{font-size:14px;color:var(--mute);line-height:1.75;padding:2px 0 4px}
+details.why a{color:inherit}
+</style>
+<section class="view" id="v-today"><div class="col">
+  <div class="hello"><h1 id="hi">你好</h1><div class="d" id="dateLine"></div></div>
+  <div class="orbwrap"><div class="orb" id="orb" role="img"><div><div class="n" id="orbN">0</div><div class="l">近 30 天頭痛天數</div></div></div></div>
+  <p class="say" id="say">載入中…</p>
+  <div class="week" id="week" aria-label="最近七天"></div>
+  <p class="wkey" aria-hidden="true">不痛 <i style="background:var(--line)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i><i style="background:var(--p4)"></i> 很痛<span style="margin-left:18px">點一下看那天</span></p>
+  <button class="pain" id="painBtn"><div><b>正在頭痛嗎？</b><span class="small mute">先讓自己舒服一點，再看看可以怎麼做</span></div><span class="arr">›</span></button>
+  <div id="notes"></div>
+  <div id="sampleBox" class="small mute" style="text-align:center;margin-top:24px"></div>
+</div></section>
+
+<!-- ============ 發作中 ============ -->
+<style>
+.ease h1{font-size:30px;margin-bottom:6px}
+.breath{display:grid;place-items:center;margin:58px 0 46px}
+.bc{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.5),transparent 55%),radial-gradient(circle,#f9dcc8,#eeb393);box-shadow:0 0 0 14px color-mix(in srgb,#eeb393 12%,transparent),0 0 0 30px color-mix(in srgb,#eeb393 5%,transparent);color:var(--warmink);display:grid;place-items:center;transform:scale(.72);transition:transform 4s ease-in-out}
+.bc.in{transform:scale(1);transition-duration:var(--ti,4s)}.bc.out{transform:scale(.72);transition-duration:var(--to,6s)}
+.bc span{font-family:"LXGW WenKai TC",serif;font-size:22px}
+.step{margin-top:34px}.step h2{font-size:21px;margin-bottom:10px}
+.soft-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.soft-list li{background:var(--paper);border-radius:18px;padding:14px 18px;box-shadow:var(--shadow)}
+.medpick{background:var(--paper);border-radius:18px;padding:16px 18px;margin-bottom:10px}
+.medpick b{font-weight:500}
+.sosline{background:var(--paper);border-radius:18px;padding:16px 18px;border-left:4px solid var(--sos)}
+.sosline ul{margin:6px 0 10px;padding-left:1.2em}
+.call{font-family:"LXGW WenKai TC",serif;font-size:30px;color:var(--sos);text-decoration:none}
+</style>
+<section class="view ease" id="v-ease" hidden><div class="col">
+  <button class="btn ghost" data-go="today" style="margin:-8px 0 14px -10px;border:0">‹ 回到今天</button>
+  <h1>先慢下來</h1>
+  <p class="mute" style="margin:0">不用急，一件一件來，會過去的。</p>
+  <div class="breath"><div class="bc" id="bc"><span id="bcT">吸氣</span></div></div>
+  <p class="small mute" style="text-align:center;margin:0" id="bcNote"></p>
+  <div class="step"><h2>1　讓身體舒服一點</h2><ul class="soft-list" id="easeCare"></ul></div>
+  <div class="step"><h2>2　如果需要吃藥</h2><div id="easeMed"></div></div>
+  <div class="step"><h2>3　出現這些情況，請立刻就醫</h2><div class="sosline" id="easeSos"></div></div>
+  <div class="step"><button class="btn pri wide" data-go="log">記下這次頭痛</button></div>
+</div></section>
+
+<!-- ============ 記一筆 ============ -->
+<style>
+.loghd{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.x{width:48px;height:48px;border-radius:50%;border:0;background:var(--paper);font-size:22px}
+.q{margin:0 0 26px}.q>.lab{font-family:"LXGW WenKai TC",serif;font-size:20px;display:block;margin-bottom:10px}
+.scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px}
+.scale label{position:relative}.scale input{position:absolute;opacity:0;inset:0;margin:0}
+.scale span{display:grid;place-items:center;height:48px;border-radius:999px;background:var(--paper);font-size:15px;border:1px solid var(--line)}
+.scale input:checked+span{background:var(--warm);color:var(--warmink);border-color:transparent}
+.scale input:focus-visible+span{outline:2px solid var(--warm);outline-offset:2px}
+.scaleword{margin-top:10px;font-size:15px;color:var(--mute);min-height:1.8em}.scaleword b{font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:20px;color:var(--ink);margin-right:8px}
+.bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;margin-top:8px;font-size:12px;color:var(--mute);text-align:center}.bands span{border-top:3px solid;padding-top:3px;border-radius:2px}
+.when{font-size:15px;color:var(--mute);margin-top:6px}.when button{border:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px 4px;min-height:40px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip span{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:16px;line-height:1.4}
+.chip input:checked+span{background:var(--soft);color:var(--ink);border-color:var(--warm);box-shadow:inset 0 0 0 1px var(--warm)}
+.chip input:checked+span::before{content:"✓";margin-right:6px;color:var(--warm);font-size:14px}
+.chip input:focus-visible+span{outline:2px solid var(--warm);outline-offset:2px}
+.chip.flag input:checked+span{background:var(--sos);border-color:var(--sos);color:#fff}
+.inp{width:100%;min-height:48px;font-size:16px;padding:10px 16px;border-radius:16px;border:1px solid var(--line);background:var(--paper)}
+details.more{margin-top:10px}
+details.more>summary{cursor:pointer;list-style:none;font-family:"LXGW WenKai TC",serif;font-size:18px;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 10px 18px;border-radius:18px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow)}
+details.more>summary:hover{border-color:var(--warm)}details.more[open]>summary{margin-bottom:6px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"展開";order:2;margin-left:auto;flex:none;font:14px/1 "Noto Sans TC",sans-serif;color:var(--mute)}
+details.more>summary::before{content:"";order:3;flex:none;width:8px;height:8px;margin:0 8px 4px 2px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);transition:transform .25s}
+details.more[open]>summary::after{content:"收起"}details.more[open]>summary::before{transform:rotate(-135deg);margin-bottom:-4px}
+details.more.inl{margin:0}details.more.inl>summary{background:none;border:0;box-shadow:none;border-radius:0;padding:10px 0 2px;min-height:54px;font:inherit}details.more.inl[open]>summary{margin-bottom:0}
+.sub{background:var(--bg);border-radius:14px;padding:4px 14px;margin:2px 0 8px;font-size:15px;line-height:1.6}
+.si{display:flex;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.si:first-child{border-top:0}
+.sd{flex:none;width:3.6em;color:var(--mute);font-size:14px;line-height:1.5}.sd span{display:block;font-size:12px}
+.sm b{font-weight:500}.sx{font-size:13px;color:var(--mute)}
+details.more .q{margin-top:18px}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(transparent,var(--bg) 30%);padding:26px 22px calc(16px + env(safe-area-inset-bottom))}
+.savebar .btn{display:block;max-width:556px;margin:0 auto;width:100%;min-height:54px;font-size:18px}
+</style>
+<section class="view" id="v-log" hidden><div class="col">
+  <div class="loghd"><h1 id="logTitle">記一筆</h1><button class="x" data-go="back" aria-label="關閉">×</button></div>
+  <form id="form" novalidate></form>
+</div></section>
+
+<!-- ============ 紀錄 ============ -->
+<style>
+.mhd{display:flex;align-items:center;justify-content:space-between;margin:4px 0 18px}
+.mhd .nav{display:flex;gap:4px}.mhd .nav button{width:44px;height:44px;border-radius:50%;border:0;background:var(--paper);font-size:18px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px;text-align:center}
+.cal .dow{font-size:13px;color:var(--mute);padding-bottom:4px}
+.cal button{border:0;background:none;padding:4px 0 0;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;position:relative;font-size:15px}
+.cal button i{position:absolute;top:4px;left:50%;margin-left:-18px;width:36px;height:36px;border-radius:50%;z-index:0}
+.cal button b{position:relative;z-index:1;font-weight:400;height:36px;line-height:36px}
+.cal button.i3 b,.cal button.i4 b{color:#fff}
+.cal button.today b{text-decoration:underline;text-underline-offset:4px}
+.cal button.sel i{box-shadow:0 0 0 2px var(--ink)}
+.cal button em{width:6px;height:6px;border-radius:50%;background:var(--ink);opacity:.55;margin-top:6px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:26px 0}
+.trio div{background:var(--paper);border-radius:20px;padding:14px 10px;text-align:center}
+.trio b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:30px;line-height:1.1}.trio span{font-size:13px;color:var(--mute)}
+.ent{background:var(--paper);border-radius:18px;padding:14px 18px;margin-bottom:10px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.ent .meta{font-size:14px;color:var(--mute)}.ent.none{background:var(--calmbg);border:1px dashed color-mix(in srgb,var(--calm) 45%,transparent);align-items:center}.ent.none .hand{color:var(--calm)}.ent .acts{display:flex;gap:4px;flex:none}
+.ent .acts button{border:0;background:none;color:var(--mute);min-height:40px;padding:0 8px;font-size:14px}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--warm);border-radius:6px}
+</style>
+<section class="view" id="v-history" hidden><div class="col">
+  <div class="mhd"><h1 id="mTitle"></h1><div class="nav"><button id="prevM" aria-label="上個月">‹</button><button id="nextM" aria-label="下個月">›</button></div></div>
+  <div class="cal" id="cal"></div>
+  <p class="wkey" aria-hidden="true" style="margin:12px 0 0">不痛 <i style="background:var(--line)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i><i style="background:var(--p4)"></i> 很痛<span style="margin-left:18px;display:inline-flex;align-items:center;gap:5px"><i style="width:6px;height:6px;background:var(--ink);opacity:.55"></i>有吃藥</span></p>
+  <div class="trio" id="trio"></div>
+  <div id="dayList"></div>
+  <details class="more" style="margin-top:22px"><summary>這段時間的觀察</summary><div id="observe" style="padding-top:8px"></div></details>
+</div></section>
+
+<!-- ============ 就醫摘要 ============ -->
+<section class="view" id="v-report" hidden><div class="col">
+  <h1>給醫生看的摘要</h1>
+  <p class="mute small" style="margin:6px 0 16px">看診時打開這頁，或複製文字傳給診所。</p>
+  <div class="chips" id="periodChips" style="margin-bottom:18px"></div>
+  <div id="reportOut"></div>
+  <div style="display:grid;gap:10px;margin-top:22px"><button class="btn pri" id="copyRep">複製摘要文字</button></div>
+  <details class="more" style="margin-top:22px"><summary>備份與搬家</summary>
+    <p class="small mute">匯出的檔案可以在換手機或換瀏覽器時匯入。</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="exportJson">匯出紀錄</button><label class="btn" style="display:inline-flex;align-items:center">匯入紀錄<input type="file" id="importJson" accept=".json,application/json" hidden></label></div>
+    <p class="small mute" id="ioMsg"></p>
+  </details>
+</div></section>
+
+<!-- ============ 了解 ============ -->
+<style>
+.sec{margin-top:34px}.sec>h2{margin-bottom:6px}.sec>p{margin:0 0 14px}
+.row{background:var(--paper);border-radius:18px;padding:14px 18px;margin-bottom:10px}
+.row .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.row .top b{font-weight:500}
+.pill{font-size:13px;white-space:nowrap;padding:1px 10px;border-radius:999px;background:var(--calmbg);color:var(--calm)}
+.pill.ask{background:var(--soft);color:var(--ink)}.pill.no{background:transparent;border:1px solid var(--sos);color:var(--sos)}.pill.off{background:var(--line);color:var(--mute)}
+.row ul{margin:6px 0;padding-left:1.2em}
+.group{font-size:14px;color:var(--mute);margin:18px 0 8px}
+</style>
+<section class="view" id="v-learn" hidden><div class="col">
+  <h1>了解</h1>
+  <p class="mute" style="margin:6px 0 0">想多知道一點的時候再來看。每一項都可以點開看原因和出處。</p>
+  <div class="sec"><h2>我的狀況</h2><p class="small mute">勾選後，下面的藥物建議會自動幫你過濾。只需要設定一次。</p>
+    <div class="chips" id="contraChips"></div>
+    <details class="why"><summary>其他需要讓醫生知道的狀況</summary><div class="in"><p style="margin:0 0 8px">這些狀況本身就值得請醫師評估，勾選後「今天」會溫和地提醒你。</p><div class="chips" id="bgChips"></div></div></details>
+  </div>
+  <div class="sec"><h2>可以吃的藥</h2><p class="small mute">劑量一律依包裝標示，不確定時問藥師。</p><div id="medList"></div></div>
+  <div class="sec"><h2>什麼時候要看醫生</h2><div id="flagList"></div></div>
+  <div class="sec"><h2>照顧自己</h2><div id="careList"></div></div>
+  <div class="sec"><h2>認識頭痛</h2><div id="typeList"></div></div>
+  <div class="sec"><details class="more"><summary>資料來源與版本</summary><div id="srcList" class="small"></div></details></div>
+</div></section>
+</main>
+
+<!-- ============ 底部列 ============ -->
+<style>
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr auto 1fr 1fr;align-items:center;padding:6px 10px}
+.tabbar a{display:grid;justify-items:center;gap:3px;text-decoration:none;color:var(--mute);font-size:13px;min-height:52px;align-content:center}
+.tabbar a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6}
+.tabbar a svg{padding:3px 14px;border-radius:999px;box-sizing:content-box;transition:background .2s}
+.tabbar a[aria-current=page]{color:var(--ink);font-weight:500}.tabbar a[aria-current=page] svg{background:var(--soft);stroke:var(--ink);stroke-width:1.9}
+.plus{width:58px;height:58px;border-radius:50%;border:0;background:var(--warm);color:var(--warmink);font-size:30px;line-height:1;margin:0 10px;box-shadow:0 6px 18px color-mix(in srgb,var(--warm) 40%,transparent)}
+body.nobar .tabbar{display:none}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(20,14,12,.6);display:flex;align-items:center;justify-content:center;padding:18px}
+.sheet[hidden]{display:none}
+.sheet .box{background:var(--paper);border-radius:26px;max-width:460px;width:100%;padding:26px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;z-index:40;max-width:min(92vw,480px);font-size:15px;text-align:center}
+.toast[hidden]{display:none}
+</style>
+<nav class="tabbar" aria-label="主要分頁"><div class="in">
+  <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>今天</a>
+  <a href="#history" data-v="history"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>紀錄</a>
+  <button class="plus" id="plusBtn" aria-label="記一筆">＋</button>
+  <a href="#report" data-v="report"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6v2.5H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg>摘要</a>
+  <a href="#learn" data-v="learn"><svg viewBox="0 0 24 24"><path d="M4 5.5c2.5-1 5.5-1 8 .8 2.5-1.8 5.5-1.8 8-.8v13c-2.5-1-5.5-1-8 .8-2.5-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13.5"/></svg>了解</a>
+</div></nav>
+
+<div class="sheet" id="sos" hidden role="alertdialog" aria-modal="true" aria-labelledby="sosT"><div class="box">
+  <h2 id="sosT" style="color:var(--sos)">請現在就去醫院</h2>
+  <p>你勾選的情況需要盡快由醫師檢查：</p><ul id="sosList"></ul>
+  <p style="margin-bottom:0">撥打急救電話，或請身邊的人陪你去急診。</p>
+  <a class="call" href="tel:119" style="display:block;margin:6px 0 2px">119</a>
+  <p class="small mute">這筆紀錄已經存好，可以給醫師看。</p>
+  <button class="btn pri wide" id="sosClose">我知道了</button>
+</div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseLocal=s=>{const[a,b='00:00']=String(s).split('T');const[y,m,d]=a.split('-').map(Number);const[h,mi]=b.split(':').map(Number);return new Date(y,(m||1)-1,d||1,h||0,mi||0)};
+const today=()=>dkey(new Date());
+const addDays=(k,n)=>{const d=parseLocal(k);d.setDate(d.getDate()+n);return dkey(d)};
+const nowLocal=()=>{const d=new Date();return dkey(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const ekey=e=>String(e.start_time).slice(0,10);
+const LS='hd-diary-v1';
+const S={mode:'local',entries:[],profile:{bg:{},contra:{},customMeds:[]},col:null,prof:null,editing:null,prefill:null,month:today().slice(0,7),sel:today(),period:30,prev:'today'};
+let KB=null;
+
+function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3200)}
+function normProfile(p){return Object.assign({bg:{},contra:{},customMeds:[]},p?JSON.parse(JSON.stringify(p)):{})}
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.entries=Array.isArray(o.entries)?o.entries:[];S.profile=normProfile(o.profile)}catch(e){}}
+function lsSave(){if(S.mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify({entries:S.entries,profile:S.profile}))}catch(e){toast('這個瀏覽器無法儲存，請記得匯出備份')}}
+S.store='這個瀏覽器';
+
+/* ---------- storage ---------- */
+async function putEntry(e){S.entries=[...S.entries.filter(x=>x.id!==e.id),e];
+  if(S.mode==='db'){try{await S.col.doc(e.id).set(e)}catch(err){toast('儲存失敗，請稍後再試')}}else lsSave()}
+async function delEntry(id){S.entries=S.entries.filter(x=>x.id!==id);
+  if(S.mode==='db'){try{await S.col.doc(id).delete()}catch(err){toast('刪除失敗')}}else lsSave();render()}
+let pq=Promise.resolve();
+function saveProfile(){if(S.mode!=='db'){lsSave();return}const body=JSON.parse(JSON.stringify(S.profile));pq=pq.then(()=>S.prof.set(body)).catch(()=>toast('設定儲存失敗'))}
+async function initDb(){const C=window.claude;if(!C||typeof C.use!=='function')return;
+  let db,user;try{[db,user]=await Promise.all([C.use('db'),C.use('user')])}catch(e){}if(!db||!user)return;
+  let uid=null;try{uid=await user.id()}catch(e){}if(!uid)return;
+  const prof=db.doc('data/users/'+uid+'/profile'),col=prof.collection('entries');
+  const localEntries=S.entries.filter(e=>!e.sample),localProf=JSON.parse(JSON.stringify(S.profile));
+  S.prof=prof;S.col=col;let first=true;
+  const timer=setTimeout(()=>{S.store='這個瀏覽器（帳號暫時連不上）';render()},10000);
+  col.onSnapshot(async snap=>{if(snap.metadata.fromCache&&snap.empty)return;
+    S.mode='db';S.entries=snap.docs.map(d=>d.data());S.store='你的 Claude 帳號，只有你讀得到';render();
+    if(first&&!snap.metadata.fromCache){first=false;clearTimeout(timer);
+      if(snap.empty&&localEntries.length){for(const e of localEntries){try{await col.doc(e.id).set(e)}catch(err){}}try{localStorage.removeItem(LS)}catch(e){}}}
+  },()=>{clearTimeout(timer);S.mode='local';lsLoad();S.store='這個瀏覽器（帳號儲存無法使用）';render()});
+  prof.onSnapshot(s=>{if(s.exists){S.profile=normProfile(s.data());render()}
+    else if(!s.metadata.fromCache){const has=Object.keys(localProf.bg).length||Object.keys(localProf.contra).length||localProf.customMeds.length;if(has){S.profile=normProfile(localProf);pq=pq.then(()=>prof.set(localProf)).catch(()=>{})}}},()=>{});
+}
+
+/* ---------- knowledge logic (rules come from kb.json) ---------- */
+const medById=id=>KB.otc_medications.find(m=>m.id===id);
+const rfById=id=>KB.red_flags.find(r=>r.id===id);
+const careById=id=>KB.self_care.find(s=>s.id===id);
+const srcLinks=ids=>(ids||[]).map(id=>KB.sources.find(s=>s.id===id)).filter(Boolean).map(s=>/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}">${esc(s.title)}</a>`:esc(s.title)).join('、');
+function cmp(a,op,b){switch(op){case'>=':return a>=b;case'>':return a>b;case'<=':return a<=b;case'<':return a<b;case'==':return a===b;case'in':return Array.isArray(b)&&b.includes(a)}return false}
+function sharedIngredients(day){const c={};for(const e of S.entries)if(ekey(e)===day)for(const m of e.meds||[])for(const i of new Set(m.ingredients||[]))c[i]=(c[i]||0)+1;return Object.keys(c).filter(i=>c[i]>=2)}
+function evalCond(c,ctx){if(c.all)return c.all.every(x=>evalCond(x,ctx));if(c.any)return c.any.some(x=>evalCond(x,ctx));
+  if(c.metric!==undefined){const v=ctx.m?ctx.m[c.metric]:undefined;return v!==undefined&&cmp(v,c.op,c.value)}
+  if(c.field!==undefined){const e=ctx.e;if(!e)return false;
+    if(c.op==='includes_level')return(e.red_flags||[]).some(id=>rfById(id)?.level===c.value);
+    if(c.op==='same_day_shared_ingredient')return sharedIngredients(ekey(e)).some(i=>c.value.includes(i));
+    let v=e[c.field];if(typeof v==='boolean'||c.value===false)v=!!v;if(v===undefined||v===null||v==='')return false;return cmp(v,c.op,c.value)}
+  return false}
+function matchType(t,e){const f=t.match_features;if(!f)return false;const cr=t.criteria_reference||{};
+  if((f.pain||[]).filter(c=>evalCond(c,{e})).length<(cr.pain_features_need??Math.min(2,(f.pain||[]).length)))return false;
+  if(f.associated&&f.associated.filter(c=>evalCond(c,{e})).length<(cr.associated_need??1))return false;
+  if(f.exclude&&f.exclude.some(c=>evalCond(c,{e})))return false;return true}
+function typeMatches(es){const res=KB.headache_types.filter(t=>t.match_features).map(t=>{const n=es.filter(e=>matchType(t,e)).length;return{t,n,ratio:es.length?n/es.length:0}});
+  const best=[...res].sort((a,b)=>b.ratio-a.ratio)[0];return{res,best:best&&best.n?best:null,total:es.length}}
+function win(end,n){const start=addDays(end,-(n-1));const es=S.entries.filter(e=>{const k=ekey(e);return k>=start&&k<=end});
+  const hd=new Set(),any=new Set(),cl={simple:new Set(),combination:new Set(),specific:new Set()};
+  for(const e of es){const k=ekey(e);if(+e.intensity>0)hd.add(k);for(const m of e.meds||[]){(cl[m.moh_class]||cl.combination).add(k);any.add(k)}}
+  const w={es,hd:hd.size,any:any.size,simple:cl.simple.size,combination:cl.combination.size,specific:cl.specific.size};w.classes=['simple','combination','specific'].filter(c=>w[c]>0).length;return w}
+const TH=()=>({simple:KB.moh_classes.simple.threshold_days,combination:KB.moh_classes.combination.threshold_days,specific:KB.moh_classes.specific.threshold_days});
+function overuse(w){const t=TH();return w.simple>=t.simple||w.combination>=t.combination||w.specific>=t.specific||(w.classes>=2&&w.any>=10)}
+function metrics(){const t=today(),w30=win(t,30),w7=win(t,7),p30=win(addDays(t,-30),30),w90=win(t,90);
+  let om=0;for(let i=0;i<12;i++){const w=i?win(addDays(t,-30*i),30):w30;if(overuse(w))om++;else break}
+  const nr=k=>S.entries.some(e=>ekey(e)===k&&(e.meds||[]).length&&e.relief_2h==='沒什麼改善');let k=t;if(!nr(k))k=addDays(t,-1);let st=0;while(nr(k)&&st<60){st++;k=addDays(k,-1)}
+  const tm=typeMatches(w90.es);
+  return{w30,w7,p30,w90,tm,headache_days_30d:w30.hd,med_days_30d_simple:w30.simple,med_days_30d_combination:w30.combination,med_days_30d_specific:w30.specific,med_days_30d_any:w30.any,med_classes_30d:w30.classes,med_days_7d_any:w7.any,overuse_months:om,consecutive_med_days_no_relief:st,trend_30d_vs_prev:p30.hd?w30.hd/p30.hd:0,entry_count_90d:w90.es.length,type_match_ratio:tm.best?tm.best.ratio:0}}
+const metricOnly=r=>!JSON.stringify(r.condition).includes('"field"');
+function notices(m){const out=[];
+  for(const f of KB.red_flags){let hit=false;
+    if(f.check_at.includes('onboarding')&&S.profile.bg[f.id])hit=true;
+    if(f.auto_metric==='consecutive_med_days_no_relief'&&m.consecutive_med_days_no_relief>=(f.auto_threshold?.days??3))hit=true;
+    if(f.auto_metric==='trend_30d_vs_prev'&&m.p30.hd>=(f.auto_threshold?.min_prev_days??3)&&m.trend_30d_vs_prev>=(f.auto_threshold?.ratio??1.5))hit=true;
+    if(hit)out.push({kind:'care',pr:95,title:f.short+'，建議找時間給醫師看看',more:f.label+'。可能需要排除：'+f.concern+'。',src:f.source_ids})}
+  for(const r of KB.rules){if(!metricOnly(r)||r.id==='r_weekly_soft'||!evalCond(r.condition,{m}))continue;
+    let msg=r.action.message;if(r.action.message_template&&m.tm.best)msg=r.action.message_template.replace('{ratio}',Math.round(m.tm.best.ratio*100)).replace('{type_name}',m.tm.best.t.name);
+    if(!msg)continue;const parts=msg.split('。').filter(Boolean);out.push({kind:r.action.level==='info'||r.action.level==='insight'?'calm':'care',pr:r.priority,title:parts[0]+'。',more:parts.slice(1).join('。')+(parts.length>1?'。':''),src:r.source_ids})}
+  return out.sort((a,b)=>b.pr-a.pr)}
+const why=(more,src)=>(more||(src&&src.length))?`<details class="why"><summary>為什麼</summary><div class="in">${more?esc(more)+'<br>':''}${src&&src.length?'依據：'+srcLinks(src):''}</div></details>`:'';
+
+/* ---------- 今天 ---------- */
+function level(m){const t=TH(),warn=KB.otc_selection_flow.steps.find(s=>s.order===2).warn_at;
+  if(['simple','combination','specific'].some(c=>m.w30[c]>=t[c])||(m.w30.classes>=2&&m.w30.any>=10))return'care';
+  if(['simple','combination','specific'].some(c=>m.w30[c]>=warn[c])||m.w7.any>2)return'notice';return'calm'}
+function sentence(m,lv){if(!S.entries.length)return'還沒有紀錄。下次頭痛時，花十秒記下來就好。';
+  if(lv==='calm')return m.w30.any?`近 30 天吃藥 ${m.w30.any} 天，都在安心範圍內。`:'近 30 天沒有吃止痛藥。';
+  if(lv==='notice')return m.w7.any>2?`這週已經吃藥 ${m.w7.any} 天，接下來可以先試試不吃藥的方法。`:'這個月吃藥的天數接近上限了，可以和醫師聊聊預防的方法。';
+  return'這個月吃藥的天數已經超過建議，請找時間和醫師討論。'}
+function renderToday(m){const h=new Date().getHours();
+  $('#hi').textContent=h<5?'夜深了':h<11?'早安':h<14?'午安':h<18?'下午好':'晚安';
+  const d=new Date();$('#dateLine').textContent=`${d.getMonth()+1} 月 ${d.getDate()} 日　星期${'日一二三四五六'[d.getDay()]}`;
+  const lv=level(m);const orb=$('#orb');orb.className='orb'+(lv==='calm'?'':' '+lv);$('#orbN').textContent=m.headache_days_30d;
+  orb.setAttribute('aria-label',`近 30 天頭痛 ${m.headache_days_30d} 天`);$('#say').textContent=sentence(m,lv);
+  const t=today();let w='';for(let i=6;i>=0;i--){const k=addDays(t,-i);const mx=Math.max(0,...S.entries.filter(e=>ekey(e)===k).map(e=>+e.intensity||0));const lvl=LV(mx);
+    w+=`<button data-day="${k}" aria-label="${+k.slice(5,7)} 月 ${+k.slice(8)} 日${mx?`，最痛 ${mx} 分`:'，沒有頭痛'}"><i class="dot${lvl?' i'+lvl:''}${i===0?' today':''}"></i>${'日一二三四五六'[parseLocal(k).getDay()]}</button>`}
+  $('#week').innerHTML=w;
+  const ns=notices(m).slice(0,2);
+  $('#notes').innerHTML=ns.map(n=>`<div class="note ${n.kind}"><span>${esc(n.title)}</span>${why(n.more,n.src)}</div>`).join('');
+  const hasS=S.entries.some(e=>e.sample);
+  $('#sampleBox').innerHTML=hasS?'目前包含範例資料　<button class="btn ghost" id="clearSample" style="min-height:40px">清除範例</button>':(!S.entries.length?'<button class="btn ghost" id="loadSample" style="min-height:40px">先看看範例</button>':'');
+}
+
+/* ---------- 發作中 ---------- */
+let bTimer=null;
+function startBreath(){stopBreath();const b=KB.ease_mode.breathing,bc=$('#bc'),tx=$('#bcT');bc.style.setProperty('--ti',b.inhale_s+'s');bc.style.setProperty('--to',b.exhale_s+'s');
+  $('#bcNote').textContent=`${b.label}：吸氣 ${b.inhale_s} 秒，吐氣 ${b.exhale_s} 秒`;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){tx.textContent='慢慢呼吸';return}
+  const cyc=()=>{bc.className='bc in';tx.textContent='吸氣';bTimer=setTimeout(()=>{bc.className='bc out';tx.textContent='吐氣';bTimer=setTimeout(cyc,b.exhale_s*1000)},b.inhale_s*1000)};cyc()}
+function stopBreath(){clearTimeout(bTimer);bTimer=null}
+function suitable(){const avoid=new Set(),ask=new Set();for(const c of KB.contraindications)if(S.profile.contra[c.id]){c.avoid.forEach(i=>avoid.add(i));c.caution.forEach(i=>ask.add(i))}return{avoid,ask}}
+function renderEase(m){
+  $('#easeCare').innerHTML=KB.ease_mode.self_care_ids.map(careById).filter(Boolean).map(s=>`<li>${esc(s.label)}</li>`).join('');
+  const{avoid,ask}=suitable(),st4=KB.otc_selection_flow.steps.find(s=>s.order===4),warn=KB.otc_selection_flow.steps.find(s=>s.order===2).warn_at;
+  const near=['simple','combination','specific'].some(c=>m.w30[c]>=warn[c]);
+  const picks=st4.mild_moderate.map(medById).filter(x=>x&&!avoid.has(x.id)).slice(0,2);
+  let h='';
+  if(near)h+=`<div class="medpick"><b>這個月吃藥的天數接近上限了。</b><p class="small mute" style="margin:4px 0 0">今天可以先試試上面的方法；如果還是需要，請只吃一種，並找時間和醫師聊聊。</p></div>`;
+  h+=picks.length?picks.map(x=>`<div class="medpick"><b>${esc(x.short_name)}</b>${ask.has(x.id)?' <span class="pill ask">先問醫師或藥師</span>':''}<div class="small mute">${esc(x.one_liner)}</div></div>`).join(''):'<div class="medpick">依你設定的狀況，常見成藥都不適合自行使用，請詢問醫師或藥師。</div>';
+  h+=`<p class="small mute" style="margin:8px 2px 0">依包裝標示服用，痛的初期吃效果較好。<a href="#learn" style="color:inherit">看所有選擇</a></p>`;
+  $('#easeMed').innerHTML=h;
+  const em=KB.red_flags.filter(f=>f.level==='emergency');
+  $('#easeSos').innerHTML=`<ul>${em.map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul><a class="call" href="tel:119">撥打 119</a><div class="small mute">台灣的急救電話是 119</div>`;
+}
+
+/* ---------- 記一筆 ---------- */
+const F=id=>KB.diary_fields.find(f=>f.id===id);
+const chip=(name,val,label,checked,type='radio',cls='')=>`<label class="chip ${cls}"><input type="${type}" name="${name}" value="${esc(val)}"${checked?' checked':''}><span>${label}</span></label>`;
+const WORD=n=>{const f=F('intensity');return`${n}　${f.anchors[n]}`};const WHY=n=>F('intensity').anchors_detail[n];
+const ANC=n=>{const a=F('intensity').anchors;return a&&a[+n]!==undefined?a[+n]:''};
+const LV=mx=>mx>=9?4:mx>=7?3:mx>=5?2:mx>=1?1:0;
+const bandRow=()=>{const bs=F('intensity').bands||[],col=['var(--p1)','var(--p2)','var(--p3)'];return`<div class="bands" aria-hidden="true"><span style="border:0"></span>${bs.map((b,i)=>`<span style="grid-column:${b.from+1}/${b.to+2};border-color:${i===2?'var(--p4)':col[i+1]||col[i]}">${esc(b.label)}</span>`).join('')}</div>`};
+const swHtml=n=>`<b>${n}　${esc(F('intensity').anchors[n])}</b>${esc(WHY(n))}`;
+function allMeds(){return[...KB.otc_medications.map(m=>({id:m.id,name:m.short_name,moh_class:m.moh_class,ingredients:m.ingredients})),...(S.profile.customMeds||[])]}
+function renderForm(){
+  const e=S.editing?S.entries.find(x=>x.id===S.editing):null;const v=e||{start_time:S.prefill?S.prefill+'T12:00':nowLocal(),intensity:null};
+  $('#logTitle').textContent=e?'修改這一筆':'記一筆';
+  const taken=new Set((v.meds||[]).map(x=>x.id));const differ=(v.red_flags||[]).length>0||v.differs===true;
+  const flags=KB.red_flags.filter(r=>r.check_at.includes('every_log'));
+  const sym=['nausea_vomiting','photophobia','phonophobia','worse_with_activity','aura','autonomic','restless'];
+  $('#form').innerHTML=`
+  <div class="q"><span class="lab">痛幾分？</span>
+    <div class="scale" role="radiogroup" aria-label="疼痛分數 0 到 10">${Array.from({length:11},(_,i)=>`<label><input type="radio" name="intensity" value="${i}"${+v.intensity===i&&v.intensity!==null?' checked':''} aria-label="${i} 分"><span>${i}</span></label>`).join('')}</div>
+    ${bandRow()}<div class="scaleword" id="sw">${v.intensity!==null&&v.intensity!==undefined?swHtml(+v.intensity):'0 是完全不痛，10 是痛到極點'}</div>
+    <div class="when" id="whenTxt">時間：<span id="whenV">${S.editing||S.prefill?esc(v.start_time.replace('T',' ')):'現在'}</span> <button type="button" id="whenBtn">改時間</button></div>
+    <input class="inp" type="datetime-local" name="start_time" id="whenIn" value="${esc(v.start_time)}" hidden style="margin-top:8px">
+  </div>
+  <div class="q"><span class="lab">痛在哪裡？</span><div class="chips">${F('side').options.map(o=>chip('side',o,esc(o),v.side===o)).join('')}</div></div>
+  <div class="q"><span class="lab">什麼感覺？</span><div class="chips">${F('quality').options.map(o=>chip('quality',o,esc(o),v.quality===o)).join('')}</div></div>
+  <div class="q"><span class="lab">吃藥了嗎？</span><div class="chips">${allMeds().map(m=>chip('med',m.id,esc(m.name),taken.has(m.id),'checkbox')).join('')}</div>
+    <div id="reliefBox" style="margin-top:14px"${taken.size?'':' hidden'}><span class="small mute">吃完 2 小時後（之後再補也可以）</span><div class="chips" style="margin-top:6px">${F('relief_2h').options.map(o=>chip('relief_2h',o,esc(o),v.relief_2h===o)).join('')}</div></div></div>
+  <div class="q"><span class="lab">和平常的頭痛一樣嗎？</span><div class="chips">${chip('differs','no','和平常一樣',v.differs===false&&!differ)}${chip('differs','yes','不太一樣',differ)}</div>
+    <div id="flagBox" style="margin-top:14px"${differ?'':' hidden'}><span class="small mute">有以下任何一種嗎？</span><div class="chips" style="margin-top:6px">${flags.map(r=>chip('flags',r.id,esc(r.short),(v.red_flags||[]).includes(r.id),'checkbox',r.level==='emergency'?'flag':'')).join('')}</div></div></div>
+  <details class="more"${e&&(e.triggers?.length||e.note||sym.some(s=>e[s]))?' open':''}><summary>多記一點（可略過）</summary>
+    <div class="q"><span class="lab">還有這些感覺嗎？</span><div class="chips">${sym.map(id=>chip(id,'1',esc(F(id).label),!!v[id],'checkbox')).join('')}</div></div>
+    <div class="q"><span class="lab">可能的原因</span><div class="chips">${KB.triggers.map(t=>chip('triggers',t.id,esc(t.label),(v.triggers||[]).includes(t.id),'checkbox')).join('')}</div></div>
+    <div class="q"><span class="lab">影響到生活嗎？</span><div class="chips">${F('function_impact').options.map(o=>chip('function_impact',o,esc(o),v.function_impact===o)).join('')}</div></div>
+    <div class="q"><span class="lab">大約痛了多久（小時）</span><input class="inp" type="number" name="duration_hours" min="0" step="0.5" inputmode="decimal" value="${esc(v.duration_hours??'')}" style="max-width:200px"></div>
+    <div class="q"><span class="lab">清單裡沒有的藥</span><div style="display:flex;flex-wrap:wrap;gap:8px"><input class="inp" id="cmName" placeholder="例如醫師開的藥" maxlength="40" style="flex:1 1 180px;width:auto"><select class="inp" id="cmClass" style="flex:0 1 190px;width:auto"><option value="simple">單方止痛藥</option><option value="combination">複方止痛藥</option><option value="specific">翠普登等專用藥</option></select><button type="button" class="btn" id="cmAdd">加入</button></div></div>
+    <div class="q"><span class="lab">備註</span><textarea class="inp" name="note" rows="3" maxlength="500">${esc(v.note||'')}</textarea></div>
+  </details>
+  <div class="savebar"><button class="btn pri" type="submit">儲存</button></div>`;
+}
+function readForm(){const fd=new FormData($('#form'));const meds=allMeds();
+  if(!fd.has('intensity')){toast('先選一下痛幾分就可以儲存');return null}
+  const e={id:S.editing||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
+    start_time:(S.editing||S.prefill||!$('#whenIn').hidden)?fd.get('start_time')||nowLocal():nowLocal(),intensity:+fd.get('intensity'),
+    duration_hours:(fd.get('duration_hours')||'')===''?null:+fd.get('duration_hours'),side:fd.get('side')||'',quality:fd.get('quality')||'',
+    relief_2h:fd.get('relief_2h')||'',function_impact:fd.get('function_impact')||'',note:(fd.get('note')||'').trim(),
+    triggers:fd.getAll('triggers'),differs:fd.get('differs')==='yes'?true:fd.get('differs')==='no'?false:null,
+    red_flags:fd.get('differs')==='yes'?fd.getAll('flags'):[],
+    meds:fd.getAll('med').map(id=>meds.find(m=>m.id===id)).filter(Boolean).map(m=>({id:m.id,name:m.name,moh_class:m.moh_class,ingredients:m.ingredients||[]})),saved_at:new Date().toISOString()};
+  for(const id of['worse_with_activity','nausea_vomiting','photophobia','phonophobia','aura','autonomic','restless'])e[id]=fd.has(id);
+  const old=S.editing&&S.entries.find(x=>x.id===S.editing);if(old&&old.sample)e.sample=true;return e}
+async function submitForm(ev){ev.preventDefault();const e=readForm();if(!e)return;
+  await putEntry(e);S.editing=null;S.prefill=null;S.sel=ekey(e);S.month=ekey(e).slice(0,7);
+  const hits=KB.rules.filter(r=>!metricOnly(r)).sort((a,b)=>b.priority-a.priority).filter(r=>evalCond(r.condition,{e}));
+  location.hash='#'+(S.prev==='ease'?'today':S.prev||'today');
+  if(hits.some(r=>r.action.type==='block_alert')){$('#sosList').innerHTML=e.red_flags.map(rfById).filter(f=>f&&f.level==='emergency').map(f=>`<li>${esc(f.label)}</li>`).join('');$('#sos').hidden=false;$('#sosClose').focus()}
+  else if(hits.length)toast(hits[0].action.message);else toast('記好了，好好休息。')}
+
+/* ---------- 紀錄 ---------- */
+function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle').textContent=`${mo} 月`;
+  const first=new Date(y,mo-1,1),days=new Date(y,mo,0).getDate(),t=today();
+  let h='日一二三四五六'.split('').map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first.getDay();i++)h+='<div></div>';
+  const mk=`${y}-${pad(mo)}`,inMonth=S.entries.filter(e=>ekey(e).startsWith(mk));
+  for(let d=1;d<=days;d++){const k=`${mk}-${pad(d)}`,es=inMonth.filter(e=>ekey(e)===k);const mx=Math.max(0,...es.map(e=>+e.intensity||0));const lv=LV(mx);const med=es.some(e=>(e.meds||[]).length);
+    h+=`<button data-day="${k}" class="${lv?'i'+lv:''}${k===t?' today':''}${k===S.sel?' sel':''}" aria-label="${mo} 月 ${d} 日${es.length?`，最痛 ${mx} 分`:''}${med?'，有吃藥':''}"><i style="background:${lv?`var(--p${lv})`:'transparent'}"></i><b>${d}</b>${med?'<em></em>':''}</button>`}
+  $('#cal').innerHTML=h;
+  const hd=new Set(inMonth.filter(e=>+e.intensity>0).map(ekey)).size,md=new Set(inMonth.filter(e=>(e.meds||[]).length).map(ekey)).size;
+  const avg=inMonth.length?(inMonth.reduce((s,e)=>s+(+e.intensity||0),0)/inMonth.length).toFixed(1):'–';
+  $('#trio').innerHTML=`<div><b>${hd}</b><span>頭痛天數</span></div><div><b>${md}</b><span>吃藥天數</span></div><div><b>${avg}${inMonth.length?'<small style="font-size:15px;color:var(--mute)"> /10</small>':''}</b><span>平均疼痛程度</span></div>`;
+  const es=S.entries.filter(e=>ekey(e)===S.sel).sort((a,b)=>a.start_time<b.start_time?-1:1);const[,sm,sd]=S.sel.split('-');
+  $('#dayList').innerHTML=`<h3 style="margin-bottom:10px">${+sm} 月 ${+sd} 日</h3>`+(es.length?es.map(entHtml).join(''):`<div class="ent none"><div><span class="hand" style="font-size:18px">這天沒有頭痛</span><div class="meta">如果其實有痛，可以補記</div></div><div class="acts"><button data-addday="${S.sel}">補記一筆</button></div></div>`);
+  renderObserve();
+}
+const where=e=>[e.side,e.quality].filter(Boolean).join('、');
+const medLine=e=>{const m=(e.meds||[]).map(x=>x.name).join('、');if(!m)return'沒吃藥';return e.relief_2h?`${m}，2 小時後${e.relief_2h==='沒什麼改善'?'沒什麼改善':e.relief_2h}`:m};
+function entHtml(e){
+  return`<div class="ent"><div><div>${esc(String(e.start_time).slice(11,16))}　<span class="hand" style="font-size:19px">${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</span>${e.sample?' <span class="pill off">範例</span>':''}</div>${where(e)?`<div class="meta">${esc(where(e))}</div>`:''}<div class="meta">${esc(medLine(e))}</div>${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div><div class="acts"><button data-edit="${esc(e.id)}">修改</button><button data-del="${esc(e.id)}">刪除</button></div></div>`}
+function subHtml(e){const st=String(e.start_time);
+  return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</b></div>${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div></div></div>`}
+function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observe').innerHTML='<p class="small mute">累積幾筆紀錄後，這裡會整理出規律。</p>';return}
+  const tc={};for(const e of es)for(const t of e.triggers||[])tc[t]=(tc[t]||0)+1;const top=Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  $('#observe').innerHTML=`<p class="small mute" style="margin:0 0 10px">近 90 天 ${es.length} 筆。這些只是規律，不是診斷。</p>
+    ${m.tm.res.map(r=>`<div class="small">${esc(r.t.name)}　${Math.round(r.ratio*100)}%</div><div class="bar"><i style="width:${r.ratio*100}%"></i></div>`).join('')}
+    ${top.length?`<p class="small" style="margin:14px 0 0">常一起出現的：${top.map(([id,n])=>`${esc(KB.triggers.find(x=>x.id===id)?.label||id)}（${n}）`).join('、')}</p>`:''}
+    ${why(m.tm.total<5?'至少 5 筆以後，類型的比例才比較有參考價值。':'比例是用國際頭痛分類的特徵比對每一次紀錄算出來的。',['ichd3_migraine','ichd3_tth','ichd3_cluster'])}`}
+
+/* ---------- 摘要 ---------- */
+function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.reduce((s,e)=>s+(+e.intensity||0),0)/es.length).toFixed(1):'–';
+  const sym=['nausea_vomiting','photophobia','phonophobia','aura','worse_with_activity','autonomic'].map(id=>[F(id).label,es.filter(e=>e[id]).length]).filter(x=>x[1]);
+  const md={};for(const e of es)for(const x of e.meds||[])(md[x.name]=md[x.name]||new Set()).add(ekey(e));
+  const rel={};for(const e of es)if((e.meds||[]).length&&e.relief_2h)rel[e.relief_2h]=(rel[e.relief_2h]||0)+1;
+  return{w,es:[...es].sort((a,b)=>a.start_time<b.start_time?1:-1),avg,sym,md:Object.entries(md).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1]),rel}}
+function renderReport(){const r=reportData(S.period);
+  $('#periodChips').innerHTML=[30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
+  if(!r.es.length){$('#reportOut').innerHTML='<div class="empty">這段期間沒有紀錄。</div>';return}
+  const line=(k,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span>${k}</span><span style="white-space:nowrap">${v}</span></div>`;
+  $('#reportOut').innerHTML=`<div class="row">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',r.avg+' / 10')}${line('吃藥天數',r.w.any+' 天')}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}<details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
+    ${r.md.length?`<div class="row"><b>吃了哪些藥</b><div class="small" style="margin-top:4px">${r.md.map(([k,v])=>`${esc(k)} ${v} 天`).join('、')}</div>${Object.keys(r.rel).length?`<div class="small mute">2 小時後：${Object.entries(r.rel).map(([k,v])=>`${esc(k)} ${v} 次`).join('、')}</div>`:''}</div>`:''}
+    ${r.sym.length?`<div class="row"><b>伴隨症狀</b><div class="small" style="margin-top:4px">${r.sym.map(([k,v])=>`${esc(k)} ${v} 次`).join('、')}</div></div>`:''}`}
+function reportText(){const r=reportData(S.period),L=[];
+  L.push(`頭痛日記摘要（近 ${S.period} 天，${today()}）`,`頭痛 ${r.w.hd} 天、發作 ${r.es.length} 次、平均疼痛程度 ${r.avg}/10`,`吃藥 ${r.w.any} 天（單方 ${r.w.simple}、複方 ${r.w.combination}、專用藥 ${r.w.specific}）`);
+  if(r.md.length)L.push('藥物：'+r.md.map(([k,v])=>`${k} ${v} 天`).join('、'));
+  if(Object.keys(r.rel).length)L.push('吃藥 2 小時後：'+Object.entries(r.rel).map(([k,v])=>`${k} ${v} 次`).join('、'));
+  if(r.sym.length)L.push('伴隨症狀：'+r.sym.map(([k,v])=>`${k} ${v} 次`).join('、'));
+  const bg=KB.red_flags.filter(f=>S.profile.bg[f.id]).map(f=>f.label);if(bg.length)L.push('其他狀況：'+bg.join('；'));
+  L.push('','每次發作：');for(const e of r.es)L.push(`${String(e.start_time).replace('T',' ')}　${e.intensity} 分（${ANC(e.intensity)}）${where(e)?'，'+where(e):''}，${medLine(e)}`);
+  return L.join('\n')}
+
+/* ---------- 了解 ---------- */
+function renderLearn(){
+  $('#contraChips').innerHTML=KB.contraindications.map(c=>chip('contra',c.id,esc(c.label),!!S.profile.contra[c.id],'checkbox')).join('');
+  $('#bgChips').innerHTML=KB.red_flags.filter(f=>f.check_at.includes('onboarding')).map(f=>chip('bg',f.id,esc(f.short),!!S.profile.bg[f.id],'checkbox')).join('');
+  const{avoid,ask}=suitable(),st4=KB.otc_selection_flow.steps.find(s=>s.order===4);const reason=id=>KB.contraindications.filter(c=>S.profile.contra[c.id]&&(c.avoid.includes(id)||c.caution.includes(id))).map(c=>c.label).join('、');
+  const row=x=>{const st=x.app_behavior==='not_recommended'?'<span class="pill off">不主動推薦</span>':avoid.has(x.id)?'<span class="pill no">不建議自行使用</span>':ask.has(x.id)?'<span class="pill ask">先問醫師或藥師</span>':'<span class="pill">可以考慮</span>';
+    const th=KB.moh_classes[x.moh_class];const r=reason(x.id);
+    return`<div class="row"><div class="top"><b>${esc(x.short_name)}</b>${st}</div><div class="small mute">${esc(x.one_liner)}</div>
+    <details class="why"><summary>詳細說明</summary><div class="in">${r?`因為你勾選了：${esc(r)}<br>`:''}${esc(th.label)}，每月最多 ${th.threshold_days} 天。<br>常見商品：${esc(x.products.join('、'))}<ul>${x.cautions.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>依據：${srcLinks(x.source_ids)}</div></details></div>`};
+  const g1=st4.mild_moderate.map(medById).filter(Boolean),g2=st4.not_enough.map(medById).filter(Boolean),g3=KB.otc_medications.filter(x=>x.app_behavior==='not_recommended');
+  $('#medList').innerHTML=`<div class="group">輕到中度時，先從這些開始</div>${g1.map(row).join('')}<div class="group">效果不夠時</div>${g2.map(row).join('')}
+    <div class="note calm" style="margin-top:10px">${esc(st4.severe_or_frequent)}。${why('偏頭痛有專用的急性藥物（例如翠普登類）和預防性治療，需要醫師處方，通常比成藥有效。',KB.otc_selection_flow.source_ids)}</div>
+    <div class="group">可以記錄，但不推薦</div>${g3.map(row).join('')}`;
+  const fl=l=>KB.red_flags.filter(f=>f.level===l);
+  $('#flagList').innerHTML=`<div class="row" style="border-left:4px solid var(--sos)"><b>立刻就醫（撥 119）</b><ul>${fl('emergency').map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul>${why(fl('emergency').map(f=>f.label).join('；'),['snnoop10','redflags_review'])}</div>
+    <div class="row"><b>近期找醫師評估</b><ul>${fl('urgent').map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul>${why(fl('urgent').map(f=>f.label).join('；'),['snnoop10','snoop_cmaj'])}</div>
+    <div class="row"><b>平常也建議看神經內科，如果</b><ul><li>每週頭痛超過 1 次</li><li>每週需要吃藥超過 2 天</li></ul>${why('台灣頭痛學會醫師的建議。',['tw_ths_limit'])}</div>`;
+  $('#careList').innerHTML=`<div class="row"><ul style="margin:0">${KB.self_care.map(s=>`<li>${esc(s.label)}${s.evidence?`<span class="small mute">（${esc(s.evidence)}）</span>`:''}</li>`).join('')}</ul></div>`;
+  $('#typeList').innerHTML=KB.headache_types.map(t=>`<div class="row"><b>${esc(t.name.replace('特徵',''))}</b><div class="small mute">${esc(t.summary)}</div>${why(t.otc_note+' 何時就醫：'+t.see_doctor_when.join('、')+'。',t.source_ids)}</div>`).join('');
+  $('#srcList').innerHTML=`<p class="mute">知識庫 v${esc(KB.meta.version)}，${esc(KB.meta.last_reviewed)}。${esc(KB.meta.status)}。</p><p class="mute">資料存放：${esc(S.store)}</p><ul>${KB.sources.map(s=>`<li>${/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}</li>`).join('')}</ul><p class="mute">${esc(KB.meta.disclaimer)}</p>`;
+}
+
+/* ---------- sample ---------- */
+function makeSample(){const t=today(),o=[];const med=id=>{const m=medById(id);return{id,name:m.short_name,moh_class:m.moh_class,ingredients:m.ingredients}};
+  const mk=(d,h,x)=>Object.assign({id:'s'+d+'_'+h,start_time:addDays(t,-d)+'T'+pad(h)+':00',sample:true,triggers:[],red_flags:[],differs:false,meds:[],note:'',duration_hours:null,saved_at:new Date().toISOString()},x);
+  const mig=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:d%2?'左側':'右側',quality:'搏動/抽痛',worse_with_activity:true,nausea_vomiting:i>=7,photophobia:true,phonophobia:true,duration_hours:8,meds:ms.map(med),relief_2h:'變輕微',function_impact:'需要休息/請假',triggers:tr});
+  const tth=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:'雙側',quality:'壓迫/緊箍',duration_hours:3,meds:ms.map(med),relief_2h:ms.length?'完全不痛':'',function_impact:'效率降低',triggers:tr});
+  o.push(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),tth(17,15,4,[],['screen_posture']),mig(14,7,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),tth(12,16,3,['ibuprofen'],['stress']),mig(10,10,6,['ibuprofen'],['weather']),tth(8,14,4,[],['screen_posture','dehydration']),mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),tth(4,17,5,['acetaminophen'],['stress']),mig(2,9,6,['acetaminophen'],['sleep_short']),tth(1,15,3,[],['screen_posture']));return o}
+async function loadSample(){for(const e of makeSample())await putEntry(e);render();toast('已放入範例，隨時可以清除')}
+async function clearSample(){const ids=S.entries.filter(e=>e.sample).map(e=>e.id);S.entries=S.entries.filter(e=>!e.sample);if(S.mode==='db'){for(const id of ids){try{await S.col.doc(id).delete()}catch(e){}}}else lsSave();render()}
+async function exportJson(){const data=JSON.stringify({app:'頭痛日記',kb_version:KB.meta.version,exported_at:new Date().toISOString(),entries:S.entries.filter(e=>!e.sample),profile:S.profile},null,2);
+  let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
+  if(dl){try{await dl.save({filename:`頭痛日記-${today()}.json`,data});$('#ioMsg').textContent='已匯出。';return}catch(e){}}
+  if(!window.claude){try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=`頭痛日記-${today()}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#ioMsg').textContent='已匯出，檔案在下載資料夾。';return}catch(e){}}
+  try{await navigator.clipboard.writeText(data);$('#ioMsg').textContent='這裡無法直接下載，已把內容複製到剪貼簿，可以貼到記事本存檔。'}catch(e){$('#ioMsg').textContent='目前無法匯出，請稍後再試。'}}
+async function importJson(file){try{const o=JSON.parse(await file.text());const arr=Array.isArray(o)?o:o.entries;if(!Array.isArray(arr))throw 0;
+  const ok=arr.filter(e=>e&&typeof e.id==='string'&&/^\d{4}-\d{2}-\d{2}/.test(String(e.start_time)));for(const e of ok)await putEntry(Object.assign({},e,{intensity:+e.intensity||0}));render();$('#ioMsg').textContent=`已匯入 ${ok.length} 筆。`}
+  catch(e){$('#ioMsg').textContent='這個檔案看起來不是本工具匯出的。'}}
+
+/* ---------- routing ---------- */
+const VIEWS=['today','ease','log','history','report','learn'];
+const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'today'};
+let last='today';
+function render(){if(!KB)return;const v=view(),m=metrics();
+  for(const x of VIEWS)$('#v-'+x).hidden=x!==v;
+  document.body.classList.toggle('nobar',v==='log');
+  const tab=v;$$('.tabbar a').forEach(a=>{if(a.dataset.v===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(v==='today')renderToday(m);if(v==='ease')renderEase(m);if(v==='history')renderHistory();if(v==='report')renderReport();if(v==='learn')renderLearn()}
+function onRoute(){const v=view();if(v!=='log'&&v!==last)S.prev=v;if(v==='log'){if(last!=='log')renderForm()}
+  if(v==='ease'&&KB)startBreath();else stopBreath();last=v;render();window.scrollTo(0,0)}
+window.addEventListener('hashchange',onRoute);
+function openLog(){S.editing=null;S.prefill=null;if(view()==='log'){renderForm()}else location.hash='#log'}
+$('#plusBtn').addEventListener('click',openLog);
+$('#painBtn').addEventListener('click',()=>location.hash='#ease');
+$('#prevM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m-2,1)).slice(0,7);render()});
+$('#nextM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m,1)).slice(0,7);render()});
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const g=b.dataset.go;
+  if(g){if(g==='back'){S.editing=null;location.hash='#'+(S.prev||'today')}else if(g==='log')openLog();else location.hash='#'+g;return}
+  if(b.dataset.day){S.sel=b.dataset.day;S.month=b.dataset.day.slice(0,7);if(view()!=='history')location.hash='#history';else render()}
+  else if(b.dataset.edit){S.editing=b.dataset.edit;S.prefill=null;if(view()==='log')renderForm();else location.hash='#log'}
+  else if(b.dataset.del){if(b.dataset.confirm){delEntry(b.dataset.del);toast('已刪除')}else{b.dataset.confirm='1';b.textContent='確定刪除？'}}
+  else if(b.dataset.addday){S.editing=null;S.prefill=b.dataset.addday;location.hash='#log'}
+  else if(b.id==='loadSample')loadSample();else if(b.id==='clearSample')clearSample();
+  else if(b.id==='whenBtn'){$('#whenIn').hidden=false;$('#whenTxt').hidden=true;$('#whenIn').focus()}
+  else if(b.id==='cmAdd'){const n=$('#cmName').value.trim();if(!n)return;const id='c'+Date.now().toString(36);
+    S.profile.customMeds=[...(S.profile.customMeds||[]),{id,name:n,moh_class:$('#cmClass').value,ingredients:[]}];saveProfile();
+    const box=$('#form input[name=med]').closest('.chips');box.insertAdjacentHTML('beforeend',chip('med',id,esc(n),true,'checkbox'));$('#cmName').value='';$('#reliefBox').hidden=false;toast('已加入清單，以後也會出現')}
+  else if(b.id==='sosClose')$('#sos').hidden=true;
+  else if(b.id==='copyRep')navigator.clipboard.writeText(reportText()).then(()=>toast('已複製，可以貼到訊息或記事本'),()=>toast('無法複製，請手動選取'));
+  else if(b.id==='exportJson')exportJson()});
+document.addEventListener('change',ev=>{const t=ev.target;
+  if(t.name==='intensity')$('#sw').innerHTML=swHtml(+t.value);
+  else if(t.name==='med')$('#reliefBox').hidden=!$$('#form input[name=med]:checked').length;
+  else if(t.name==='differs')$('#flagBox').hidden=t.value!=='yes';
+  else if(t.id==='whenIn')$('#whenV').textContent=t.value.replace('T',' ');
+  else if(t.name==='contra'){S.profile.contra={...S.profile.contra,[t.value]:t.checked};saveProfile();render()}
+  else if(t.name==='bg'){S.profile.bg={...S.profile.bg,[t.value]:t.checked};saveProfile()}
+  else if(t.name==='period'){S.period=+t.value;render()}
+  else if(t.id==='importJson'&&t.files[0]){importJson(t.files[0]);t.value=''}});
+$('#form').addEventListener('submit',submitForm);
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#sos').hidden)$('#sos').hidden=true});
+
+lsLoad();
+fetch('kb.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(k=>{KB=k;last='';onRoute();initDb()})
+  .catch(()=>{$('#say').textContent='資料載入失敗，請重新整理頁面。'});
+}
+</script>
+</body>
+</html>
