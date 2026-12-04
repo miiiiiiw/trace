@@ -12,9 +12,9 @@
    PICTURE: a slowly breathing apricot circle holding this month's one number.
    COLOUR+TYPE: warm linen, apricot, soft sunlight for "all is well"; only true emergencies turn red. WenKai TC titles, Noto Sans TC body.
    LAYOUT: one centred column (max 600px), lots of air; fixed bottom bar so every action lives in the same place. */
-:root{color-scheme:light dark;--bg:#f6f0e8;--paper:#fffcf8;--ink:#3b3330;--mute:#857770;--line:#ece2d7;--warm:#e39b78;--warmink:#3a2620;--soft:#f5e3d6;--calm:#94702c;--calmbg:#fbf1dc;--p1:#f4e1d4;--p2:#eebfa2;--p3:#df936f;--p4:#c36a59;--sos:#b4463a;--shadow:0 1px 2px rgba(80,50,30,.05),0 8px 24px rgba(80,50,30,.06)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none}}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none}
+:root{color-scheme:light dark;--bg:#f6f0e8;--paper:#fffcf8;--ink:#3b3330;--mute:#857770;--line:#ece2d7;--warm:#e39b78;--warmink:#3a2620;--link:#a95f40;--soft:#f5e3d6;--calm:#94702c;--calmbg:#fbf1dc;--p1:#f4e1d4;--p2:#eebfa2;--p3:#df936f;--p4:#c36a59;--sos:#b4463a;--shadow:0 1px 2px rgba(80,50,30,.05),0 8px 24px rgba(80,50,30,.06)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--link:#efb08f;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--link:#efb08f;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;transition:background .6s,color .6s}
 h1,h2,h3,.hand{font-family:"LXGW WenKai TC","Noto Sans TC",serif;font-weight:400;line-height:1.25;text-wrap:balance;margin:0}
@@ -57,7 +57,7 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 .orb.notice{--o1:#f6cdb2;--o2:#e39b78}.orb.care{--o1:#f2c0b2;--o2:#d27f6d}
 .orb .n{font-family:"LXGW WenKai TC",serif;font-size:64px;line-height:1}.orb .l{font-size:15px}
 @keyframes breathe{0%,100%{transform:scale(1)}40%{transform:scale(1.06)}}
-.say{text-align:center;font-size:18px;max-width:30em;margin:0 auto 22px}
+.say{text-align:center;font-size:18px;max-width:30em;margin:0 auto 22px;text-wrap:balance}
 .week{display:flex;justify-content:space-between;gap:6px;max-width:360px;margin:0 auto 6px}
 .wkey{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--mute);margin:0 0 30px}.wkey i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .week button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);min-width:40px;min-height:48px}
@@ -69,15 +69,18 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 .note{background:var(--paper);border-radius:22px;padding:18px 20px;margin-bottom:12px;box-shadow:var(--shadow)}
 .note.calm{background:var(--calmbg)}.note.care{background:var(--soft)}
 .note p{margin:4px 0 0}
-details.why{margin-top:6px}details.why summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none;min-height:32px;display:inline-flex;align-items:center}
+details.why{margin-top:6px}details.why summary{cursor:pointer;color:var(--link);font-size:14px;list-style:none;min-height:32px;display:inline-flex;align-items:center}
 details.why summary::before{content:"＋";margin-right:6px;font-size:12px}details.why[open] summary::before{content:"－"}
 details.why summary::-webkit-details-marker{display:none}
 .rh{font-size:18px;margin:2px 0 6px}.kv>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.kv>div:first-child{border-top:0}.kv span{color:color-mix(in srgb,var(--ink) 75%,var(--bg))}.kv b{font-weight:400;white-space:nowrap;color:var(--mute)}.kvnote{font-size:13px;color:var(--mute);margin:8px 0 0}
 .card{margin:0 0 16px;display:grid;place-items:center}.card img{width:100%;max-width:360px;border-radius:24px}
 .inapp{background:var(--calmbg);color:var(--calm);border-radius:22px;padding:18px 20px;margin:0 0 22px}.inapp b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:19px;color:var(--ink)}.inapp p{margin:4px 0 12px;color:var(--ink)}.inapp .btn{display:inline-flex;align-items:center;text-decoration:none}
-.seedoc{border:0;background:none;padding:6px 0;min-height:36px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px;display:block}
+.seedoc{border:0;background:none;padding:0;min-height:32px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center}
+.nt{display:block;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.nact{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0 16px;margin-top:4px}.nact details.why{margin-top:0}.nact details[open]{flex-basis:100%;order:2}
 details.why .in{font-size:14px;color:var(--mute);line-height:1.75;padding:2px 0 4px}
 details.why a{color:inherit}
+.srcs{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;line-height:1.6;color:color-mix(in srgb,var(--mute) 85%,var(--bg))}.srcs>*{display:block}.srcs>span:first-child{letter-spacing:.05em;margin-bottom:2px}.srcs a{text-decoration-color:color-mix(in srgb,var(--mute) 40%,transparent);text-underline-offset:2px}
 </style>
 <section class="view" id="v-today"><div class="col">
   <div class="inapp" id="inapp" hidden><b>目前是在 LINE 等 App 裡打開的</b><p>App 內建的視窗可能會清掉紀錄，也沒辦法分享圖片。請改用手機的瀏覽器開啟，再加入主畫面。</p><a class="btn pri" id="openExt" href="#">用瀏覽器開啟</a><p class="small" style="margin:10px 0 0">如果按了沒反應：點右上角「⋯」，選「用預設瀏覽器開啟」。</p></div>
@@ -154,8 +157,8 @@ details.more{margin-top:10px}
 details.more>summary{cursor:pointer;list-style:none;font-family:"LXGW WenKai TC",serif;font-size:18px;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px 10px 18px;border-radius:18px;background:var(--paper);border:1px solid var(--line);box-shadow:var(--shadow)}
 details.more>summary:hover{border-color:var(--warm)}details.more[open]>summary{margin-bottom:6px}
 details.more>summary::-webkit-details-marker{display:none}
-details.more>summary::after{content:"展開";order:2;margin-left:auto;flex:none;font:14px/1 "Noto Sans TC",sans-serif;color:var(--mute)}
-details.more>summary::before{content:"";order:3;flex:none;width:8px;height:8px;margin:0 8px 4px 2px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);transition:transform .25s}
+details.more>summary::after{content:"展開";order:2;margin-left:auto;flex:none;font:14px/1 "Noto Sans TC",sans-serif;color:var(--link)}
+details.more>summary::before{content:"";order:3;flex:none;width:8px;height:8px;margin:0 8px 4px 2px;border-right:1.5px solid var(--link);border-bottom:1.5px solid var(--link);transform:rotate(45deg);transition:transform .25s}
 details.more[open]>summary::after{content:"收起"}details.more[open]>summary::before{transform:rotate(-135deg);margin-bottom:-4px}
 details.more.inl{margin:0}details.more.inl>summary{background:none;border:0;border-top:1px solid var(--line);box-shadow:none;border-radius:0;padding:8px 0 0;min-height:48px;font:inherit;font-size:15px;color:color-mix(in srgb,var(--ink) 75%,var(--bg))}details.more.inl[open]>summary{margin-bottom:0}
 .sub{background:var(--bg);border-radius:14px;padding:4px 14px;margin:2px 0 8px;font-size:15px;line-height:1.6}
@@ -365,7 +368,8 @@ function notices(m){const out=[];
     if(!msg)continue;const parts=msg.split('。').filter(Boolean);out.push({kind:r.action.level==='info'||r.action.level==='insight'?'calm':'care',pr:r.priority,pause:!!r.pausable_when_seeing_doctor,title:parts[0]+'。',more:parts.slice(1).join('。')+(parts.length>1?'。':''),src:r.source_ids})}
   return out.sort((a,b)=>b.pr-a.pr)}
 const pausedUntil=()=>{const u=S.profile.seeDocUntil;return u&&u>=today()?u:null};
-const why=(more,src)=>(more||(src&&src.length))?`<details class="why"><summary>為什麼</summary><div class="in">${more?esc(more)+'<br>':''}${src&&src.length?'依據：'+srcLinks(src):''}</div></details>`:'';
+const srcBlock=ids=>ids&&ids.length?`<div class="srcs"><span>依據</span>${(ids||[]).map(id=>KB.sources.find(x=>x.id===id)).filter(Boolean).map(x=>/^https:\/\//.test(x.url)?`<a href="${esc(x.url)}">${esc(x.title)}</a>`:`<span>${esc(x.title)}</span>`).join('')}</div>`:'';
+const why=(more,src)=>(more||(src&&src.length))?`<details class="why"><summary>為什麼</summary><div class="in">${more?esc(more):''}${srcBlock(src)}</div></details>`:'';
 
 /* ---------- 今天 ---------- */
 function level(m){const t=TH(),warn=KB.otc_selection_flow.steps.find(s=>s.order===2).warn_at;
@@ -384,7 +388,7 @@ function renderToday(m){const h=new Date().getHours();
     w+=`<button data-day="${k}" aria-label="${+k.slice(5,7)} 月 ${+k.slice(8)} 日${mx?`，最痛 ${mx} 分`:'，沒有頭痛'}"><i class="dot${lvl?' i'+lvl:''}${i===0?' today':''}"></i>${'日一二三四五六'[parseLocal(k).getDay()]}</button>`}
   $('#week').innerHTML=w;
   const paused=pausedUntil();const all=notices(m),ns=all.filter(n=>!(paused&&n.pause)).slice(0,2);
-  $('#notes').innerHTML=ns.map(n=>`<div class="note ${n.kind}"><span>${esc(n.title)}</span>${why(n.more,n.src)}${n.pause?'<button class="seedoc" id="seeDoc">我已經在看醫生了</button>':''}</div>`).join('')+
+  $('#notes').innerHTML=ns.map(n=>`<div class="note ${n.kind}"><span class="nt">${esc(n.title).replace(/(\d) (?=[\u4e00-\u9fff])/g,'$1\u00a0')}</span><div class="nact">${why(n.more,n.src)}${n.pause?'<button class="seedoc" id="seeDoc">我已經在看醫生了</button>':''}</div></div>`).join('')+
     (paused&&all.some(n=>n.pause)?`<p class="small mute" style="text-align:center;margin:6px 0 0">就醫提醒暫停到 ${+paused.slice(5,7)} 月 ${+paused.slice(8)} 日<button class="seedoc" id="resumeDoc" style="margin-left:6px">恢復</button></p>`:'');
   const hasS=S.entries.some(e=>e.sample);
   $('#sampleBox').innerHTML=hasS?'<span class="minirow">目前包含範例資料<button class="sndbtn" id="clearSample">清除範例</button></span>':(!S.entries.length?'<button class="sndbtn" id="loadSample">先看看範例</button>':'');
@@ -580,7 +584,7 @@ function renderLearn(){
   const row=x=>{const st=x.app_behavior==='not_recommended'?'<span class="pill off">不主動推薦</span>':avoid.has(x.id)?'<span class="pill no">不建議自行使用</span>':ask.has(x.id)?'<span class="pill ask">先問醫師或藥師</span>':'<span class="pill">可以考慮</span>';
     const th=KB.moh_classes[x.moh_class];const r=reason(x.id);
     return`<div class="row"><div class="top"><b>${esc(x.short_name)}</b>${st}</div><div class="small mute">${esc(x.one_liner)}</div>
-    <details class="why"><summary>詳細說明</summary><div class="in">${r?`因為你勾選了：${esc(r)}<br>`:''}${esc(th.label)}，每月最多 ${th.threshold_days} 天。<br>常見商品：${esc(x.products.join('、'))}<ul>${x.cautions.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>依據：${srcLinks(x.source_ids)}</div></details></div>`};
+    <details class="why"><summary>詳細說明</summary><div class="in">${r?`因為你勾選了：${esc(r)}<br>`:''}${esc(th.label)}，每月最多 ${th.threshold_days} 天。<br>常見商品：${esc(x.products.join('、'))}<ul>${x.cautions.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>${srcBlock(x.source_ids)}</div></details></div>`};
   const g1=st4.mild_moderate.map(medById).filter(Boolean),g2=st4.not_enough.map(medById).filter(Boolean),g3=KB.otc_medications.filter(x=>x.app_behavior==='not_recommended');
   $('#medList').innerHTML=`<div class="group">輕到中度時，先從這些開始</div>${g1.map(row).join('')}<div class="group">效果不夠時</div>${g2.map(row).join('')}
     <div class="note calm" style="margin-top:10px">${esc(st4.severe_or_frequent)}。${why('偏頭痛有專用的急性藥物（例如翠普登類）和預防性治療，需要醫師處方，通常比成藥有效。',KB.otc_selection_flow.source_ids)}</div>
