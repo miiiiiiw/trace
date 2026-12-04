@@ -84,10 +84,13 @@ details.why a{color:inherit}
 .bc{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.5),transparent 55%),radial-gradient(circle,#f9dcc8,#eeb393);box-shadow:0 0 0 14px color-mix(in srgb,#eeb393 12%,transparent),0 0 0 30px color-mix(in srgb,#eeb393 5%,transparent);color:var(--warmink);display:grid;place-items:center;transform:scale(.72);transition:transform 4s ease-in-out}
 .bc.in{transform:scale(1);transition-duration:var(--ti,4s)}.bc.out{transform:scale(.72);transition-duration:var(--to,6s)}
 .bc span{font-family:"LXGW WenKai TC",serif;font-size:22px}
-.step{margin-top:34px}.step h2{font-size:21px;margin-bottom:10px}
+.step{margin-top:38px}.step h2{font-size:22px;margin-bottom:14px;display:flex;align-items:center;gap:12px}
+.step h2 .no{flex:none;width:32px;height:32px;border-radius:50%;background:var(--warm);color:var(--warmink);display:grid;place-items:center;font-size:17px}
 .soft-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
-.soft-list li{background:var(--paper);border-radius:18px;padding:14px 18px;box-shadow:var(--shadow)}
-.medpick{background:var(--paper);border-radius:18px;padding:16px 18px;margin-bottom:10px}
+.soft-list{margin-left:44px!important}.soft-list li{background:var(--paper);border-radius:16px;padding:12px 16px 12px 34px;font-size:16px;color:color-mix(in srgb,var(--ink) 78%,var(--bg));position:relative}
+.soft-list li::before{content:"";position:absolute;left:16px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--warm)}
+#easeMed,#easeSos{margin-left:44px}
+.medpick{background:var(--paper);border-radius:16px;padding:12px 16px;margin-bottom:10px;font-size:16px}
 .medpick b{font-weight:500}
 .sosline{background:var(--paper);border-radius:18px;padding:16px 18px;border-left:4px solid var(--sos)}
 .sosline ul{margin:6px 0 10px;padding-left:1.2em}
@@ -99,9 +102,9 @@ details.why a{color:inherit}
   <p class="mute" style="margin:0">不用急，一件一件來，會過去的。</p>
   <div class="breath"><div class="bc" id="bc"><span id="bcT">吸氣</span></div></div>
   <p class="small mute" style="text-align:center;margin:0" id="bcNote"></p>
-  <div class="step"><h2>1　讓身體舒服一點</h2><ul class="soft-list" id="easeCare"></ul></div>
-  <div class="step"><h2>2　如果需要吃藥</h2><div id="easeMed"></div></div>
-  <div class="step"><h2>3　出現這些情況，請立刻就醫</h2><div class="sosline" id="easeSos"></div></div>
+  <div class="step"><h2><span class="no">1</span>讓身體舒服一點</h2><ul class="soft-list" id="easeCare"></ul></div>
+  <div class="step"><h2><span class="no">2</span>如果需要吃藥</h2><div id="easeMed"></div></div>
+  <div class="step"><h2><span class="no">3</span>出現這些情況，請立刻就醫</h2><div class="sosline" id="easeSos"></div></div>
   <div class="step"><button class="btn pri wide" data-go="log">記下這次頭痛</button></div>
 </div></section>
 
