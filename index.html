@@ -49,7 +49,9 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 .ripple{position:absolute;left:50%;top:50%;width:min(60vw,230px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(1);pointer-events:none;z-index:0;border:2px solid rgba(238,179,147,.55);animation:ripple 2.2s cubic-bezier(.2,.6,.3,1) forwards}
 .ripple.soft{border:0;background:radial-gradient(circle,rgba(249,220,200,.45),rgba(249,220,200,0) 70%)}
 @keyframes ripple{to{transform:translate(-50%,-50%) scale(1.45);opacity:0}}
-.orbhint{text-align:center;font-size:13px;color:var(--mute);margin:52px 0 14px;min-height:1.6em}
+.orbhint{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:var(--mute);margin:52px 0 14px;min-height:36px}
+.sndbtn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:0 12px;min-height:36px;font-size:13px}
+.sndbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}.sndbtn[aria-pressed=true]{background:var(--soft);color:var(--ink);border-color:transparent}
 .orb.notice{--o1:#f6cdb2;--o2:#e39b78}.orb.care{--o1:#f2c0b2;--o2:#d27f6d}
 .orb .n{font-family:"LXGW WenKai TC",serif;font-size:64px;line-height:1}.orb .l{font-size:15px}
 @keyframes breathe{0%,100%{transform:scale(1)}40%{transform:scale(1.06)}}
@@ -79,7 +81,7 @@ details.why a{color:inherit}
   <div class="inapp" id="inapp" hidden><b>目前是在 LINE 等 App 裡打開的</b><p>App 內建的視窗可能會清掉紀錄，也沒辦法分享圖片。請改用手機的瀏覽器開啟，再加入主畫面。</p><a class="btn pri" id="openExt" href="#">用瀏覽器開啟</a><p class="small" style="margin:10px 0 0">如果按了沒反應：點右上角「⋯」，選「用預設瀏覽器開啟」。</p></div>
   <div class="hello"><h1 id="hi">你好</h1><div class="d" id="dateLine"></div></div>
   <div class="orbwrap" id="orbWrap"><div class="orb" id="orb" role="button" tabindex="0"><div><div class="n" id="orbN">0</div><div class="l" id="orbL">近 30 天頭痛天數</div></div></div></div>
-  <p class="orbhint" id="orbHint">輕點，一起呼吸三次</p>
+  <div class="orbhint"><span id="orbHint">輕點，一起呼吸三次</span><button class="sndbtn" id="sndBtn" aria-pressed="false" aria-label="呼吸時的水聲"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9c1.2 1.6 1.2 4.4 0 6M18.3 6.8c2.4 3 2.4 7.4 0 10.4"/></svg><span id="sndTxt">水聲 關</span></button></div>
   <p class="say" id="say">載入中…</p>
   <div class="week" id="week" aria-label="最近七天"></div>
   <p class="wkey" aria-hidden="true">不痛 <i style="background:var(--line)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i><i style="background:var(--p4)"></i> 很痛<span style="margin-left:18px">點一下看那天</span></p>
@@ -374,7 +376,7 @@ function sentence(m,lv){if(!S.entries.length)return'還沒有紀錄。下次頭�
 function renderToday(m){const h=new Date().getHours();
   $('#hi').textContent=h<5?'夜深了':h<11?'早安':h<14?'午安':h<18?'下午好':'晚安';
   const d=new Date();$('#dateLine').textContent=`${d.getMonth()+1} 月 ${d.getDate()} 日　星期${'日一二三四五六'[d.getDay()]}`;
-  const lv=level(m);S.orbLv=lv;S.orbN=m.headache_days_30d;if(!B.on){const orb=$('#orb');orb.className='orb'+(lv==='calm'?'':' '+lv);$('#orbN').textContent=m.headache_days_30d;
+  Snd.sync();  const lv=level(m);S.orbLv=lv;S.orbN=m.headache_days_30d;if(!B.on){const orb=$('#orb');orb.className='orb'+(lv==='calm'?'':' '+lv);$('#orbN').textContent=m.headache_days_30d;
   orb.setAttribute('aria-label',`近 30 天頭痛 ${m.headache_days_30d} 天。輕點，一起呼吸三次`)}$('#say').textContent=sentence(m,lv);
   const t=today();let w='';for(let i=6;i>=0;i--){const k=addDays(t,-i);const mx=Math.max(0,...S.entries.filter(e=>ekey(e)===k).map(e=>+e.intensity||0));const lvl=LV(mx);
     w+=`<button data-day="${k}" aria-label="${+k.slice(5,7)} 月 ${+k.slice(8)} 日${mx?`，最痛 ${mx} 分`:'，沒有頭痛'}"><i class="dot${lvl?' i'+lvl:''}${i===0?' today':''}"></i>${'日一二三四五六'[parseLocal(k).getDay()]}</button>`}
@@ -387,6 +389,26 @@ function renderToday(m){const h=new Date().getHours();
 }
 
 
+
+/* ---------- 水聲（Web Audio 合成，預設關閉，只在首頁呼吸時） ---------- */
+const Snd={ctx:null,master:null,on:false,
+  sync(){const on=!!S.profile.orbSound;const b=$('#sndBtn');if(!b)return;b.setAttribute('aria-pressed',on);$('#sndTxt').textContent=on?'水聲 開':'水聲 關';b.querySelector('.w').style.opacity=on?1:.25},
+  build(){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;const c=new AC(),sr=c.sampleRate,len=sr*4;
+    const brown=c.createBuffer(1,len,sr),d=brown.getChannelData(0);let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=last*3.2}
+    const white=c.createBuffer(1,len,sr),e=white.getChannelData(0);for(let i=0;i<len;i++)e[i]=Math.random()*2-1;
+    const master=c.createGain();master.gain.value=0;master.connect(c.destination);
+    const b1=c.createBufferSource();b1.buffer=brown;b1.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=520;bp.Q.value=.6;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;
+    const lfo=c.createOscillator();lfo.frequency.value=.13;const lg=c.createGain();lg.gain.value=180;lfo.connect(lg).connect(bp.frequency);
+    b1.connect(bp).connect(lp).connect(master);
+    const w1=c.createBufferSource();w1.buffer=white;w1.loop=true;const hp=c.createBiquadFilter();hp.type='bandpass';hp.frequency.value=3200;hp.Q.value=1.2;const wg=c.createGain();wg.gain.value=.025;
+    const lfo2=c.createOscillator();lfo2.frequency.value=.37;const lg2=c.createGain();lg2.gain.value=.018;lfo2.connect(lg2).connect(wg.gain);
+    w1.connect(hp).connect(wg).connect(master);
+    [b1,w1,lfo,lfo2].forEach(n=>n.start());this.ctx=c;this.master=master;return true},
+  start(){if(!S.profile.orbSound)return;try{if(!this.ctx&&!this.build())return;if(this.ctx.state==='suspended')this.ctx.resume();this.on=true;const g=this.master.gain,t=this.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(.2,t+1.2)}catch(e){}},
+  swell(v,sec){if(!this.on||!this.ctx)return;try{const g=this.master.gain,t=this.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v,t+sec*.9)}catch(e){}},
+  stop(){if(!this.on||!this.ctx)return;this.on=false;try{const g=this.master.gain,t=this.ctx.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+2);setTimeout(()=>{if(!this.on&&this.ctx)this.ctx.suspend()},2300)}catch(e){}},
+  toggle(){S.profile.orbSound=!S.profile.orbSound;saveProfile();this.sync();if(S.profile.orbSound){if(B.on){this.start()}else toast('呼吸時會有水聲')}else this.stop()}};
+
 /* ---------- 首頁呼吸圓：輕點，一起呼吸三次 ---------- */
 const B={on:false,t:null,round:0};
 function ripple(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const w=$('#orbWrap');
@@ -394,11 +416,11 @@ function ripple(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)retu
 function orbBase(){const lv=S.orbLv||'calm';return'orb guiding'+(lv==='calm'?'':' '+lv)}
 function orbText(n,l){const o=$('#orb');o.classList.add('fade');setTimeout(()=>{$('#orbN').textContent=n;$('#orbL').textContent=l;o.classList.remove('fade')},250)}
 function startOrb(){if(!KB)return;const b=KB.ease_mode.breathing,o=$('#orb'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  B.on=true;B.round=0;ripple();o.className=orbBase()+' press';setTimeout(()=>o.classList.remove('press'),300);$('#orbHint').textContent='再點一下就停止';
-  const inhale=()=>{B.round++;if(B.round>3){stopOrb(true);return}o.style.setProperty('--bt',b.inhale_s+'s');if(!still)o.style.transform='scale(1.1)';orbText('吸氣',`${B.round}／3`);B.t=setTimeout(exhale,b.inhale_s*1000)};
-  const exhale=()=>{o.style.setProperty('--bt',b.exhale_s+'s');if(!still)o.style.transform='scale(.94)';orbText('吐氣',`${B.round}／3`);B.t=setTimeout(inhale,b.exhale_s*1000)};
+  B.on=true;B.round=0;ripple();Snd.start();o.className=orbBase()+' press';setTimeout(()=>o.classList.remove('press'),300);$('#orbHint').textContent='再點一下就停止';
+  const inhale=()=>{B.round++;if(B.round>3){stopOrb(true);return}o.style.setProperty('--bt',b.inhale_s+'s');Snd.swell(.55,b.inhale_s);if(!still)o.style.transform='scale(1.1)';orbText('吸氣',`${B.round}／3`);B.t=setTimeout(exhale,b.inhale_s*1000)};
+  const exhale=()=>{o.style.setProperty('--bt',b.exhale_s+'s');Snd.swell(.16,b.exhale_s);if(!still)o.style.transform='scale(.94)';orbText('吐氣',`${B.round}／3`);B.t=setTimeout(inhale,b.exhale_s*1000)};
   B.t=setTimeout(inhale,350)}
-function stopOrb(done){if(!B.on)return;clearTimeout(B.t);B.on=false;const o=$('#orb');o.style.setProperty('--bt','1.2s');o.style.transform='';
+function stopOrb(done){if(!B.on)return;clearTimeout(B.t);B.on=false;Snd.stop();const o=$('#orb');o.style.setProperty('--bt','1.2s');o.style.transform='';
   orbText(String(S.orbN??0),'近 30 天頭痛天數');$('#orbHint').textContent='輕點，一起呼吸三次';
   setTimeout(()=>{if(!B.on){o.style.removeProperty('--bt');o.className='orb'+((S.orbLv||'calm')==='calm'?'':' '+S.orbLv)}},1300);if(done)ripple()}
 function toggleOrb(){B.on?stopOrb(false):startOrb()}
@@ -661,6 +683,7 @@ window.addEventListener('hashchange',onRoute);
 function openLog(){S.editing=null;S.prefill=null;if(view()==='log'){renderForm()}else location.hash='#log'}
 $('#plusBtn').addEventListener('click',openLog);
 $('#orb').addEventListener('click',toggleOrb);
+$('#sndBtn').addEventListener('click',()=>Snd.toggle());
 $('#orb').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();toggleOrb()}});
 $('#painBtn').addEventListener('click',()=>location.hash='#ease');
 $('#prevM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m-2,1)).slice(0,7);render()});

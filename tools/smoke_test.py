@@ -55,6 +55,17 @@ async def run(p, width, scheme):
     await pg.wait_for_timeout(700)
     check(await pg.inner_text("#orbN") != "吸氣" and "呼吸三次" in await pg.inner_text("#orbHint"), "再點一下停止並回到天數")
 
+    # 水聲開關：預設關閉，打開後記住，呼吸時不出錯
+    check(await pg.get_attribute("#sndBtn", "aria-pressed") == "false", "水聲預設關閉")
+    await pg.click("#sndBtn")
+    await pg.reload()
+    await pg.wait_for_timeout(600)
+    check(await pg.get_attribute("#sndBtn", "aria-pressed") == "true", "打開水聲後重新整理仍記得")
+    await pg.click("#orb", force=True)
+    await pg.wait_for_timeout(800)
+    await pg.click("#orb", force=True)
+    await pg.click("#sndBtn")
+
     # 就醫提醒暫停
     if await pg.is_visible("#seeDoc"):
         await pg.click("#seeDoc")
