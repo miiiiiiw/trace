@@ -245,7 +245,7 @@ body.nobar .tabbar{display:none}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(20,14,12,.6);display:flex;align-items:center;justify-content:center;padding:18px}
 .sheet[hidden]{display:none}
 .sheet .box{background:var(--paper);border-radius:26px;max-width:460px;width:100%;padding:26px}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;z-index:40;max-width:min(92vw,480px);font-size:15px;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:color-mix(in srgb,var(--ink) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--bg);padding:7px 16px;border-radius:999px;z-index:40;width:max-content;max-width:calc(100vw - 48px);font-size:14px;line-height:1.5;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .toast[hidden]{display:none}
 </style>
 <nav class="tabbar" aria-label="主要分頁"><div class="in">
@@ -284,7 +284,7 @@ let KB=null;
 function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,3200)}
 function normProfile(p){return Object.assign({bg:{},contra:{},customMeds:[]},p?JSON.parse(JSON.stringify(p)):{})}
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.entries=Array.isArray(o.entries)?o.entries:[];S.profile=normProfile(o.profile)}catch(e){}}
-function lsSave(){if(S.mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify({entries:S.entries,profile:S.profile}))}catch(e){toast('這個瀏覽器無法儲存，請記得匯出備份')}}
+function lsSave(){if(S.mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify({entries:S.entries,profile:S.profile}))}catch(e){toast('無法儲存，請記得匯出備份')}}
 S.store='這個瀏覽器';
 
 /* ---------- storage ---------- */
@@ -448,7 +448,7 @@ function renderForm(){
   <div class="savebar"><button class="btn pri" type="submit">儲存</button></div>`;
 }
 function readForm(){const fd=new FormData($('#form'));const meds=allMeds();
-  if(!fd.has('intensity')){toast('先選一下痛幾分就可以儲存');return null}
+  if(!fd.has('intensity')){toast('先選痛幾分就能儲存');return null}
   const e={id:S.editing||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
     start_time:(S.editing||S.prefill||!$('#whenIn').hidden)?fd.get('start_time')||nowLocal():nowLocal(),intensity:+fd.get('intensity'),
     duration_hours:(fd.get('duration_hours')||'')===''?null:+fd.get('duration_hours'),side:fd.get('side')||'',quality:fd.get('quality')||'',
@@ -457,14 +457,14 @@ function readForm(){const fd=new FormData($('#form'));const meds=allMeds();
     red_flags:fd.get('differs')==='yes'?fd.getAll('flags'):[],
     meds:fd.getAll('med').map(id=>meds.find(m=>m.id===id)).filter(Boolean).map(m=>({id:m.id,name:m.name,moh_class:m.moh_class,ingredients:m.ingredients||[]})),saved_at:new Date().toISOString()};
   for(const id of['worse_with_activity','nausea_vomiting','photophobia','phonophobia','aura','autonomic','restless'])e[id]=fd.has(id);
-  const bp=readBP(fd.get('bp_systolic'),fd.get('bp_diastolic'));if(bp===false){toast('血壓數字看起來不太對，請再確認一下');return null}e.bp_systolic=bp?bp[0]:null;e.bp_diastolic=bp?bp[1]:null;
+  const bp=readBP(fd.get('bp_systolic'),fd.get('bp_diastolic'));if(bp===false){toast('血壓數字不太對，再確認一下');return null}e.bp_systolic=bp?bp[0]:null;e.bp_diastolic=bp?bp[1]:null;
   const old=S.editing&&S.entries.find(x=>x.id===S.editing);if(old&&old.sample)e.sample=true;return e}
 async function submitForm(ev){ev.preventDefault();const e=readForm();if(!e)return;
   await putEntry(e);S.editing=null;S.prefill=null;S.sel=ekey(e);S.month=ekey(e).slice(0,7);
   const hits=KB.rules.filter(r=>!metricOnly(r)).sort((a,b)=>b.priority-a.priority).filter(r=>evalCond(r.condition,{e}));
   location.hash='#'+(S.prev==='ease'?'today':S.prev||'today');
   if(hits.some(r=>r.action.type==='block_alert')){const ems=e.red_flags.map(rfById).filter(f=>f&&f.level==='emergency');if(hits.some(r=>r.id==='r_bp_crisis')&&rfById('bp_crisis'))ems.push(rfById('bp_crisis'));$('#sosList').innerHTML=ems.map(f=>`<li>${esc(f.label)}</li>`).join('');$('#sos').hidden=false;$('#sosClose').focus()}
-  else if(hits.length)toast(hits[0].action.message);else toast('記好了，好好休息。')}
+  else if(hits.length)toast(hits[0].action.toast||hits[0].action.message);else toast('記好了，好好休息')}
 
 /* ---------- 紀錄 ---------- */
 function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle').textContent=`${mo} 月`;
@@ -597,16 +597,16 @@ async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=add
   const name=`尋跡-近${n}天-${end}.png`;S.card={cv,blob,name,file:blob?new File([blob],name,{type:'image/png'}):null};
   $('#cardImg').src=url;$('#cardImg').alt=`近 ${n} 天的頭痛紀錄分享卡`;$('#cardBox').hidden=false}
 function dlCard(){const k=S.card;if(!k||!k.blob)return;const u=URL.createObjectURL(k.blob);const a=document.createElement('a');a.href=u;a.download=k.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1000);toast('已下載圖片')}
-async function shareCard(){const k=S.card;if(!k||!k.file){toast('圖片還在準備，請稍等一下再按');return}
+async function shareCard(){const k=S.card;if(!k||!k.file){toast('圖片準備中，稍等一下');return}
   let ok=false;try{ok=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[k.file]}))}catch(e){}
-  if(!ok){if(IN_APP){toast('App 內建的瀏覽器沒辦法分享圖片，請按「今天」最上方的「用瀏覽器開啟」，或長按圖片儲存');return}toast('這裡叫不出分享選單，改成下載圖片');dlCard();return}
+  if(!ok){if(IN_APP){toast('請長按圖片儲存，或改用瀏覽器開啟');return}toast('已改成下載圖片');dlCard();return}
   try{await navigator.share({files:[k.file]})}catch(e){if(e&&e.name==='AbortError')return;if(IN_APP){toast('請長按圖片儲存');return}dlCard()}}
 const isMobile=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 async function shareReport(){const text=reportText();
-  if(!reportData(S.period).es.length){toast('這段期間還沒有紀錄可以傳');return}
+  if(!reportData(S.period).es.length){toast('這段期間還沒有紀錄');return}
   if(navigator.share&&!window.claude){try{await navigator.share({title:'尋跡頭痛摘要',text});return}catch(e){if(e&&e.name==='AbortError')return}}
   if(isMobile()&&!window.claude){location.href='https://line.me/R/share?text='+encodeURIComponent(text);return}
-  try{await navigator.clipboard.writeText(text);toast('這裡無法開啟分享選單，已經幫你複製文字')}catch(e){toast('無法分享，請改用「複製文字」')}}
+  try{await navigator.clipboard.writeText(text);toast('已複製文字')}catch(e){toast('無法分享，請稍後再試')}}
 async function exportJson(){const data=JSON.stringify({app:'尋跡',kb_version:KB.meta.version,exported_at:new Date().toISOString(),entries:S.entries.filter(e=>!e.sample),profile:S.profile},null,2);
   let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
   if(dl){try{await dl.save({filename:`尋跡-${today()}.json`,data});$('#ioMsg').textContent='已匯出。';return}catch(e){}}
@@ -644,8 +644,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(b.id==='whenBtn'){$('#whenIn').hidden=false;$('#whenTxt').hidden=true;$('#whenIn').focus()}
   else if(b.id==='cmAdd'){const n=$('#cmName').value.trim();if(!n)return;const id='c'+Date.now().toString(36);
     S.profile.customMeds=[...(S.profile.customMeds||[]),{id,name:n,moh_class:$('#cmClass').value,ingredients:[]}];saveProfile();
-    const box=$('#form input[name=med]').closest('.chips');box.insertAdjacentHTML('beforeend',chip('med',id,esc(n),true,'checkbox'));$('#cmName').value='';$('#reliefBox').hidden=false;toast('已加入清單，以後也會出現')}
-  else if(b.id==='seeDoc'){S.profile.seeDocUntil=addDays(today(),KB.seeing_doctor_pause_days||30);saveProfile();render();toast('好的，這類就醫提醒會先暫停 '+(KB.seeing_doctor_pause_days||30)+' 天')}
+    const box=$('#form input[name=med]').closest('.chips');box.insertAdjacentHTML('beforeend',chip('med',id,esc(n),true,'checkbox'));$('#cmName').value='';$('#reliefBox').hidden=false;toast('已加入清單')}
+  else if(b.id==='seeDoc'){S.profile.seeDocUntil=addDays(today(),KB.seeing_doctor_pause_days||30);saveProfile();render();toast('就醫提醒暫停 '+(KB.seeing_doctor_pause_days||30)+' 天')}
   else if(b.id==='resumeDoc'){delete S.profile.seeDocUntil;saveProfile();render()}
   else if(b.id==='sosClose')$('#sos').hidden=true;
   else if(b.id==='shareRep')shareReport();

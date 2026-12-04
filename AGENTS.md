@@ -55,7 +55,7 @@ HANDOFF.md          交接板（每次覆寫）
 
 - **每一條醫療內容都要有 `source_ids`**，對應 `sources`。沒有來源的內容不要加。
 - **不放每次劑量**。用藥一律寫「依包裝標示」。
-- 文案字數：`short` 不超過 16 字、`one_liner` 不超過 24 字。
+- 文案字數：`short` 不超過 16 字、`one_liner` 不超過 24 字、提示泡泡（toast 與 `action.toast`）不超過 16 字。
 - 規則是宣告式的（`rules[].condition`）：只含 `metric` 的規則顯示在「今天」，含 `field` 的規則在儲存每筆紀錄時檢查。`block_alert` 會跳出緊急畫面。
 - `pausable_when_seeing_doctor: true` 的提醒可被「我已經在看醫生了」暫停；藥物過度使用與緊急警訊不可暫停。
 - 改了 `kb.json` 要更新 `meta.version` 與 `meta.changelog`。
