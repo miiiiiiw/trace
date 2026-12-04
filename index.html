@@ -146,7 +146,7 @@ details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:"展開";order:2;margin-left:auto;flex:none;font:14px/1 "Noto Sans TC",sans-serif;color:var(--mute)}
 details.more>summary::before{content:"";order:3;flex:none;width:8px;height:8px;margin:0 8px 4px 2px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg);transition:transform .25s}
 details.more[open]>summary::after{content:"收起"}details.more[open]>summary::before{transform:rotate(-135deg);margin-bottom:-4px}
-details.more.inl{margin:0}details.more.inl>summary{background:none;border:0;box-shadow:none;border-radius:0;padding:10px 0 2px;min-height:54px;font:inherit}details.more.inl[open]>summary{margin-bottom:0}
+details.more.inl{margin:0}details.more.inl>summary{background:none;border:0;border-top:1px solid var(--line);box-shadow:none;border-radius:0;padding:8px 0 0;min-height:48px;font:inherit;font-size:15px;color:color-mix(in srgb,var(--ink) 75%,var(--bg))}details.more.inl[open]>summary{margin-bottom:0}
 .sub{background:var(--bg);border-radius:14px;padding:4px 14px;margin:2px 0 8px;font-size:15px;line-height:1.6}
 .si{display:flex;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.si:first-child{border-top:0}
 .sd{flex:none;width:3.6em;color:var(--mute);font-size:14px;line-height:1.5}.sd span{display:block;font-size:12px}
@@ -509,8 +509,8 @@ function renderReport(){const r=reportData(S.period);
   const has=!!r.es.length;$('#shareBox').hidden=!has;$('#shareNote').hidden=!has;
   if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML='<div class="empty">這段期間沒有紀錄。</div>';return}
   buildCard(r);
-  const line=(k,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span>${k}</span><span style="white-space:nowrap">${v}</span></div>`;
-  $('#reportOut').innerHTML=`<div class="row">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.w.any+' 天')}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}<details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
+  const line=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
+  $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.w.any+' 天')}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
     ${r.md.length?`<div class="row"><h3 class="rh">吃了哪些藥</h3>${kvRows(r.md,'天')}${Object.keys(r.rel).length?`<p class="kvnote">吃完 2 小時後：${Object.entries(r.rel).map(([k,v])=>`${esc(k)} ${v} 次`).join('，')}</p>`:''}</div>`:''}
     ${r.sym.length?`<div class="row"><h3 class="rh">伴隨症狀</h3>${kvRows([...r.sym].sort((x,y)=>y[1]-x[1]),'次')}</div>`:''}`}
 const kvRows=(arr,u)=>`<div class="kv">${arr.map(([k,v])=>`<div><span>${esc(k)}</span><b>${v} ${u}</b></div>`).join('')}</div>`;
