@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>頭痛日記</title>
+<title>尋跡｜頭痛日記</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -59,6 +59,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 details.why{margin-top:6px}details.why summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none;min-height:32px;display:inline-flex;align-items:center}
 details.why summary::before{content:"＋";margin-right:6px;font-size:12px}details.why[open] summary::before{content:"－"}
 details.why summary::-webkit-details-marker{display:none}
+.seedoc{border:0;background:none;padding:6px 0;min-height:36px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px;display:block}
 details.why .in{font-size:14px;color:var(--mute);line-height:1.75;padding:2px 0 4px}
 details.why a{color:inherit}
 </style>
@@ -331,11 +332,12 @@ function notices(m){const out=[];
     if(f.check_at.includes('onboarding')&&S.profile.bg[f.id])hit=true;
     if(f.auto_metric==='consecutive_med_days_no_relief'&&m.consecutive_med_days_no_relief>=(f.auto_threshold?.days??3))hit=true;
     if(f.auto_metric==='trend_30d_vs_prev'&&m.p30.hd>=(f.auto_threshold?.min_prev_days??3)&&m.trend_30d_vs_prev>=(f.auto_threshold?.ratio??1.5))hit=true;
-    if(hit)out.push({kind:'care',pr:95,title:f.short+'，建議找時間給醫師看看',more:f.label+'。可能需要排除：'+f.concern+'。',src:f.source_ids})}
+    if(hit)out.push({kind:'care',pr:95,pause:!!f.pausable_when_seeing_doctor,title:f.short+'，建議找時間給醫師看看',more:f.label+'。可能需要排除：'+f.concern+'。',src:f.source_ids})}
   for(const r of KB.rules){if(!metricOnly(r)||r.id==='r_weekly_soft'||!evalCond(r.condition,{m}))continue;
     let msg=r.action.message;if(r.action.message_template&&m.tm.best)msg=r.action.message_template.replace('{ratio}',Math.round(m.tm.best.ratio*100)).replace('{type_name}',m.tm.best.t.name);
-    if(!msg)continue;const parts=msg.split('。').filter(Boolean);out.push({kind:r.action.level==='info'||r.action.level==='insight'?'calm':'care',pr:r.priority,title:parts[0]+'。',more:parts.slice(1).join('。')+(parts.length>1?'。':''),src:r.source_ids})}
+    if(!msg)continue;const parts=msg.split('。').filter(Boolean);out.push({kind:r.action.level==='info'||r.action.level==='insight'?'calm':'care',pr:r.priority,pause:!!r.pausable_when_seeing_doctor,title:parts[0]+'。',more:parts.slice(1).join('。')+(parts.length>1?'。':''),src:r.source_ids})}
   return out.sort((a,b)=>b.pr-a.pr)}
+const pausedUntil=()=>{const u=S.profile.seeDocUntil;return u&&u>=today()?u:null};
 const why=(more,src)=>(more||(src&&src.length))?`<details class="why"><summary>為什麼</summary><div class="in">${more?esc(more)+'<br>':''}${src&&src.length?'依據：'+srcLinks(src):''}</div></details>`:'';
 
 /* ---------- 今天 ---------- */
@@ -354,8 +356,9 @@ function renderToday(m){const h=new Date().getHours();
   const t=today();let w='';for(let i=6;i>=0;i--){const k=addDays(t,-i);const mx=Math.max(0,...S.entries.filter(e=>ekey(e)===k).map(e=>+e.intensity||0));const lvl=LV(mx);
     w+=`<button data-day="${k}" aria-label="${+k.slice(5,7)} 月 ${+k.slice(8)} 日${mx?`，最痛 ${mx} 分`:'，沒有頭痛'}"><i class="dot${lvl?' i'+lvl:''}${i===0?' today':''}"></i>${'日一二三四五六'[parseLocal(k).getDay()]}</button>`}
   $('#week').innerHTML=w;
-  const ns=notices(m).slice(0,2);
-  $('#notes').innerHTML=ns.map(n=>`<div class="note ${n.kind}"><span>${esc(n.title)}</span>${why(n.more,n.src)}</div>`).join('');
+  const paused=pausedUntil();const all=notices(m),ns=all.filter(n=>!(paused&&n.pause)).slice(0,2);
+  $('#notes').innerHTML=ns.map(n=>`<div class="note ${n.kind}"><span>${esc(n.title)}</span>${why(n.more,n.src)}${n.pause?'<button class="seedoc" id="seeDoc">我已經在看醫生了</button>':''}</div>`).join('')+
+    (paused&&all.some(n=>n.pause)?`<p class="small mute" style="text-align:center;margin:6px 0 0">就醫提醒暫停到 ${+paused.slice(5,7)} 月 ${+paused.slice(8)} 日<button class="seedoc" id="resumeDoc" style="margin-left:6px">恢復</button></p>`:'');
   const hasS=S.entries.some(e=>e.sample);
   $('#sampleBox').innerHTML=hasS?'目前包含範例資料　<button class="btn ghost" id="clearSample" style="min-height:40px">清除範例</button>':(!S.entries.length?'<button class="btn ghost" id="loadSample" style="min-height:40px">先看看範例</button>':'');
 }
@@ -530,10 +533,10 @@ function makeSample(){const t=today(),o=[];const med=id=>{const m=medById(id);re
   o.push(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),tth(17,15,4,[],['screen_posture']),mig(14,7,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),tth(12,16,3,['ibuprofen'],['stress']),mig(10,10,6,['ibuprofen'],['weather']),tth(8,14,4,[],['screen_posture','dehydration']),mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),tth(4,17,5,['acetaminophen'],['stress']),mig(2,9,6,['acetaminophen'],['sleep_short']),tth(1,15,3,[],['screen_posture']));return o}
 async function loadSample(){for(const e of makeSample())await putEntry(e);render();toast('已放入範例，隨時可以清除')}
 async function clearSample(){const ids=S.entries.filter(e=>e.sample).map(e=>e.id);S.entries=S.entries.filter(e=>!e.sample);if(S.mode==='db'){for(const id of ids){try{await S.col.doc(id).delete()}catch(e){}}}else lsSave();render()}
-async function exportJson(){const data=JSON.stringify({app:'頭痛日記',kb_version:KB.meta.version,exported_at:new Date().toISOString(),entries:S.entries.filter(e=>!e.sample),profile:S.profile},null,2);
+async function exportJson(){const data=JSON.stringify({app:'尋跡',kb_version:KB.meta.version,exported_at:new Date().toISOString(),entries:S.entries.filter(e=>!e.sample),profile:S.profile},null,2);
   let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
-  if(dl){try{await dl.save({filename:`頭痛日記-${today()}.json`,data});$('#ioMsg').textContent='已匯出。';return}catch(e){}}
-  if(!window.claude){try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=`頭痛日記-${today()}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#ioMsg').textContent='已匯出，檔案在下載資料夾。';return}catch(e){}}
+  if(dl){try{await dl.save({filename:`尋跡-${today()}.json`,data});$('#ioMsg').textContent='已匯出。';return}catch(e){}}
+  if(!window.claude){try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=`尋跡-${today()}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#ioMsg').textContent='已匯出，檔案在下載資料夾。';return}catch(e){}}
   try{await navigator.clipboard.writeText(data);$('#ioMsg').textContent='這裡無法直接下載，已把內容複製到剪貼簿，可以貼到記事本存檔。'}catch(e){$('#ioMsg').textContent='目前無法匯出，請稍後再試。'}}
 async function importJson(file){try{const o=JSON.parse(await file.text());const arr=Array.isArray(o)?o:o.entries;if(!Array.isArray(arr))throw 0;
   const ok=arr.filter(e=>e&&typeof e.id==='string'&&/^\d{4}-\d{2}-\d{2}/.test(String(e.start_time)));for(const e of ok)await putEntry(Object.assign({},e,{intensity:+e.intensity||0}));render();$('#ioMsg').textContent=`已匯入 ${ok.length} 筆。`}
@@ -567,6 +570,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(b.id==='cmAdd'){const n=$('#cmName').value.trim();if(!n)return;const id='c'+Date.now().toString(36);
     S.profile.customMeds=[...(S.profile.customMeds||[]),{id,name:n,moh_class:$('#cmClass').value,ingredients:[]}];saveProfile();
     const box=$('#form input[name=med]').closest('.chips');box.insertAdjacentHTML('beforeend',chip('med',id,esc(n),true,'checkbox'));$('#cmName').value='';$('#reliefBox').hidden=false;toast('已加入清單，以後也會出現')}
+  else if(b.id==='seeDoc'){S.profile.seeDocUntil=addDays(today(),KB.seeing_doctor_pause_days||30);saveProfile();render();toast('好的，這類就醫提醒會先暫停 '+(KB.seeing_doctor_pause_days||30)+' 天')}
+  else if(b.id==='resumeDoc'){delete S.profile.seeDocUntil;saveProfile();render()}
   else if(b.id==='sosClose')$('#sos').hidden=true;
   else if(b.id==='copyRep')navigator.clipboard.writeText(reportText()).then(()=>toast('已複製，可以貼到訊息或記事本'),()=>toast('無法複製，請手動選取'));
   else if(b.id==='exportJson')exportJson()});

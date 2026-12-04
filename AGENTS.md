@@ -1,0 +1,76 @@
+# AGENTS.md：尋跡 Trace 專案說明
+
+給接手開發的人或 AI agent。開始工作前先讀完這份和 `HANDOFF.md`。
+
+## 工作流程（每次都要做）
+
+1. **開始前**：讀 `AGENTS.md`（這份）、`HANDOFF.md`（目前狀態與待辦）、`docs/decisions.md`（不要推翻的設計決定）。
+2. **改完後**：跑 `tools/smoke_test.py`，全部通過才 commit。
+3. **結束前**：更新 `HANDOFF.md`（覆寫「目前狀態」與「下一步」，不要一直往下累加）；如果做了新的設計決定，追加一條到 `docs/decisions.md`。文件和程式碼放在同一個 commit。
+4. **不要寫進 repo 的東西**：任何金鑰或密碼、任何人的真實頭痛或血壓紀錄。
+5. **唯一正本是這個 repo**。Claude 上的舊預覽頁與「生活小工具」專案不再同步更新。
+
+## 專案是什麼
+
+給長期頭痛的人用的頭痛日記。目標是：發作時 10 秒內記完、平常看得出規律、看診時拿得出清楚的摘要，並知道什麼情況要立刻就醫。
+
+- 網址：https://miiiiiiw.github.io/trace/（GitHub Pages，main 分支根目錄）
+- 使用者：台灣、繁體中文（台灣用語）。介面文字一律繁體中文。
+
+## 設計原則（最重要）
+
+- **感受**：溫暖、安靜、有呼吸感、壓力被釋放。不能有壓迫感或「萬劫不復」的沉重感。
+- **認知負荷：三層資訊**
+  1. 可以做的事：每頁一個主要動作，放最前面。
+  2. 需要知道的事：一句話說完（`kb.json` 的 `short`、`one_liner`）。
+  3. 為什麼／更多：預設收起（「為什麼」或「展開」），裡面才放完整說明與出處。
+- **肌肉記憶**：位置固定、順序固定。底部列固定是「今天、紀錄、＋、摘要、了解」，＋ 在正中間。藥物清單順序不因使用頻率而改變。
+- **最少兩下完成**：記一筆只需「選疼痛程度 → 儲存」，其他都是選填。
+- **不做遊戲化**：沒有連續天數、徽章、排行。對慢性疼痛的人來說，中斷就像失敗。
+- **紅色只留給緊急就醫**。
+
+視覺規格與每個決定的理由，見 `docs/decisions.md`。
+
+## 檔案結構
+
+```
+index.html          單一頁面：HTML + CSS + JS 全在這裡，沒有建置步驟
+kb.json             知識庫：所有醫療內容、規則、文案（頁面不寫死醫療資訊）
+tools/smoke_test.py 端到端測試（Playwright）
+docs/decisions.md   設計決策紀錄（只增不改）
+HANDOFF.md          交接板（每次覆寫）
+.nojekyll           讓 GitHub Pages 原樣提供檔案
+```
+
+## 技術約定
+
+- 純 HTML/CSS/原生 JS，不引入框架與建置工具。外部資源只有 Google Fonts（霞鶩文楷 TC 標題、Noto Sans TC 內文）。
+- 路由用 `location.hash`：`#today`、`#ease`（正在頭痛嗎）、`#log`、`#history`、`#report`、`#learn`。
+- 資料存在瀏覽器 `localStorage`（鍵 `hd-diary-v1`）。程式碼也支援在 Claude artifact 裡改用帳號資料庫（`window.claude`），GitHub Pages 上沒有這個物件，會自動退回 `localStorage`。
+- 使用者輸入與 `kb.json` 的文字一律經過 `esc()` 再放進 HTML。
+- 顏色只用 `:root` 定義的 CSS 變數，深淺色模式都要能讀。尊重 `prefers-reduced-motion`。
+- 觸控目標至少 44px，輸入框字級至少 16px。
+
+## 知識庫 `kb.json` 規則
+
+- **每一條醫療內容都要有 `source_ids`**，對應 `sources`。沒有來源的內容不要加。
+- **不放每次劑量**。用藥一律寫「依包裝標示」。
+- 文案字數：`short` 不超過 16 字、`one_liner` 不超過 24 字。
+- 規則是宣告式的（`rules[].condition`）：只含 `metric` 的規則顯示在「今天」，含 `field` 的規則在儲存每筆紀錄時檢查。`block_alert` 會跳出緊急畫面。
+- `pausable_when_seeing_doctor: true` 的提醒可被「我已經在看醫生了」暫停；藥物過度使用與緊急警訊不可暫停。
+- 改了 `kb.json` 要更新 `meta.version` 與 `meta.changelog`。
+- 目前是草稿，尚未經醫師或藥師審閱（見 `HANDOFF.md`）。
+
+## 測試
+
+```
+pip install playwright && python -m playwright install chromium
+python tools/smoke_test.py
+# 或用本機 Chrome：CHROME=/usr/bin/google-chrome python tools/smoke_test.py
+```
+
+測試涵蓋手機與電腦寬度、深淺色模式、記錄流程、緊急警訊、血壓危象、就醫提醒暫停。截圖在 `tools/shots/`（不進版控）。
+
+## 部署
+
+推到 `main` 就會由 GitHub Pages 自動發布，通常一兩分鐘生效。

@@ -33,6 +33,10 @@
 
 改文案時請維持 `short` 在 16 字內、`one_liner` 在 24 字內，介面才會保持簡潔。
 
+## 共同開發
+
+開始開發前請先讀 [`AGENTS.md`](AGENTS.md)（專案規則）、[`HANDOFF.md`](HANDOFF.md)（目前狀態與待辦）與 [`docs/decisions.md`](docs/decisions.md)（設計決策）。改完請跑 `python tools/smoke_test.py`。
+
 ## 免責聲明
 
 本工具只協助記錄與整理，不提供診斷或處方。知識庫目前為草稿，尚未經醫師或藥師審閱。任何緊急警訊請立即就醫（台灣撥打 119）；用藥請依包裝標示並諮詢藥師或醫師。

@@ -1,0 +1,134 @@
+"""尋跡 smoke test：在本機開一個伺服器，用無頭瀏覽器走過主要流程。
+
+用法：
+    pip install playwright && python -m playwright install chromium
+    python tools/smoke_test.py            # 用 Playwright 內建的 Chromium
+    CHROME=/usr/bin/google-chrome python tools/smoke_test.py   # 改用本機 Chrome
+
+會檢查：頁面沒有 JS 錯誤、手機寬度沒有橫向捲動、記錄流程、緊急警訊、
+血壓危象、就醫提醒暫停、摘要與知識庫頁能正常顯示。截圖存到 tools/shots/。
+"""
+import asyncio
+import os
+import pathlib
+import subprocess
+import sys
+import time
+
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SHOTS = ROOT / "tools" / "shots"
+PORT = 8799
+URL = f"http://localhost:{PORT}/index.html"
+failures = []
+
+
+def check(cond, msg):
+    print(("  ok   " if cond else "  FAIL ") + msg)
+    if not cond:
+        failures.append(msg)
+
+
+async def run(p, width, scheme):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    ctx = await browser.new_context(viewport={"width": width, "height": 860}, color_scheme=scheme, reduced_motion="reduce")
+    pg = await ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    tag = f"{width}-{scheme}"
+    print(f"[{tag}]")
+
+    await pg.goto(URL)
+    await pg.wait_for_timeout(700)
+    check(await pg.is_visible("#orb"), "今天頁顯示呼吸圓")
+    await pg.click("#loadSample")
+    await pg.wait_for_timeout(400)
+    await pg.screenshot(path=str(SHOTS / f"{tag}-today.png"), full_page=True)
+
+    # 就醫提醒暫停
+    if await pg.is_visible("#seeDoc"):
+        await pg.click("#seeDoc")
+        await pg.wait_for_timeout(200)
+        check(await pg.is_visible("#resumeDoc"), "按下「我已經在看醫生了」後顯示暫停與恢復")
+        await pg.click("#resumeDoc")
+        await pg.wait_for_timeout(200)
+        check(await pg.is_visible("#seeDoc"), "恢復後提醒重新出現")
+
+    # 發作中
+    await pg.click("#painBtn")
+    await pg.wait_for_timeout(300)
+    check(await pg.is_visible("#easeSos"), "發作中頁顯示就醫警訊")
+    await pg.screenshot(path=str(SHOTS / f"{tag}-ease.png"), full_page=True)
+
+    # 記一筆：未選分數不能存
+    await pg.goto(URL + "#today")
+    await pg.click("#plusBtn")
+    await pg.wait_for_timeout(300)
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(150)
+    check("痛幾分" in await pg.inner_text("#toast"), "未選疼痛程度時提示")
+
+    # 一般紀錄＋血壓
+    await pg.locator('.scale label:has(input[value="6"])').click()
+    await pg.locator('label.chip:has(input[name=med][value="acetaminophen"])').click()
+    await pg.click("#bpS")
+    await pg.keyboard.type("138")
+    check(await pg.evaluate("document.activeElement.id") == "bpD", "收縮壓打滿 3 碼自動跳到舒張壓")
+    await pg.keyboard.type("88")
+    await pg.screenshot(path=str(SHOTS / f"{tag}-log.png"), full_page=True)
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(300)
+    check(not await pg.is_visible("#sos"), "一般紀錄不會跳出緊急畫面")
+
+    # 血壓危象
+    await pg.click("#plusBtn")
+    await pg.wait_for_timeout(300)
+    await pg.locator('.scale label:has(input[value="8"])').click()
+    await pg.fill("#bpS", "190")
+    await pg.fill("#bpD", "110")
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(300)
+    check(await pg.is_visible("#sos"), "血壓 190/110 跳出緊急畫面")
+    await pg.click("#sosClose")
+
+    # 緊急警訊
+    await pg.click("#plusBtn")
+    await pg.wait_for_timeout(300)
+    await pg.locator('.scale label:has(input[value="7"])').click()
+    await pg.locator('label.chip:has(input[name=differs][value="yes"])').click()
+    await pg.locator('label.chip:has(input[name=flags][value="thunderclap"])').click()
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(300)
+    check(await pg.is_visible("#sos"), "勾選突然爆炸般劇痛跳出緊急畫面")
+    await pg.click("#sosClose")
+
+    for view in ("history", "report", "learn"):
+        await pg.goto(URL + "#" + view)
+        await pg.wait_for_timeout(400)
+        await pg.screenshot(path=str(SHOTS / f"{tag}-{view}.png"), full_page=True)
+    check("頭痛天數" in await pg.inner_text("#v-report"), "摘要頁顯示統計")
+
+    sw = await pg.evaluate("document.documentElement.scrollWidth")
+    check(sw <= width, f"沒有橫向捲動（{sw}px）")
+    check(not errors, f"沒有 JS 錯誤 {errors}")
+    await browser.close()
+
+
+async def main():
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(1)
+    try:
+        async with async_playwright() as p:
+            for width, scheme in ((390, "light"), (390, "dark"), (1280, "light")):
+                await run(p, width, scheme)
+    finally:
+        srv.terminate()
+    print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))
+    sys.exit(1 if failures else 0)
+
+
+asyncio.run(main())
