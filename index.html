@@ -54,7 +54,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .pain{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;border-radius:22px;padding:18px 20px;background:var(--soft);margin-bottom:14px}
 .pain b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:20px}.pain .arr{margin-left:auto;font-size:22px;color:var(--mute)}
 .note{background:var(--paper);border-radius:22px;padding:18px 20px;margin-bottom:12px;box-shadow:var(--shadow)}
-.note.calm{background:var(--calmbg)}.note.care{border-left:4px solid var(--warm)}
+.note.calm{background:var(--calmbg)}.note.care{background:var(--soft)}
 .note p{margin:4px 0 0}
 details.why{margin-top:6px}details.why summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none;min-height:32px;display:inline-flex;align-items:center}
 details.why summary::before{content:"＋";margin-right:6px;font-size:12px}details.why[open] summary::before{content:"－"}
@@ -92,9 +92,13 @@ details.why a{color:inherit}
 #easeMed,#easeSos{margin-left:44px}
 .medpick{background:var(--paper);border-radius:16px;padding:12px 16px;margin-bottom:10px;font-size:16px}
 .medpick b{font-weight:500}
-.sosline{background:var(--paper);border-radius:18px;padding:16px 18px;border-left:4px solid var(--sos)}
-.sosline ul{margin:6px 0 10px;padding-left:1.2em}
-.call{font-family:"LXGW WenKai TC",serif;font-size:30px;color:var(--sos);text-decoration:none}
+.sosline{background:color-mix(in srgb,var(--sos) 4%,var(--paper));border:1px solid color-mix(in srgb,var(--sos) 20%,transparent);border-radius:20px;padding:14px 18px 18px}
+.sosline .lead{font-size:14px;color:var(--sos);margin:0 0 4px}
+.sosline ul{list-style:none;margin:0 0 16px;padding:0}
+.sosline li{padding:11px 0;font-size:16px;border-bottom:1px solid color-mix(in srgb,var(--sos) 16%,transparent)}
+.sosline li:last-child{border-bottom:0}
+.call{display:flex;align-items:center;justify-content:center;min-height:54px;border-radius:999px;background:var(--sos);color:#fff;font-family:"LXGW WenKai TC",serif;font-size:21px;text-decoration:none}
+.sosline .small{text-align:center;margin-top:8px}
 </style>
 <section class="view ease" id="v-ease" hidden><div class="col">
   <button class="btn ghost" data-go="today" style="margin:-8px 0 14px -10px;border:0">‹ 回到今天</button>
@@ -253,7 +257,7 @@ body.nobar .tabbar{display:none}
   <h2 id="sosT" style="color:var(--sos)">請現在就去醫院</h2>
   <p>你勾選的情況需要盡快由醫師檢查：</p><ul id="sosList"></ul>
   <p style="margin-bottom:0">撥打急救電話，或請身邊的人陪你去急診。</p>
-  <a class="call" href="tel:119" style="display:block;margin:6px 0 2px">119</a>
+  <a class="call" href="tel:119" style="margin:12px 0 4px">撥打 119</a>
   <p class="small mute">這筆紀錄已經存好，可以給醫師看。</p>
   <button class="btn pri wide" id="sosClose">我知道了</button>
 </div></div>
@@ -390,7 +394,7 @@ function renderEase(m){
   h+=`<p class="small mute" style="margin:8px 2px 0">依包裝標示服用，痛的初期吃效果較好。<a href="#learn" style="color:inherit">看所有選擇</a></p>`;
   $('#easeMed').innerHTML=h;
   const em=KB.red_flags.filter(f=>f.level==='emergency');
-  $('#easeSos').innerHTML=`<ul>${em.map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul><a class="call" href="tel:119">撥打 119</a><div class="small mute">台灣的急救電話是 119</div>`;
+  $('#easeSos').innerHTML=`<p class="lead">有任何一項，就不要再等</p><ul>${em.map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul><a class="call" href="tel:119">撥打 119</a><div class="small mute">台灣的急救電話是 119</div>`;
 }
 
 /* ---------- 記一筆 ---------- */
@@ -527,7 +531,7 @@ function renderLearn(){
     <div class="note calm" style="margin-top:10px">${esc(st4.severe_or_frequent)}。${why('偏頭痛有專用的急性藥物（例如翠普登類）和預防性治療，需要醫師處方，通常比成藥有效。',KB.otc_selection_flow.source_ids)}</div>
     <div class="group">可以記錄，但不推薦</div>${g3.map(row).join('')}`;
   const fl=l=>KB.red_flags.filter(f=>f.level===l);
-  $('#flagList').innerHTML=`<div class="row" style="border-left:4px solid var(--sos)"><b>立刻就醫（撥 119）</b><ul>${fl('emergency').map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul>${why(fl('emergency').map(f=>f.label).join('；'),['snnoop10','redflags_review'])}</div>
+  $('#flagList').innerHTML=`<div class="row" style="background:color-mix(in srgb,var(--sos) 7%,var(--paper))"><b style="color:var(--sos)">立刻就醫（撥 119）</b><ul>${fl('emergency').map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul>${why(fl('emergency').map(f=>f.label).join('；'),['snnoop10','redflags_review'])}</div>
     <div class="row"><b>近期找醫師評估</b><ul>${fl('urgent').map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul>${why(fl('urgent').map(f=>f.label).join('；'),['snnoop10','snoop_cmaj'])}</div>
     <div class="row"><b>平常也建議看神經內科，如果</b><ul><li>每週頭痛超過 1 次</li><li>每週需要吃藥超過 2 天</li></ul>${why('台灣頭痛學會醫師的建議。',['tw_ths_limit'])}</div>`;
   $('#careList').innerHTML=`<div class="row"><ul style="margin:0">${KB.self_care.map(s=>`<li>${esc(s.label)}${s.evidence?`<span class="small mute">（${esc(s.evidence)}）</span>`:''}</li>`).join('')}</ul></div>`;
