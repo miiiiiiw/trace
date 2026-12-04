@@ -51,6 +51,7 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 .ripple.soft{border:0;background:radial-gradient(circle,rgba(249,220,200,.45),rgba(249,220,200,0) 70%)}
 @keyframes ripple{to{transform:translate(-50%,-50%) scale(1.45);opacity:0}}
 .orbhint{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:var(--mute);margin:52px 0 14px;min-height:36px}
+.minirow{display:inline-flex;align-items:center;gap:10px;font-size:13px}
 .sndbtn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:0 12px;min-height:36px;font-size:13px}
 .sndbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}.sndbtn[aria-pressed=true]{background:var(--soft);color:var(--ink);border-color:transparent}
 .orb.notice{--o1:#f6cdb2;--o2:#e39b78}.orb.care{--o1:#f2c0b2;--o2:#d27f6d}
@@ -386,7 +387,7 @@ function renderToday(m){const h=new Date().getHours();
   $('#notes').innerHTML=ns.map(n=>`<div class="note ${n.kind}"><span>${esc(n.title)}</span>${why(n.more,n.src)}${n.pause?'<button class="seedoc" id="seeDoc">我已經在看醫生了</button>':''}</div>`).join('')+
     (paused&&all.some(n=>n.pause)?`<p class="small mute" style="text-align:center;margin:6px 0 0">就醫提醒暫停到 ${+paused.slice(5,7)} 月 ${+paused.slice(8)} 日<button class="seedoc" id="resumeDoc" style="margin-left:6px">恢復</button></p>`:'');
   const hasS=S.entries.some(e=>e.sample);
-  $('#sampleBox').innerHTML=hasS?'目前包含範例資料　<button class="btn ghost" id="clearSample" style="min-height:40px">清除範例</button>':(!S.entries.length?'<button class="btn ghost" id="loadSample" style="min-height:40px">先看看範例</button>':'');
+  $('#sampleBox').innerHTML=hasS?'<span class="minirow">目前包含範例資料<button class="sndbtn" id="clearSample">清除範例</button></span>':(!S.entries.length?'<button class="sndbtn" id="loadSample">先看看範例</button>':'');
 }
 
 
