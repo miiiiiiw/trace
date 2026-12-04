@@ -300,7 +300,7 @@ function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTim
 function normProfile(p){return Object.assign({bg:{},contra:{},customMeds:[]},p?JSON.parse(JSON.stringify(p)):{})}
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.entries=Array.isArray(o.entries)?o.entries:[];S.profile=normProfile(o.profile)}catch(e){}}
 function lsSave(){if(S.mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify({entries:S.entries,profile:S.profile}))}catch(e){toast('無法儲存，請記得匯出備份')}}
-S.store='這個瀏覽器';
+S.store='只存在這個裝置的瀏覽器裡，不會上傳。換手機或清除瀏覽器資料前，請先到「摘要」匯出備份。';
 
 /* ---------- storage ---------- */
 async function putEntry(e){S.entries=[...S.entries.filter(x=>x.id!==e.id),e];
@@ -315,12 +315,12 @@ async function initDb(){const C=window.claude;if(!C||typeof C.use!=='function')r
   const prof=db.doc('data/users/'+uid+'/profile'),col=prof.collection('entries');
   const localEntries=S.entries.filter(e=>!e.sample),localProf=JSON.parse(JSON.stringify(S.profile));
   S.prof=prof;S.col=col;let first=true;
-  const timer=setTimeout(()=>{S.store='這個瀏覽器（帳號暫時連不上）';render()},10000);
+  const timer=setTimeout(()=>{S.store='帳號暫時連不上，先顯示這個瀏覽器裡的紀錄。';render()},10000);
   col.onSnapshot(async snap=>{if(snap.metadata.fromCache&&snap.empty)return;
-    S.mode='db';S.entries=snap.docs.map(d=>d.data());S.store='你的 Claude 帳號，只有你讀得到';render();
+    S.mode='db';S.entries=snap.docs.map(d=>d.data());S.store='你的 Claude 帳號（這是 Claude 上的預覽版），只有你讀得到。';render();
     if(first&&!snap.metadata.fromCache){first=false;clearTimeout(timer);
       if(snap.empty&&localEntries.length){for(const e of localEntries){try{await col.doc(e.id).set(e)}catch(err){}}try{localStorage.removeItem(LS)}catch(e){}}}
-  },()=>{clearTimeout(timer);S.mode='local';lsLoad();S.store='這個瀏覽器（帳號儲存無法使用）';render()});
+  },()=>{clearTimeout(timer);S.mode='local';lsLoad();S.store='只存在這個裝置的瀏覽器裡（帳號儲存無法使用）。請記得到「摘要」匯出備份。';render()});
   prof.onSnapshot(s=>{if(s.exists){S.profile=normProfile(s.data());render()}
     else if(!s.metadata.fromCache){const has=Object.keys(localProf.bg).length||Object.keys(localProf.contra).length||localProf.customMeds.length;if(has){S.profile=normProfile(localProf);pq=pq.then(()=>prof.set(localProf)).catch(()=>{})}}},()=>{});
 }
@@ -595,7 +595,7 @@ function renderLearn(){
     <div class="row"><b>平常也建議看神經內科，如果</b><ul><li>每週頭痛超過 1 次</li><li>每週需要吃藥超過 2 天</li></ul>${why('台灣頭痛學會醫師的建議。',['tw_ths_limit'])}</div>`;
   $('#careList').innerHTML=`<div class="row"><ul style="margin:0">${KB.self_care.map(s=>`<li>${esc(s.label)}${s.evidence?`<span class="small mute">（${esc(s.evidence)}）</span>`:''}</li>`).join('')}</ul></div>`;
   $('#typeList').innerHTML=KB.headache_types.map(t=>`<div class="row"><b>${esc(t.name.replace('特徵',''))}</b><div class="small mute">${esc(t.summary)}</div>${why(t.otc_note+' 何時就醫：'+t.see_doctor_when.join('、')+'。',t.source_ids)}</div>`).join('');
-  $('#srcList').innerHTML=`<p class="mute">知識庫 v${esc(KB.meta.version)}，${esc(KB.meta.last_reviewed)}。${esc(KB.meta.status)}。</p><p class="mute">資料存放：${esc(S.store)}</p><ul>${KB.sources.map(s=>`<li>${/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}</li>`).join('')}</ul><p class="mute">${esc(KB.meta.disclaimer)}</p>`;
+  $('#srcList').innerHTML=`<p class="mute">知識庫 v${esc(KB.meta.version)}，${esc(KB.meta.last_reviewed)}。${esc(KB.meta.status)}。</p><p class="mute">紀錄存放在哪裡：${esc(S.store)}</p><ul>${KB.sources.map(s=>`<li>${/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}</li>`).join('')}</ul><p class="mute">${esc(KB.meta.disclaimer)}</p>`;
 }
 
 /* ---------- sample ---------- */
