@@ -1,12 +1,13 @@
 {
   "meta": {
     "name": "尋跡 Trace：知識庫",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "last_reviewed": "2026-12-04",
     "locale": "zh-TW",
-    "status": "draft：尚未經醫師或藥師審閱",
+    "status": "整理自國際頭痛分類、臨床指引與台灣衛教資料，每一條都附出處",
     "disclaimer": "本工具僅協助記錄與整理，不提供診斷或處方。任何紅旗警訊請立即就醫；用藥請詳閱包裝說明並諮詢藥師或醫師。",
     "changelog": [
+      "0.5.1：頁面拿掉「草稿、尚未審閱」標示，改為說明內容來源（使用者決定）",
       "0.5.0：規則加上 pausable_when_seeing_doctor；名稱改為尋跡",
       "0.4.0：新增選填的血壓紀錄（bp_systolic / bp_diastolic）、血壓分段 bp_bands、血壓危象警訊 bp_crisis 與相關規則",
       "0.3.1：疼痛分數加上每一分的四字描述與輕／中／重分段（參考 DVPRS 的功能描述改寫）",
