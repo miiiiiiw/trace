@@ -25,6 +25,9 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .mute{color:var(--mute)}.small{font-size:14px;line-height:1.7}
 .btn{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:16px}
 .btn.pri{background:var(--warm);border-color:transparent;color:var(--warmink);font-weight:500}
+:root{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.24  0 0 0 0 0.15  0 0 0 0 0.12  0 0 0 0.75 -0.27'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");--grain-lt:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 -0.32'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E")}
+body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),var(--grain-lt),radial-gradient(120% 140% at 25% 15%,color-mix(in srgb,#fff 28%,var(--g,var(--warm))),var(--g,var(--warm)) 55%,color-mix(in srgb,#000 10%,var(--g,var(--warm))));background-size:140px 140px,140px 140px,100% 100%}
+.call{--g:var(--sos)}
 .btn.ghost{background:transparent}.btn.wide{width:100%}
 .view[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
