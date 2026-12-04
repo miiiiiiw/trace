@@ -59,13 +59,14 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 details.why{margin-top:6px}details.why summary{cursor:pointer;color:var(--mute);font-size:14px;list-style:none;min-height:32px;display:inline-flex;align-items:center}
 details.why summary::before{content:"＋";margin-right:6px;font-size:12px}details.why[open] summary::before{content:"－"}
 details.why summary::-webkit-details-marker{display:none}
+.card{margin:0 0 16px;display:grid;place-items:center}.card img{width:100%;max-width:360px;border-radius:24px}
 .inapp{background:var(--calmbg);color:var(--calm);border-radius:22px;padding:18px 20px;margin:0 0 22px}.inapp b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:19px;color:var(--ink)}.inapp p{margin:4px 0 12px;color:var(--ink)}.inapp .btn{display:inline-flex;align-items:center;text-decoration:none}
 .seedoc{border:0;background:none;padding:6px 0;min-height:36px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px;display:block}
 details.why .in{font-size:14px;color:var(--mute);line-height:1.75;padding:2px 0 4px}
 details.why a{color:inherit}
 </style>
 <section class="view" id="v-today"><div class="col">
-  <div class="inapp" id="inapp" hidden><b>目前是在 LINE 裡打開的</b><p>LINE 的視窗可能會清掉紀錄。請改用手機的瀏覽器開啟，再加入主畫面。</p><a class="btn pri" id="openExt" href="#">用瀏覽器開啟</a><p class="small" style="margin:10px 0 0">如果按了沒反應：點右上角「⋯」，選「用預設瀏覽器開啟」。</p></div>
+  <div class="inapp" id="inapp" hidden><b>目前是在 LINE 等 App 裡打開的</b><p>App 內建的視窗可能會清掉紀錄，也沒辦法分享圖片。請改用手機的瀏覽器開啟，再加入主畫面。</p><a class="btn pri" id="openExt" href="#">用瀏覽器開啟</a><p class="small" style="margin:10px 0 0">如果按了沒反應：點右上角「⋯」，選「用預設瀏覽器開啟」。</p></div>
   <div class="hello"><h1 id="hi">你好</h1><div class="d" id="dateLine"></div></div>
   <div class="orbwrap"><div class="orb" id="orb" role="img"><div><div class="n" id="orbN">0</div><div class="l">近 30 天頭痛天數</div></div></div></div>
   <p class="say" id="say">載入中…</p>
@@ -184,9 +185,10 @@ details.more .q{margin-top:18px}
   <h1>給醫生看的摘要</h1>
   <p class="mute small" style="margin:6px 0 16px">看診時打開這頁，或直接傳給醫生和家人。</p>
   <div class="chips" id="periodChips" style="margin-bottom:18px"></div>
+  <figure class="card" id="cardBox" hidden><img id="cardImg" alt="頭痛紀錄分享卡預覽"></figure>
+  <div id="shareBox" style="display:grid;gap:10px;margin:0 0 6px"><button class="btn pri" id="shareImg">傳圖片</button><button class="btn" id="shareRep">傳文字</button></div>
+  <p class="small mute" id="shareNote" style="margin:4px 2px 22px">會打開手機的分享選單，可以選 LINE、訊息或其他 App。卡片上有你的頭痛紀錄，傳到群組前想一下。</p>
   <div id="reportOut"></div>
-  <div style="display:grid;gap:10px;margin-top:22px"><button class="btn pri" id="shareRep">傳給醫生或家人</button><button class="btn" id="copyRep">複製文字</button></div>
-  <p class="small mute" style="margin:8px 2px 0">會打開手機的分享選單，可以選 LINE、訊息或其他 App。</p>
   <details class="more" style="margin-top:22px"><summary>備份與搬家</summary>
     <p class="small mute">手機上會打開分享選單，可以存到「檔案」或傳到 LINE 給自己保存；換手機或換瀏覽器時再匯入。</p>
     <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="exportJson">匯出備份</button><label class="btn" style="display:inline-flex;align-items:center">匯入紀錄<input type="file" id="importJson" accept=".json,application/json" hidden></label></div>
@@ -490,8 +492,10 @@ function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.re
   const bps=es.filter(e=>e.bp_systolic&&e.bp_diastolic);const bp=bps.length?{n:bps.length,s:Math.round(bps.reduce((t,e)=>t+ +e.bp_systolic,0)/bps.length),d:Math.round(bps.reduce((t,e)=>t+ +e.bp_diastolic,0)/bps.length),hi:Math.max(...bps.map(e=>+e.bp_systolic))}:null;
   return{bp,w,es:[...es].sort((a,b)=>a.start_time<b.start_time?1:-1),avg,sym,md:Object.entries(md).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1]),rel}}
 function renderReport(){const r=reportData(S.period);
-  $('#periodChips').innerHTML=[30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
-  if(!r.es.length){$('#reportOut').innerHTML='<div class="empty">這段期間沒有紀錄。</div>';return}
+  $('#periodChips').innerHTML=[10,30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
+  const has=!!r.es.length;$('#shareBox').hidden=!has;$('#shareNote').hidden=!has;
+  if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML='<div class="empty">這段期間沒有紀錄。</div>';return}
+  buildCard(r);
   const line=(k,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span>${k}</span><span style="white-space:nowrap">${v}</span></div>`;
   $('#reportOut').innerHTML=`<div class="row">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',r.avg+' / 10')}${line('吃藥天數',r.w.any+' 天')}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}<details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
     ${r.md.length?`<div class="row"><b>吃了哪些藥</b><div class="small" style="margin-top:4px">${r.md.map(([k,v])=>`${esc(k)} ${v} 天`).join('、')}</div>${Object.keys(r.rel).length?`<div class="small mute">2 小時後：${Object.entries(r.rel).map(([k,v])=>`${esc(k)} ${v} 次`).join('、')}</div>`:''}</div>`:''}
@@ -536,6 +540,57 @@ function makeSample(){const t=today(),o=[];const med=id=>{const m=medById(id);re
   o.push(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),tth(17,15,4,[],['screen_posture']),mig(14,7,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),tth(12,16,3,['ibuprofen'],['stress']),mig(10,10,6,['ibuprofen'],['weather']),tth(8,14,4,[],['screen_posture','dehydration']),mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),tth(4,17,5,['acetaminophen'],['stress']),mig(2,9,6,['acetaminophen'],['sleep_short']),tth(1,15,3,[],['screen_posture']));return o}
 async function loadSample(){for(const e of makeSample())await putEntry(e);render();toast('已放入範例，隨時可以清除')}
 async function clearSample(){const ids=S.entries.filter(e=>e.sample).map(e=>e.id);S.entries=S.entries.filter(e=>!e.sample);if(S.mode==='db'){for(const id of ids){try{await S.col.doc(id).delete()}catch(e){}}}else lsSave();render()}
+
+/* ---------- 分享卡（canvas PNG） ---------- */
+const IN_APP=/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent);
+let cardSeq=0;
+function wrapText(c,t,maxW){const out=[];let line='';for(const ch of t){if(c.measureText(line+ch).width>maxW&&line){out.push(line);line=ch}else line+=ch}if(line)out.push(line);return out}
+async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=addDays(end,-(n-1));
+  try{await Promise.all([document.fonts.load('400 34px "LXGW WenKai TC"'),document.fonts.load('400 16px "Noto Sans TC"'),document.fonts.load('500 16px "Noto Sans TC"')])}catch(e){}
+  if(seq!==cardSeq)return;
+  const C={bg:'#f6f0e8',paper:'#fffcf8',ink:'#3b3330',mute:'#857770',line:'#ece2d7',p:['#ece2d7','#f4e1d4','#eebfa2','#df936f','#c36a59'],calm:'#94702c'};
+  const SER='"LXGW WenKai TC","Noto Sans TC",serif',SAN='"Noto Sans TC",system-ui,sans-serif';
+  const W=540,X=52,IW=W-X*2,cols=10,rows=Math.ceil(n/cols),cellW=IW/cols,dot=n<=10?34:n<=30?28:18,lab=n<=30,rowH=n<=30?dot+30:dot+8;
+  const meas=document.createElement('canvas').getContext('2d');meas.font=`400 15px ${SAN}`;
+  const info=[`單方 ${r.w.simple} 天，複方 ${r.w.combination} 天，專用藥 ${r.w.specific} 天`];
+  if(r.bp)info.push(`頭痛時的血壓：量了 ${r.bp.n} 次，平均 ${r.bp.s}/${r.bp.d}`);
+  const sym=[...r.sym].sort((a,b)=>b[1]-a[1]).slice(0,3);if(sym.length)info.push('常一起出現：'+sym.map(([k,v])=>`${k} ${v} 次`).join('、'));
+  const infoLines=info.flatMap(t=>wrapText(meas,t,IW));
+  const H=Math.round(150+rows*rowH+(n>30?54:40)+110+infoLines.length*26+90);
+  const S2=2,cv=document.createElement('canvas');cv.width=W*S2;cv.height=H*S2;const c=cv.getContext('2d');c.scale(S2,S2);
+  const rr=(x,y,w,h,r0)=>{c.beginPath();c.moveTo(x+r0,y);c.arcTo(x+w,y,x+w,y+h,r0);c.arcTo(x+w,y+h,x,y+h,r0);c.arcTo(x,y+h,x,y,r0);c.arcTo(x,y,x+w,y,r0);c.closePath()};
+  c.fillStyle=C.bg;c.fillRect(0,0,W,H);rr(24,24,W-48,H-48,28);c.fillStyle=C.paper;c.fill();
+  c.fillStyle=C.ink;c.font=`400 34px ${SER}`;c.textBaseline='alphabetic';c.fillText('尋跡',X,86);
+  c.fillStyle=C.mute;c.font=`400 16px ${SAN}`;const sd=parseLocal(start),ed=parseLocal(end);
+  c.fillText(`近 ${n} 天的頭痛紀錄　${sd.getMonth()+1}/${sd.getDate()} – ${ed.getMonth()+1}/${ed.getDate()}`,X,116);
+  let y=150;const byDay={};for(const e of r.w.es){(byDay[ekey(e)]=byDay[ekey(e)]||[]).push(e)}
+  c.textAlign='center';
+  for(let i=0;i<n;i++){const k=addDays(start,i),es=byDay[k]||[],mx=Math.max(0,...es.map(e=>+e.intensity||0)),lv=LV(mx),med=es.some(e=>(e.meds||[]).length);
+    const cx=X+cellW*(i%cols+.5),cy=y+Math.floor(i/cols)*rowH+dot/2;
+    c.beginPath();c.arc(cx,cy,dot/2,0,Math.PI*2);c.fillStyle=C.p[lv];c.fill();
+    if(lab){c.fillStyle=lv>=3?'#fff':C.ink;c.font=`400 ${n<=10?14:12}px ${SAN}`;c.fillText(String(parseLocal(k).getDate()),cx,cy+5)}
+    if(med){c.beginPath();c.arc(cx,cy+dot/2+(lab?9:4),n<=30?3:2,0,Math.PI*2);c.fillStyle='rgba(59,51,48,.55)';c.fill()}}
+  y+=rows*rowH+(n>30?24:10);c.textAlign='left';c.font=`400 13px ${SAN}`;c.fillStyle=C.mute;
+  let lx=X;c.fillText('不痛',lx,y+4);lx+=c.measureText('不痛').width+8;
+  for(const col of C.p){c.beginPath();c.arc(lx+5,y,5,0,Math.PI*2);c.fillStyle=col;c.fill();lx+=14}
+  c.fillStyle=C.mute;c.fillText('很痛',lx+4,y+4);lx+=c.measureText('很痛').width+26;
+  c.beginPath();c.arc(lx,y,3,0,Math.PI*2);c.fillStyle='rgba(59,51,48,.55)';c.fill();c.fillStyle=C.mute;c.fillText('有吃藥',lx+8,y+4);
+  y+=30;const bw=(IW-20)/3,nums=[[r.w.hd,'頭痛天數'],[r.w.any,'吃藥天數'],[r.avg,'平均疼痛程度']];
+  nums.forEach(([v,l],i)=>{const bx=X+i*(bw+10);rr(bx,y,bw,86,18);c.fillStyle=C.bg;c.fill();c.textAlign='center';
+    c.fillStyle=C.ink;c.font=`400 34px ${SER}`;c.fillText(String(v),bx+bw/2,y+46);c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(l,bx+bw/2,y+72)});
+  c.textAlign='left';y+=110;c.fillStyle=C.ink;c.font=`400 15px ${SAN}`;for(const t of infoLines){c.fillText(t,X,y);y+=26}
+  y+=14;c.strokeStyle=C.line;c.lineWidth=1;c.beginPath();c.moveTo(X,y);c.lineTo(W-X,y);c.stroke();y+=26;
+  c.fillStyle=C.mute;c.font=`400 12px ${SAN}`;c.fillText(`產生於 ${ed.getFullYear()}/${ed.getMonth()+1}/${ed.getDate()}　僅供參考，不能取代醫師診斷`,X,y);
+  c.textAlign='right';c.fillText('尋跡 Trace',W-X,y);c.textAlign='left';
+  const url=cv.toDataURL('image/png');const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
+  if(seq!==cardSeq)return;
+  const name=`尋跡-近${n}天-${end}.png`;S.card={cv,blob,name,file:blob?new File([blob],name,{type:'image/png'}):null};
+  $('#cardImg').src=url;$('#cardImg').alt=`近 ${n} 天的頭痛紀錄分享卡`;$('#cardBox').hidden=false}
+function dlCard(){const k=S.card;if(!k||!k.blob)return;const u=URL.createObjectURL(k.blob);const a=document.createElement('a');a.href=u;a.download=k.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1000);toast('已下載圖片')}
+async function shareCard(){const k=S.card;if(!k||!k.file){toast('圖片還在準備，請稍等一下再按');return}
+  let ok=false;try{ok=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[k.file]}))}catch(e){}
+  if(!ok){if(IN_APP){toast('App 內建的瀏覽器沒辦法分享圖片，請按「今天」最上方的「用瀏覽器開啟」，或長按圖片儲存');return}toast('這裡叫不出分享選單，改成下載圖片');dlCard();return}
+  try{await navigator.share({files:[k.file]})}catch(e){if(e&&e.name==='AbortError')return;if(IN_APP){toast('請長按圖片儲存');return}dlCard()}}
 const isMobile=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 async function shareReport(){const text=reportText();
   if(!reportData(S.period).es.length){toast('這段期間還沒有紀錄可以傳');return}
@@ -584,7 +639,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(b.id==='resumeDoc'){delete S.profile.seeDocUntil;saveProfile();render()}
   else if(b.id==='sosClose')$('#sos').hidden=true;
   else if(b.id==='shareRep')shareReport();
-  else if(b.id==='copyRep')navigator.clipboard.writeText(reportText()).then(()=>toast('已複製，可以貼到訊息或記事本'),()=>toast('無法複製，請手動選取'));
+  else if(b.id==='shareImg')shareCard();
   else if(b.id==='exportJson')exportJson()});
 document.addEventListener('input',ev=>{const t0=ev.target;if(t0.id==='bpS'||t0.id==='bpD'){t0.value=t0.value.replace(/\D/g,'').slice(0,3);if(t0.id==='bpS'&&t0.value.length===3)$('#bpD').focus();$('#bpNote').innerHTML=bpNoteHtml($('#bpS').value,$('#bpD').value)}});
 document.addEventListener('change',ev=>{const t=ev.target;
@@ -599,7 +654,7 @@ document.addEventListener('change',ev=>{const t=ev.target;
 $('#form').addEventListener('submit',submitForm);
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#sos').hidden)$('#sos').hidden=true});
 
-if(/\bLine\//i.test(navigator.userAgent)){$('#inapp').hidden=false;try{const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');$('#openExt').href=u.toString()}catch(e){}}
+if(IN_APP){$('#inapp').hidden=false;try{const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');$('#openExt').href=u.toString()}catch(e){}}
 lsLoad();
 fetch('kb.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(k=>{KB=k;last='';onRoute();initDb()})
   .catch(()=>{$('#say').textContent='資料載入失敗，請重新整理頁面。'});
