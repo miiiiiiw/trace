@@ -1,0 +1,17 @@
+{
+  "name": "尋跡｜頭痛日記",
+  "short_name": "尋跡",
+  "description": "溫柔的頭痛日記：十秒記錄、看見規律、帶著紀錄去看醫生。",
+  "lang": "zh-Hant-TW",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f0e8",
+  "theme_color": "#f6f0e8",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,12 +1,13 @@
 {
   "meta": {
     "name": "尋跡 Trace：知識庫",
-    "version": "0.5.2",
-    "last_reviewed": "2026-12-04",
+    "version": "0.6.0",
+    "last_reviewed": "2026-12-05",
     "locale": "zh-TW",
     "status": "整理自國際頭痛分類、臨床指引與台灣衛教資料，每一條都附出處",
     "disclaimer": "本工具僅協助記錄與整理，不提供診斷或處方。任何紅旗警訊請立即就醫；用藥請詳閱包裝說明並諮詢藥師或醫師。",
     "changelog": [
+      "0.6.0：「和平常不太一樣」即使沒勾任何警訊也會提醒就醫評估：新增欄位規則 r_differs、指標 differs_days_30d 與今天頁規則 r_pattern_change",
       "0.5.2：儲存時檢查的規則加上精簡的 action.toast（16 字內），提示泡泡不再換行",
       "0.5.1：頁面拿掉「草稿、尚未審閱」標示，改為說明內容來源（使用者決定）",
       "0.5.0：規則加上 pausable_when_seeing_doctor；名稱改為尋跡",
@@ -1483,6 +1484,11 @@
       "label": "與各類型特徵相符的發作比例",
       "calc": "per headache_type: matched_entries / total_entries, last=90d; the rule uses the highest",
       "min_entries": 5
+    },
+    {
+      "id": "differs_days_30d",
+      "label": "近 30 天「和平常不太一樣」的天數",
+      "calc": "count_distinct_days(entries with differs=true, last=30d)"
     }
   ],
   "rules": [
@@ -1524,6 +1530,51 @@
         "level": "urgent",
         "message": "這個狀況建議近期就醫評估，可以把這份紀錄帶給醫師看。",
         "toast": "建議近期找醫師評估"
+      },
+      "source_ids": [
+        "snnoop10",
+        "redflags_review"
+      ]
+    },
+    {
+      "id": "r_pattern_change",
+      "priority": 88,
+      "condition": {
+        "all": [
+          {
+            "metric": "differs_days_30d",
+            "op": ">=",
+            "value": 1
+          }
+        ]
+      },
+      "action": {
+        "type": "alert",
+        "level": "urgent",
+        "message": "最近有頭痛和平常不一樣，建議找時間給醫師看看。頭痛的樣子改變了（更痛、更頻繁、位置或感覺不同、出現新症狀），是需要醫師評估的警訊之一。把那幾筆紀錄帶去，醫師比較好判斷。"
+      },
+      "source_ids": [
+        "snnoop10",
+        "redflags_review"
+      ]
+    },
+    {
+      "id": "r_differs",
+      "priority": 85,
+      "condition": {
+        "all": [
+          {
+            "field": "differs",
+            "op": "==",
+            "value": true
+          }
+        ]
+      },
+      "action": {
+        "type": "alert",
+        "level": "urgent",
+        "message": "這次頭痛和平常不一樣，建議找醫師評估。",
+        "toast": "和平常不同，建議看醫師"
       },
       "source_ids": [
         "snnoop10",

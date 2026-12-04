@@ -8,7 +8,7 @@
 2. **改完後**：跑 `tools/smoke_test.py`，全部通過才 commit。
 3. **結束前**：更新 `HANDOFF.md`（覆寫「目前狀態」與「下一步」，不要一直往下累加）；如果做了新的設計決定，追加一條到 `docs/decisions.md`。文件和程式碼放在同一個 commit。
 4. **不要寫進 repo 的東西**：任何金鑰或密碼、任何人的真實頭痛或血壓紀錄。
-5. **唯一正本是這個 repo**。Claude 上的舊預覽頁與「生活小工具」專案不再同步更新。
+5. **唯一正本是這個 repo**。Claude 上的預覽頁（artifact）會同步發布一份，只用來看畫面、留言審稿；兩邊不同時以 repo 為準。「生活小工具」Claude 專案只放指向 repo 的說明。
 
 ## 專案是什麼
 
@@ -39,6 +39,8 @@ kb.json             知識庫：所有醫療內容、規則、文案（頁面不
 tools/smoke_test.py 端到端測試（Playwright）
 docs/decisions.md   設計決策紀錄（只增不改）
 HANDOFF.md          交接板（每次覆寫）
+manifest.webmanifest 加到主畫面用的設定（名稱、圖示、主題色）
+icons/              主畫面圖示（PIL 產生：杏桃圓＋亞麻底）
 .nojekyll           讓 GitHub Pages 原樣提供檔案
 ```
 
@@ -49,7 +51,8 @@ HANDOFF.md          交接板（每次覆寫）
 - 資料存在瀏覽器 `localStorage`（鍵 `hd-diary-v1`）。程式碼也支援在 Claude artifact 裡改用帳號資料庫（`window.claude`），GitHub Pages 上沒有這個物件，會自動退回 `localStorage`。
 - 使用者輸入與 `kb.json` 的文字一律經過 `esc()` 再放進 HTML。
 - 顏色只用 `:root` 定義的 CSS 變數，深淺色模式都要能讀。尊重 `prefers-reduced-motion`。
-- 觸控目標至少 44px，輸入框字級至少 16px。
+- 加到主畫面只做輕量版（manifest＋圖示＋meta），**沒有 service worker**：避免更新後還顯示舊版。要加離線功能前先在 `docs/decisions.md` 記下快取與更新策略。
+- 觸控目標：主要按鈕至少 44px、選項膠囊（`.chip`）38px、次要小膠囊與文字按鈕 36px，相鄰目標間距至少 8px。輸入框字級至少 16px。
 
 ## 知識庫 `kb.json` 規則
 
@@ -69,7 +72,7 @@ python tools/smoke_test.py
 # 或用本機 Chrome：CHROME=/usr/bin/google-chrome python tools/smoke_test.py
 ```
 
-測試涵蓋手機與電腦寬度、深淺色模式、首頁呼吸圓互動與水聲開關、記錄流程、緊急警訊、血壓危象、就醫提醒暫停、原生分享（模擬）、分享卡 10／30／90 天、LINE 內建瀏覽器提醒。真正的分享選單只能在手機上確認。截圖在 `tools/shots/`（不進版控）。
+測試涵蓋手機與電腦寬度、深淺色模式、首頁呼吸圓互動與水聲開關、記錄流程、緊急警訊、血壓危象、就醫提醒暫停、原生分享（模擬）、分享卡 10／30／90 天、LINE 內建瀏覽器提醒、「不太一樣」的就醫提醒、加到主畫面提示（iPhone 步驟與 Android 一鍵安裝，模擬）、備份提醒。真正的分享選單只能在手機上確認。截圖在 `tools/shots/`（不進版控）。
 
 ## 部署
 

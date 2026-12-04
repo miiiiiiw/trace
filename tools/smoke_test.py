@@ -43,6 +43,8 @@ async def run(p, width, scheme):
     await pg.goto(URL)
     await pg.wait_for_timeout(700)
     check(await pg.is_visible("#orb"), "今天頁顯示呼吸圓")
+    man = await pg.evaluate("fetch(document.querySelector('link[rel=manifest]').href).then(r=>r.json()).then(j=>j.short_name+'|'+j.display+'|'+j.icons.length).catch(()=>'')")
+    check(man == "尋跡|standalone|3", f"網頁 App 設定檔可讀取（{man}）")
     await pg.click("#loadSample")
     await pg.wait_for_timeout(400)
     await pg.screenshot(path=str(SHOTS / f"{tag}-today.png"), full_page=True)
@@ -123,6 +125,18 @@ async def run(p, width, scheme):
     check(await pg.is_visible("#sos"), "勾選突然爆炸般劇痛跳出緊急畫面")
     await pg.click("#sosClose")
 
+    # 「不太一樣」但沒勾任何警訊：仍提醒就醫
+    await pg.click("#plusBtn")
+    await pg.wait_for_timeout(300)
+    await pg.locator('.scale label:has(input[value="5"])').click()
+    await pg.locator('label.chip:has(input[name=differs][value="yes"])').click()
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(200)
+    check(not await pg.is_visible("#sos") and "和平常不同" in await pg.inner_text("#toast"), "選「不太一樣」沒勾警訊也提示看醫師")
+    await pg.goto(URL + "#today")
+    await pg.wait_for_timeout(300)
+    check("和平常不一樣" in await pg.inner_text("#notes"), "今天頁出現「和平常不一樣」的就醫提醒")
+
     for view in ("history", "report", "learn"):
         await pg.goto(URL + "#" + view)
         await pg.wait_for_timeout(400)
@@ -135,7 +149,7 @@ async def run(p, width, scheme):
     await pg.click("#shareRep")
     await pg.wait_for_timeout(200)
     shared = await pg.evaluate("window.__shared")
-    check(bool(shared) and "頭痛日記摘要" in (shared.get("text") or ""), "「傳文字」帶出摘要文字")
+    check(bool(shared) and "尋跡｜頭痛摘要" in (shared.get("text") or ""), "「傳文字」帶出摘要文字")
     # 分享卡：10 / 30 / 90 天都能產生，「傳圖片」只帶檔案（iOS 帶文字會吃掉圖片）
     for days in (10, 90, 30):
         await pg.locator(f'label.chip:has(input[name=period][value="{days}"])').click()
@@ -153,6 +167,7 @@ async def run(p, width, scheme):
     await pg.wait_for_timeout(200)
     shared = await pg.evaluate("window.__shared")
     check(bool(shared) and "files" in shared, "匯出備份用分享選單傳出檔案")
+    check("今天備份過" in await pg.inner_text("#bkLast"), "匯出後顯示備份時間")
 
     sw = await pg.evaluate("document.documentElement.scrollWidth")
     check(sw <= width, f"沒有橫向捲動（{sw}px）")
@@ -176,6 +191,63 @@ async def line_banner(p):
     await browser.close()
 
 
+SEED = """(()=>{const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10)};
+  const es=ARR.map((n,i)=>({id:'t'+i,start_time:d(n)+'T09:00',intensity:4,meds:[],red_flags:[],triggers:[],differs:false}));
+  localStorage.setItem('hd-diary-v1',JSON.stringify({entries:es,profile:Object.assign({bg:{},contra:{},customMeds:[]},PROF)}))})()"""
+
+
+async def house(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[加到主畫面與備份提醒]")
+    # iPhone Safari：有紀錄後出現加到主畫面說明
+    ctx = await browser.new_context(viewport={"width": 390, "height": 860},
+        user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
+    pg = await ctx.new_page()
+    await pg.goto(URL)
+    await pg.wait_for_timeout(500)
+    check(not await pg.is_visible("[data-house]"), "還沒有紀錄時不出現提示卡")
+    await pg.evaluate(SEED.replace("ARR", "[1]").replace("PROF", "{}"))
+    await pg.reload()
+    await pg.wait_for_timeout(500)
+    check(await pg.is_visible("[data-house=a2hs]") and "加入主畫面" in await pg.inner_text("#house"), "iPhone Safari 顯示加到主畫面步驟")
+    await pg.screenshot(path=str(SHOTS / "ios-a2hs.png"), full_page=True)
+    await pg.click("[data-later=a2hs-done]")
+    await pg.reload()
+    await pg.wait_for_timeout(400)
+    check(not await pg.is_visible("[data-house]"), "按「知道了」後不再出現")
+    # 超過 30 天沒備份
+    await pg.evaluate(SEED.replace("ARR", "[40,30,20,10,2]").replace("PROF", "{a2hsUntil:'9999-12-31'}"))
+    await pg.reload()
+    await pg.wait_for_timeout(400)
+    check(await pg.is_visible("[data-house=backup]"), "5 筆以上、30 天沒備份時出現備份提醒")
+    await pg.click("#bkGo")
+    await pg.wait_for_timeout(400)
+    check(await pg.evaluate("document.querySelector('#exportJson').closest('details').open") and "還沒備份過" in await pg.inner_text("#bkLast"), "「去備份」打開備份區塊")
+    await pg.goto(URL + "#today")
+    await pg.wait_for_timeout(300)
+    await pg.click("[data-later=backup]")
+    check(not await pg.is_visible("[data-house]"), "「下次再說」先收起備份提醒")
+    await ctx.close()
+    # Android Chrome：可一鍵安裝
+    ctx = await browser.new_context(viewport={"width": 390, "height": 860},
+        user_agent="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36")
+    pg = await ctx.new_page()
+    await pg.goto(URL)
+    await pg.evaluate(SEED.replace("ARR", "[1]").replace("PROF", "{}"))
+    await pg.reload()
+    await pg.wait_for_timeout(500)
+    check(not await pg.is_visible("[data-house]"), "Android 沒有安裝事件時不顯示")
+    await pg.evaluate("const e=new Event('beforeinstallprompt');e.prompt=()=>{window.__p=1};e.userChoice=Promise.resolve({outcome:'accepted'});dispatchEvent(e)")
+    await pg.wait_for_timeout(200)
+    check(await pg.is_visible("#a2hsGo"), "Android 顯示「加到主畫面」按鈕")
+    await pg.screenshot(path=str(SHOTS / "android-a2hs.png"), full_page=True)
+    await pg.click("#a2hsGo")
+    await pg.wait_for_timeout(300)
+    check(await pg.evaluate("window.__p===1") and not await pg.is_visible("[data-house]"), "按下後叫出安裝視窗、提示卡收起")
+    await browser.close()
+
+
 async def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
@@ -186,6 +258,7 @@ async def main():
             for width, scheme in ((390, "light"), (390, "dark"), (1280, "light")):
                 await run(p, width, scheme)
             await line_banner(p)
+            await house(p)
     finally:
         srv.terminate()
     print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))

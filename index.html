@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>尋跡｜頭痛日記</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="尋跡"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f0e8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1d1917" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -67,7 +73,7 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 .pain{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:0;border-radius:22px;padding:18px 20px;background:var(--soft);margin-bottom:14px}
 .pain b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:20px}.pain .arr{margin-left:auto;font-size:22px;color:var(--mute)}
 .note{background:var(--paper);border-radius:22px;padding:18px 20px;margin-bottom:12px;box-shadow:var(--shadow)}
-.note.calm{background:var(--calmbg)}.note.care{background:var(--soft)}
+.note.calm{background:var(--calmbg)}.house .hact{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:12px}.house ol{margin:8px 0 0;padding-left:1.3em}.house li{margin:2px 0}.note.care{background:var(--soft)}
 .note p{margin:4px 0 0}
 details.why{margin-top:6px}details.why summary{cursor:pointer;color:var(--link);font-size:14px;list-style:none;min-height:32px;display:inline-flex;align-items:center}
 details.why summary::before{content:"＋";margin-right:6px;font-size:12px}details.why[open] summary::before{content:"－"}
@@ -75,7 +81,7 @@ details.why summary::-webkit-details-marker{display:none}
 .rh{font-size:18px;margin:2px 0 6px}.kv>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}.kv>div:first-child{border-top:0}.kv span{color:color-mix(in srgb,var(--ink) 75%,var(--bg))}.kv b{font-weight:400;white-space:nowrap;color:var(--mute)}.kvnote{font-size:13px;color:var(--mute);margin:8px 0 0}
 .card{margin:0 0 16px;display:grid;place-items:center}.card img{width:100%;max-width:360px;border-radius:24px}
 .inapp{background:var(--calmbg);color:var(--calm);border-radius:22px;padding:18px 20px;margin:0 0 22px}.inapp b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:19px;color:var(--ink)}.inapp p{margin:4px 0 12px;color:var(--ink)}.inapp .btn{display:inline-flex;align-items:center;text-decoration:none}
-.seedoc{border:0;background:none;padding:0;min-height:32px;color:var(--mute);font-size:14px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center}
+.seedoc{border:0;background:none;padding:0;min-height:36px;color:var(--link);font-size:14px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center}
 .nt{display:block;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .nact{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:0 16px;margin-top:4px}.nact details.why{margin-top:0}.nact details[open]{flex-basis:100%;order:2}
 details.why .in{font-size:14px;color:var(--mute);line-height:1.75;padding:2px 0 4px}
@@ -92,6 +98,7 @@ details.why a{color:inherit}
   <p class="wkey" aria-hidden="true">不痛 <i style="background:var(--line)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i><i style="background:var(--p4)"></i> 很痛<span style="margin-left:18px">點一下看那天</span></p>
   <button class="pain" id="painBtn"><div><b>正在頭痛嗎？</b><span class="small mute">先讓自己舒服一點，再看看可以怎麼做</span></div><span class="arr">›</span></button>
   <div id="notes"></div>
+  <div id="house"></div>
   <div id="sampleBox" class="small mute" style="text-align:center;margin-top:24px"></div>
 </div></section>
 
@@ -192,7 +199,7 @@ details.more .q{margin-top:18px}
 .trio b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:30px;line-height:1.1}.trio span{font-size:13px;color:var(--mute)}
 .ent{background:var(--paper);border-radius:18px;padding:14px 18px;margin-bottom:10px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
 .ent .meta{font-size:14px;color:var(--mute)}.ent.none{background:var(--calmbg);border:1px dashed color-mix(in srgb,var(--calm) 45%,transparent);align-items:center}.ent.none .hand{color:var(--calm)}.ent .acts{display:flex;gap:4px;flex:none}
-.ent .acts button{border:0;background:none;color:var(--mute);min-height:40px;padding:0 8px;font-size:14px}
+.ent .acts button{border:0;background:none;color:var(--link);min-height:40px;padding:0 8px;font-size:14px}.ent .acts button[data-del]{color:var(--mute)}
 .empty{text-align:center;padding:30px 10px;color:var(--mute)}
 .bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--warm);border-radius:6px}
 </style>
@@ -217,7 +224,7 @@ details.more .q{margin-top:18px}
   <details class="more" style="margin-top:22px"><summary>備份與搬家</summary>
     <p class="small mute">手機上會打開分享選單，可以存到「檔案」或傳到 LINE 給自己保存；換手機或換瀏覽器時再匯入。</p>
     <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" id="exportJson">匯出備份</button><label class="btn" style="display:inline-flex;align-items:center">匯入紀錄<input type="file" id="importJson" accept=".json,application/json" hidden></label></div>
-    <p class="small mute" id="ioMsg"></p>
+    <p class="small mute" id="bkLast" style="margin:10px 0 0"></p><p class="small mute" id="ioMsg"></p>
   </details>
 </div></section>
 
@@ -355,7 +362,7 @@ function metrics(){const t=today(),w30=win(t,30),w7=win(t,7),p30=win(addDays(t,-
   let om=0;for(let i=0;i<12;i++){const w=i?win(addDays(t,-30*i),30):w30;if(overuse(w))om++;else break}
   const nr=k=>S.entries.some(e=>ekey(e)===k&&(e.meds||[]).length&&e.relief_2h==='沒什麼改善');let k=t;if(!nr(k))k=addDays(t,-1);let st=0;while(nr(k)&&st<60){st++;k=addDays(k,-1)}
   const tm=typeMatches(w90.es);
-  return{w30,w7,p30,w90,tm,headache_days_30d:w30.hd,med_days_30d_simple:w30.simple,med_days_30d_combination:w30.combination,med_days_30d_specific:w30.specific,med_days_30d_any:w30.any,med_classes_30d:w30.classes,med_days_7d_any:w7.any,overuse_months:om,consecutive_med_days_no_relief:st,trend_30d_vs_prev:p30.hd?w30.hd/p30.hd:0,entry_count_90d:w90.es.length,bp_high_count_30d:w30.es.filter(e=>(+e.bp_systolic||0)>=130||(+e.bp_diastolic||0)>=80).length,type_match_ratio:tm.best?tm.best.ratio:0}}
+  return{w30,w7,p30,w90,tm,headache_days_30d:w30.hd,med_days_30d_simple:w30.simple,med_days_30d_combination:w30.combination,med_days_30d_specific:w30.specific,med_days_30d_any:w30.any,med_classes_30d:w30.classes,med_days_7d_any:w7.any,overuse_months:om,consecutive_med_days_no_relief:st,trend_30d_vs_prev:p30.hd?w30.hd/p30.hd:0,entry_count_90d:w90.es.length,bp_high_count_30d:w30.es.filter(e=>(+e.bp_systolic||0)>=130||(+e.bp_diastolic||0)>=80).length,type_match_ratio:tm.best?tm.best.ratio:0,differs_days_30d:new Set(w30.es.filter(e=>e.differs===true).map(ekey)).size}}
 const metricOnly=r=>!JSON.stringify(r.condition).includes('"field"');
 function notices(m){const out=[];
   for(const f of KB.red_flags){let hit=false;
@@ -390,6 +397,7 @@ function renderToday(m){const h=new Date().getHours();
   const paused=pausedUntil();const all=notices(m),ns=all.filter(n=>!(paused&&n.pause)).slice(0,2);
   $('#notes').innerHTML=ns.map(n=>`<div class="note ${n.kind}"><span class="nt">${esc(n.title).replace(/(\d) (?=[\u4e00-\u9fff])/g,'$1\u00a0')}</span><div class="nact">${why(n.more,n.src)}${n.pause?'<button class="seedoc" id="seeDoc">我已經在看醫生了</button>':''}</div></div>`).join('')+
     (paused&&all.some(n=>n.pause)?`<p class="small mute" style="text-align:center;margin:6px 0 0">就醫提醒暫停到 ${+paused.slice(5,7)} 月 ${+paused.slice(8)} 日<button class="seedoc" id="resumeDoc" style="margin-left:6px">恢復</button></p>`:'');
+  renderHouse();
   const hasS=S.entries.some(e=>e.sample);
   $('#sampleBox').innerHTML=hasS?'<span class="minirow">目前包含範例資料<button class="sndbtn" id="clearSample">清除範例</button></span>':(!S.entries.length?'<button class="sndbtn" id="loadSample">先看看範例</button>':'');
 }
@@ -447,7 +455,7 @@ function renderEase(m){
   let h='';
   if(near)h+=`<div class="medpick"><b>這個月吃藥的天數接近上限了。</b><p class="small mute" style="margin:4px 0 0">今天可以先試試上面的方法；如果還是需要，請只吃一種，並找時間和醫師聊聊。</p></div>`;
   h+=picks.length?picks.map(x=>`<div class="medpick"><b>${esc(x.short_name)}</b>${ask.has(x.id)?' <span class="pill ask">先問醫師或藥師</span>':''}<div class="small mute">${esc(x.one_liner)}</div></div>`).join(''):'<div class="medpick">依你設定的狀況，常見成藥都不適合自行使用，請詢問醫師或藥師。</div>';
-  h+=`<p class="small mute" style="margin:8px 2px 0">依包裝標示服用，痛的初期吃效果較好。<a href="#learn" style="color:inherit">看所有選擇</a></p>`;
+  h+=`<p class="small mute" style="margin:8px 2px 0">依包裝標示服用，痛的初期吃效果較好。<a href="#learn" style="color:var(--link)">看所有選擇</a></p>`;
   $('#easeMed').innerHTML=h;
   const em=KB.red_flags.filter(f=>f.level==='emergency');
   $('#easeSos').innerHTML=`<p class="lead">有任何一項，就不要再等</p><ul>${em.map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul><a class="call" href="tel:119">撥打 119</a><div class="small mute">台灣的急救電話是 119</div>`;
@@ -519,6 +527,27 @@ async function submitForm(ev){ev.preventDefault();const e=readForm();if(!e)retur
   if(hits.some(r=>r.action.type==='block_alert')){const ems=e.red_flags.map(rfById).filter(f=>f&&f.level==='emergency');if(hits.some(r=>r.id==='r_bp_crisis')&&rfById('bp_crisis'))ems.push(rfById('bp_crisis'));$('#sosList').innerHTML=ems.map(f=>`<li>${esc(f.label)}</li>`).join('');$('#sos').hidden=false;$('#sosClose').focus()}
   else if(hits.length)toast(hits[0].action.toast||hits[0].action.message);else toast('記好了，好好休息')}
 
+/* ---------- 加到主畫面、備份提醒（一次只出現一張） ---------- */
+let A2HS=null;
+window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();A2HS=ev;if(KB&&view()==='today')renderHouse()});
+window.addEventListener('appinstalled',()=>{A2HS=null;S.profile.a2hsUntil='9999-12-31';saveProfile();if(KB)render()});
+const STANDALONE=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const IS_IOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const realEntries=()=>S.entries.filter(e=>!e.sample);
+const daysSince=k=>Math.round((parseLocal(today())-parseLocal(k))/864e5);
+function houseCard(){if(window.claude||S.mode==='db')return null;const re=realEntries();if(!re.length)return null;const t=today();
+  if(!IN_APP&&!STANDALONE()&&!(S.profile.a2hsUntil>=t)){
+    if(A2HS)return{id:'a2hs',title:'加到主畫面，紀錄比較不會被清掉',body:'<p class="small" style="margin:6px 0 0">之後從主畫面點開就好，像一般 App。</p>',act:'<button class="btn pri" id="a2hsGo">加到主畫面</button><button class="seedoc" data-later="a2hs">下次再說</button>'};
+    if(IS_IOS())return{id:'a2hs',title:'加到主畫面，紀錄比較不會被清掉',body:'<p class="small" style="margin:6px 0 0">iPhone 的 Safari 會清掉太久沒打開的網頁資料，加到主畫面就不會。</p><ol class="small"><li>點 Safari 的「分享」（方框加向上箭頭，有時在「⋯」裡）</li><li>選「加入主畫面」</li></ol>',act:'<button class="seedoc" data-later="a2hs-done">知道了</button>'}}
+  const lb=S.profile.lastBackup,oldest=re.map(ekey).sort()[0];
+  if(re.length>=5&&!(S.profile.backupUntil>=t)&&(lb?daysSince(lb)>30:daysSince(oldest)>=30))
+    return{id:'backup',title:lb?`上次備份是 ${daysSince(lb)} 天前，可以再存一份`:'紀錄累積一段時間了，存一份備份吧',body:'<p class="small" style="margin:6px 0 0">紀錄只在這支手機的瀏覽器裡，換手機或清資料前有備份比較安心。</p>',act:'<button class="btn" id="bkGo">去備份</button><button class="seedoc" data-later="backup">下次再說</button>'};
+  return null}
+function renderHouse(){const el=$('#house');if(!el)return;const c=houseCard();
+  el.innerHTML=c?`<div class="note calm house" data-house="${c.id}"><span class="nt">${esc(c.title)}</span>${c.body}<div class="hact">${c.act}</div></div>`:''}
+function backupLine(){if(window.claude||S.mode==='db')return'';const lb=S.profile.lastBackup;if(!lb)return'還沒備份過。';const d=daysSince(lb);return d<=0?'今天備份過。':`上次備份：${d} 天前。`}
+function markBackup(){S.profile.lastBackup=today();delete S.profile.backupUntil;saveProfile();const b=$('#bkLast');if(b)b.textContent=backupLine()}
+
 /* ---------- 紀錄 ---------- */
 function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle').textContent=`${mo} 月`;
   const first=new Date(y,mo-1,1),days=new Date(y,mo,0).getDate(),t=today();
@@ -556,7 +585,7 @@ function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.re
   const mx=es.length?es.reduce((m,e)=>(+e.intensity>+m.intensity||(+e.intensity===+m.intensity&&e.start_time>m.start_time))?e:m):null;
   const avgAnc=es.length?ANC(Math.round(es.reduce((s2,e)=>s2+(+e.intensity||0),0)/es.length)):'';const maxTxt=mx?`${mx.intensity} 分，${ANC(mx.intensity)}（${+String(mx.start_time).slice(5,7)}/${+String(mx.start_time).slice(8,10)}）`:'';
   return{maxTxt,avgAnc,bp,w,es:[...es].sort((a,b)=>a.start_time<b.start_time?1:-1),avg,sym,md:Object.entries(md).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1]),rel}}
-function renderReport(){const r=reportData(S.period);
+function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=backupLine();
   $('#periodChips').innerHTML=[10,30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
   const has=!!r.es.length;$('#shareBox').hidden=!has;$('#shareNote').hidden=!has;
   if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML='<div class="empty">這段期間沒有紀錄。</div>';return}
@@ -567,7 +596,7 @@ function renderReport(){const r=reportData(S.period);
     ${r.sym.length?`<div class="row"><h3 class="rh">伴隨症狀</h3>${kvRows([...r.sym].sort((x,y)=>y[1]-x[1]),'次')}</div>`:''}`}
 const kvRows=(arr,u)=>`<div class="kv">${arr.map(([k,v])=>`<div><span>${esc(k)}</span><b>${v} ${u}</b></div>`).join('')}</div>`;
 function reportText(){const r=reportData(S.period),L=[];
-  L.push(`頭痛日記摘要（近 ${S.period} 天，${today()}）`,`頭痛 ${r.w.hd} 天、發作 ${r.es.length} 次、平均疼痛程度 ${r.avg}/10（約${r.avgAnc}）`,`最痛的一次：${r.maxTxt}`,`吃藥 ${r.w.any} 天（單方 ${r.w.simple}、複方 ${r.w.combination}、專用藥 ${r.w.specific}）`);
+  L.push(`尋跡｜頭痛摘要（近 ${S.period} 天，${today()}）`,`頭痛 ${r.w.hd} 天、發作 ${r.es.length} 次、平均疼痛程度 ${r.avg}/10（約${r.avgAnc}）`,`最痛的一次：${r.maxTxt}`,`吃藥 ${r.w.any} 天（單方 ${r.w.simple}、複方 ${r.w.combination}、專用藥 ${r.w.specific}）`);
   if(r.bp)L.push(`頭痛時的血壓：量了 ${r.bp.n} 次，平均 ${r.bp.s}/${r.bp.d} mmHg，最高收縮壓 ${r.bp.hi}`);
   if(r.md.length)L.push('藥物：'+r.md.map(([k,v])=>`${k} ${v} 天`).join('、'));
   if(Object.keys(r.rel).length)L.push('吃藥 2 小時後：'+Object.entries(r.rel).map(([k,v])=>`${k} ${v} 次`).join('、'));
@@ -661,15 +690,15 @@ async function shareCard(){const k=S.card;if(!k||!k.file){toast('圖片準備中
 const isMobile=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 async function shareReport(){const text=reportText();
   if(!reportData(S.period).es.length){toast('這段期間還沒有紀錄');return}
-  if(navigator.share&&!window.claude){try{await navigator.share({title:'尋跡頭痛摘要',text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  if(navigator.share&&!window.claude){try{await navigator.share({title:'尋跡｜頭痛摘要',text});return}catch(e){if(e&&e.name==='AbortError')return}}
   if(isMobile()&&!window.claude){location.href='https://line.me/R/share?text='+encodeURIComponent(text);return}
   try{await navigator.clipboard.writeText(text);toast('已複製文字')}catch(e){toast('無法分享，請稍後再試')}}
 async function exportJson(){const data=JSON.stringify({app:'尋跡',kb_version:KB.meta.version,exported_at:new Date().toISOString(),entries:S.entries.filter(e=>!e.sample),profile:S.profile},null,2);
   let dl=null;try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}
-  if(dl){try{await dl.save({filename:`尋跡-${today()}.json`,data});$('#ioMsg').textContent='已匯出。';return}catch(e){}}
-  if(!window.claude){try{const file=new File([data],`尋跡-${today()}.json`,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'尋跡紀錄備份'});$('#ioMsg').textContent='已打開分享選單。';return}}catch(e){if(e&&e.name==='AbortError')return}}
-  if(!window.claude){try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=`尋跡-${today()}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);$('#ioMsg').textContent='已匯出，檔案在下載資料夾。';return}catch(e){}}
-  try{await navigator.clipboard.writeText(data);$('#ioMsg').textContent='這裡無法直接下載，已把內容複製到剪貼簿，可以貼到記事本存檔。'}catch(e){$('#ioMsg').textContent='目前無法匯出，請稍後再試。'}}
+  if(dl){try{await dl.save({filename:`尋跡-${today()}.json`,data});markBackup();$('#ioMsg').textContent='已匯出。';return}catch(e){}}
+  if(!window.claude){try{const file=new File([data],`尋跡-${today()}.json`,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'尋跡紀錄備份'});markBackup();$('#ioMsg').textContent='已打開分享選單。';return}}catch(e){if(e&&e.name==='AbortError')return}}
+  if(!window.claude){try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=`尋跡-${today()}.json`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);markBackup();$('#ioMsg').textContent='已匯出，檔案在下載資料夾。';return}catch(e){}}
+  try{await navigator.clipboard.writeText(data);markBackup();$('#ioMsg').textContent='這裡無法直接下載，已把內容複製到剪貼簿，可以貼到記事本存檔。'}catch(e){$('#ioMsg').textContent='目前無法匯出，請稍後再試。'}}
 async function importJson(file){try{const o=JSON.parse(await file.text());const arr=Array.isArray(o)?o:o.entries;if(!Array.isArray(arr))throw 0;
   const ok=arr.filter(e=>e&&typeof e.id==='string'&&/^\d{4}-\d{2}-\d{2}/.test(String(e.start_time)));for(const e of ok)await putEntry(Object.assign({},e,{intensity:+e.intensity||0}));render();$('#ioMsg').textContent=`已匯入 ${ok.length} 筆。`}
   catch(e){$('#ioMsg').textContent='這個檔案看起來不是本工具匯出的。'}}
@@ -706,6 +735,9 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
     S.profile.customMeds=[...(S.profile.customMeds||[]),{id,name:n,moh_class:$('#cmClass').value,ingredients:[]}];saveProfile();
     const box=$('#form input[name=med]').closest('.chips');box.insertAdjacentHTML('beforeend',chip('med',id,esc(n),true,'checkbox'));$('#cmName').value='';$('#reliefBox').hidden=false;toast('已加入清單')}
   else if(b.id==='seeDoc'){S.profile.seeDocUntil=addDays(today(),KB.seeing_doctor_pause_days||30);saveProfile();render();toast('就醫提醒暫停 '+(KB.seeing_doctor_pause_days||30)+' 天')}
+  else if(b.id==='a2hsGo'&&A2HS){const p=A2HS;A2HS=null;p.prompt();p.userChoice.then(c=>{if(c&&c.outcome==='accepted'){S.profile.a2hsUntil='9999-12-31';saveProfile()}render()}).catch(()=>render())}
+  else if(b.dataset.later){const k=b.dataset.later;if(k==='a2hs-done')S.profile.a2hsUntil='9999-12-31';else if(k==='a2hs')S.profile.a2hsUntil=addDays(today(),14);else if(k==='backup')S.profile.backupUntil=addDays(today(),7);saveProfile();renderHouse()}
+  else if(b.id==='bkGo'){location.hash='#report';setTimeout(()=>{const d=$('#exportJson')?.closest('details');if(d){d.open=true;d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}},60)}
   else if(b.id==='resumeDoc'){delete S.profile.seeDocUntil;saveProfile();render()}
   else if(b.id==='sosClose')$('#sos').hidden=true;
   else if(b.id==='shareRep')shareReport();
