@@ -1,12 +1,13 @@
 {
   "meta": {
     "name": "頭痛紀錄與應對指引：知識庫",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "last_reviewed": "2026-12-04",
     "locale": "zh-TW",
     "status": "draft：尚未經醫師或藥師審閱",
     "disclaimer": "本工具僅協助記錄與整理，不提供診斷或處方。任何紅旗警訊請立即就醫；用藥請詳閱包裝說明並諮詢藥師或醫師。",
     "changelog": [
+      "0.4.0：新增選填的血壓紀錄（bp_systolic / bp_diastolic）、血壓分段 bp_bands、血壓危象警訊 bp_crisis 與相關規則",
       "0.3.1：疼痛分數加上每一分的四字描述與輕／中／重分段（參考 DVPRS 的功能描述改寫）",
       "0.3.0：為分層介面補上短文案（red_flags.short、otc_medications.short_name / one_liner）與發作中模式設定 ease_mode",
       "0.2.0：修正混用藥規則（單一成分用藥不再誤判為混用）；新增專用藥類別（翠普登、麥角胺、鴉片類）；新增禁忌對照表 contraindications；成藥流程第 2 步加入可調門檻 warn_at"
@@ -172,6 +173,24 @@
       "title": "DVPRS 各分數描述（painscale.com 整理）",
       "url": "https://www.painscale.com/article/the-defense-and-veterans-pain-rating-scale-dvprs",
       "type": "衛教文章（次級來源）"
+    },
+    {
+      "id": "ichd3_htn",
+      "title": "ICHD-3 10.3 Headache attributed to arterial hypertension",
+      "url": "https://ichd-3.org/10-headache-attributed-to-disorder-of-homoeostasis/10-3-headache-attributed-to-arterial-hypertension/",
+      "type": "國際分類標準"
+    },
+    {
+      "id": "tw_htn_2022",
+      "title": "2022 Taiwan Hypertension Guidelines（TSOC/THS）",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9121756",
+      "type": "指引"
+    },
+    {
+      "id": "mohw_722",
+      "title": "衛福部國健署：居家量血壓 722 原則",
+      "url": "https://mohw.gov.tw/cp-6564-74604-1.html",
+      "type": "台灣政府"
     }
   ],
   "diary_fields": [
@@ -323,6 +342,28 @@
         "完全不痛",
         "變輕微",
         "沒什麼改善"
+      ]
+    },
+    {
+      "id": "bp_systolic",
+      "label": "收縮壓（上面的數字）",
+      "type": "number",
+      "unit": "mmHg",
+      "required": false,
+      "valid": [
+        60,
+        260
+      ]
+    },
+    {
+      "id": "bp_diastolic",
+      "label": "舒張壓（下面的數字）",
+      "type": "number",
+      "unit": "mmHg",
+      "required": false,
+      "valid": [
+        30,
+        160
       ]
     },
     {
@@ -726,6 +767,19 @@
         "redflags_review"
       ],
       "short": "眼睛劇痛、視力模糊"
+    },
+    {
+      "id": "bp_crisis",
+      "level": "emergency",
+      "label": "頭痛時量到血壓 ≥180/120 mmHg",
+      "short": "血壓 180/120 以上又頭痛",
+      "concern": "高血壓危象、高血壓腦病變",
+      "check_at": [
+        "auto"
+      ],
+      "source_ids": [
+        "ichd3_htn"
+      ]
     },
     {
       "id": "valsalva",
@@ -1407,6 +1461,11 @@
       "note": "尚未實作，至少要有 2 個月資料"
     },
     {
+      "id": "bp_high_count_30d",
+      "label": "近 30 天血壓 ≥130/80 的次數",
+      "calc": "count(entries with bp_systolic>=130 or bp_diastolic>=80, last=30d)"
+    },
+    {
       "id": "entry_count_90d",
       "label": "近 90 天紀錄筆數",
       "calc": "count(entries, last=90d)"
@@ -1460,6 +1519,32 @@
       "source_ids": [
         "snnoop10",
         "redflags_review"
+      ]
+    },
+    {
+      "id": "r_bp_crisis",
+      "priority": 99,
+      "condition": {
+        "any": [
+          {
+            "field": "bp_systolic",
+            "op": ">=",
+            "value": 180
+          },
+          {
+            "field": "bp_diastolic",
+            "op": ">=",
+            "value": 120
+          }
+        ]
+      },
+      "action": {
+        "type": "block_alert",
+        "level": "emergency",
+        "message": "頭痛時血壓 ≥180/120，請立刻就醫。"
+      },
+      "source_ids": [
+        "ichd3_htn"
       ]
     },
     {
@@ -1622,6 +1707,28 @@
       ]
     },
     {
+      "id": "r_bp_high",
+      "priority": 60,
+      "condition": {
+        "all": [
+          {
+            "metric": "bp_high_count_30d",
+            "op": ">=",
+            "value": 3
+          }
+        ]
+      },
+      "action": {
+        "type": "nudge",
+        "level": "caution",
+        "message": "近 30 天有 3 次以上血壓偏高。可以用 722 原則在家量一週，帶給醫師看。"
+      },
+      "source_ids": [
+        "tw_htn_2022",
+        "mohw_722"
+      ]
+    },
+    {
       "id": "r_weekly_soft",
       "priority": 50,
       "condition": {
@@ -1708,6 +1815,42 @@
     "source_ids": [
       "efns_tth",
       "tmuh_migraine_leaflet"
+    ]
+  },
+  "bp_bands": {
+    "note": "單次量測僅供參考。台灣 2022 指引以居家 722 原則（連續 7 天、早晚各量、每次量 2 遍取平均）≥130/80 定義高血壓。頭痛時的血壓 ≥180/120 屬血壓危象。",
+    "bands": [
+      {
+        "id": "normal",
+        "label": "正常範圍",
+        "sys_lt": 120,
+        "dia_lt": 80,
+        "tone": "calm"
+      },
+      {
+        "id": "elevated",
+        "label": "稍微偏高",
+        "sys_lt": 130,
+        "dia_lt": 80,
+        "tone": "calm"
+      },
+      {
+        "id": "high",
+        "label": "偏高，找時間和醫師聊聊",
+        "sys_lt": 180,
+        "dia_lt": 120,
+        "tone": "care"
+      },
+      {
+        "id": "crisis",
+        "label": "很高，請立刻就醫",
+        "tone": "sos"
+      }
+    ],
+    "source_ids": [
+      "tw_htn_2022",
+      "mohw_722",
+      "ichd3_htn"
     ]
   }
 }

@@ -115,6 +115,8 @@ details.why a{color:inherit}
 .bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;margin-top:8px;font-size:12px;color:var(--mute);text-align:center}.bands span{border-top:3px solid;padding-top:3px;border-radius:2px}
 .when{font-size:15px;color:var(--mute);margin-top:6px}.when button{border:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px 4px;min-height:40px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.bp{display:flex;align-items:center;gap:10px}.bp input{width:96px;min-height:52px;text-align:center;font-size:22px;font-family:"LXGW WenKai TC",serif;padding:6px 8px;border-radius:16px;border:1px solid var(--line);background:var(--paper)}.bp .sl{font-size:24px;color:var(--mute)}.bp .u{font-size:14px;color:var(--mute)}
+.bpnote{margin-top:8px;font-size:15px;min-height:1.6em;color:var(--mute)}.bpnote .calm{color:var(--calm)}.bpnote .care{color:var(--ink)}.bpnote .sos{color:var(--sos);font-weight:500}
 .chip{position:relative}.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .chip span{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:999px;background:var(--paper);border:1px solid var(--line);font-size:16px;line-height:1.4}
 .chip input:checked+span{background:var(--soft);color:var(--ink);border-color:var(--warm);box-shadow:inset 0 0 0 1px var(--warm)}
@@ -322,7 +324,7 @@ function metrics(){const t=today(),w30=win(t,30),w7=win(t,7),p30=win(addDays(t,-
   let om=0;for(let i=0;i<12;i++){const w=i?win(addDays(t,-30*i),30):w30;if(overuse(w))om++;else break}
   const nr=k=>S.entries.some(e=>ekey(e)===k&&(e.meds||[]).length&&e.relief_2h==='沒什麼改善');let k=t;if(!nr(k))k=addDays(t,-1);let st=0;while(nr(k)&&st<60){st++;k=addDays(k,-1)}
   const tm=typeMatches(w90.es);
-  return{w30,w7,p30,w90,tm,headache_days_30d:w30.hd,med_days_30d_simple:w30.simple,med_days_30d_combination:w30.combination,med_days_30d_specific:w30.specific,med_days_30d_any:w30.any,med_classes_30d:w30.classes,med_days_7d_any:w7.any,overuse_months:om,consecutive_med_days_no_relief:st,trend_30d_vs_prev:p30.hd?w30.hd/p30.hd:0,entry_count_90d:w90.es.length,type_match_ratio:tm.best?tm.best.ratio:0}}
+  return{w30,w7,p30,w90,tm,headache_days_30d:w30.hd,med_days_30d_simple:w30.simple,med_days_30d_combination:w30.combination,med_days_30d_specific:w30.specific,med_days_30d_any:w30.any,med_classes_30d:w30.classes,med_days_7d_any:w7.any,overuse_months:om,consecutive_med_days_no_relief:st,trend_30d_vs_prev:p30.hd?w30.hd/p30.hd:0,entry_count_90d:w90.es.length,bp_high_count_30d:w30.es.filter(e=>(+e.bp_systolic||0)>=130||(+e.bp_diastolic||0)>=80).length,type_match_ratio:tm.best?tm.best.ratio:0}}
 const metricOnly=r=>!JSON.stringify(r.condition).includes('"field"');
 function notices(m){const out=[];
   for(const f of KB.red_flags){let hit=false;
@@ -388,6 +390,12 @@ const ANC=n=>{const a=F('intensity').anchors;return a&&a[+n]!==undefined?a[+n]:'
 const LV=mx=>mx>=9?4:mx>=7?3:mx>=5?2:mx>=1?1:0;
 const bandRow=()=>{const bs=F('intensity').bands||[],col=['var(--p1)','var(--p2)','var(--p3)'];return`<div class="bands" aria-hidden="true"><span style="border:0"></span>${bs.map((b,i)=>`<span style="grid-column:${b.from+1}/${b.to+2};border-color:${i===2?'var(--p4)':col[i+1]||col[i]}">${esc(b.label)}</span>`).join('')}</div>`};
 const swHtml=n=>`<b>${n}　${esc(F('intensity').anchors[n])}</b>${esc(WHY(n))}`;
+const bpTxt=e=>e.bp_systolic&&e.bp_diastolic?`血壓 ${e.bp_systolic}/${e.bp_diastolic}`:'';
+function readBP(a,b){a=String(a??'').trim();b=String(b??'').trim();if(!a&&!b)return null;const s1=+a,d1=+b;const vs=F('bp_systolic').valid,vd=F('bp_diastolic').valid;
+  if(!a||!b||!(s1>=vs[0]&&s1<=vs[1])||!(d1>=vd[0]&&d1<=vd[1])||d1>=s1)return false;return[s1,d1]}
+function bpBand(sy,di){const B=KB.bp_bands.bands;for(const b of B){if(b.sys_lt===undefined)return b;if(sy<b.sys_lt&&di<b.dia_lt)return b}return B[B.length-1]}
+function bpNoteHtml(a,b){const r=readBP(a,b);if(r===null)return'沒量也沒關係';if(r===false)return String(a??'').length&&String(b??'').length?'數字看起來不太對，再確認一下':'兩個數字都填好就會顯示';
+  const band=bpBand(r[0],r[1]);return`<span class="${esc(band.tone)}">${esc(band.label)}</span>${band.tone==='sos'?'':'<span class="small">（單次量測僅供參考）</span>'}`}
 function allMeds(){return[...KB.otc_medications.map(m=>({id:m.id,name:m.short_name,moh_class:m.moh_class,ingredients:m.ingredients})),...(S.profile.customMeds||[])]}
 function renderForm(){
   const e=S.editing?S.entries.find(x=>x.id===S.editing):null;const v=e||{start_time:S.prefill?S.prefill+'T12:00':nowLocal(),intensity:null};
@@ -406,6 +414,9 @@ function renderForm(){
   <div class="q"><span class="lab">什麼感覺？</span><div class="chips">${F('quality').options.map(o=>chip('quality',o,esc(o),v.quality===o)).join('')}</div></div>
   <div class="q"><span class="lab">吃藥了嗎？</span><div class="chips">${allMeds().map(m=>chip('med',m.id,esc(m.name),taken.has(m.id),'checkbox')).join('')}</div>
     <div id="reliefBox" style="margin-top:14px"${taken.size?'':' hidden'}><span class="small mute">吃完 2 小時後（之後再補也可以）</span><div class="chips" style="margin-top:6px">${F('relief_2h').options.map(o=>chip('relief_2h',o,esc(o),v.relief_2h===o)).join('')}</div></div></div>
+  <div class="q"><span class="lab">血壓<span class="small mute" style="font-family:'Noto Sans TC',sans-serif;margin-left:8px">有量再填</span></span>
+    <div class="bp"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" name="bp_systolic" id="bpS" placeholder="收縮" aria-label="收縮壓，上面的數字" value="${esc(v.bp_systolic??'')}"><span class="sl">/</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" name="bp_diastolic" id="bpD" placeholder="舒張" aria-label="舒張壓，下面的數字" value="${esc(v.bp_diastolic??'')}"><span class="u">mmHg</span></div>
+    <div class="bpnote" id="bpNote">${bpNoteHtml(v.bp_systolic,v.bp_diastolic)}</div></div>
   <div class="q"><span class="lab">和平常的頭痛一樣嗎？</span><div class="chips">${chip('differs','no','和平常一樣',v.differs===false&&!differ)}${chip('differs','yes','不太一樣',differ)}</div>
     <div id="flagBox" style="margin-top:14px"${differ?'':' hidden'}><span class="small mute">有以下任何一種嗎？</span><div class="chips" style="margin-top:6px">${flags.map(r=>chip('flags',r.id,esc(r.short),(v.red_flags||[]).includes(r.id),'checkbox',r.level==='emergency'?'flag':'')).join('')}</div></div></div>
   <details class="more"${e&&(e.triggers?.length||e.note||sym.some(s=>e[s]))?' open':''}><summary>多記一點（可略過）</summary>
@@ -428,12 +439,13 @@ function readForm(){const fd=new FormData($('#form'));const meds=allMeds();
     red_flags:fd.get('differs')==='yes'?fd.getAll('flags'):[],
     meds:fd.getAll('med').map(id=>meds.find(m=>m.id===id)).filter(Boolean).map(m=>({id:m.id,name:m.name,moh_class:m.moh_class,ingredients:m.ingredients||[]})),saved_at:new Date().toISOString()};
   for(const id of['worse_with_activity','nausea_vomiting','photophobia','phonophobia','aura','autonomic','restless'])e[id]=fd.has(id);
+  const bp=readBP(fd.get('bp_systolic'),fd.get('bp_diastolic'));if(bp===false){toast('血壓數字看起來不太對，請再確認一下');return null}e.bp_systolic=bp?bp[0]:null;e.bp_diastolic=bp?bp[1]:null;
   const old=S.editing&&S.entries.find(x=>x.id===S.editing);if(old&&old.sample)e.sample=true;return e}
 async function submitForm(ev){ev.preventDefault();const e=readForm();if(!e)return;
   await putEntry(e);S.editing=null;S.prefill=null;S.sel=ekey(e);S.month=ekey(e).slice(0,7);
   const hits=KB.rules.filter(r=>!metricOnly(r)).sort((a,b)=>b.priority-a.priority).filter(r=>evalCond(r.condition,{e}));
   location.hash='#'+(S.prev==='ease'?'today':S.prev||'today');
-  if(hits.some(r=>r.action.type==='block_alert')){$('#sosList').innerHTML=e.red_flags.map(rfById).filter(f=>f&&f.level==='emergency').map(f=>`<li>${esc(f.label)}</li>`).join('');$('#sos').hidden=false;$('#sosClose').focus()}
+  if(hits.some(r=>r.action.type==='block_alert')){const ems=e.red_flags.map(rfById).filter(f=>f&&f.level==='emergency');if(hits.some(r=>r.id==='r_bp_crisis')&&rfById('bp_crisis'))ems.push(rfById('bp_crisis'));$('#sosList').innerHTML=ems.map(f=>`<li>${esc(f.label)}</li>`).join('');$('#sos').hidden=false;$('#sosClose').focus()}
   else if(hits.length)toast(hits[0].action.message);else toast('記好了，好好休息。')}
 
 /* ---------- 紀錄 ---------- */
@@ -454,9 +466,9 @@ function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle')
 const where=e=>[e.side,e.quality].filter(Boolean).join('、');
 const medLine=e=>{const m=(e.meds||[]).map(x=>x.name).join('、');if(!m)return'沒吃藥';return e.relief_2h?`${m}，2 小時後${e.relief_2h==='沒什麼改善'?'沒什麼改善':e.relief_2h}`:m};
 function entHtml(e){
-  return`<div class="ent"><div><div>${esc(String(e.start_time).slice(11,16))}　<span class="hand" style="font-size:19px">${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</span>${e.sample?' <span class="pill off">範例</span>':''}</div>${where(e)?`<div class="meta">${esc(where(e))}</div>`:''}<div class="meta">${esc(medLine(e))}</div>${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div><div class="acts"><button data-edit="${esc(e.id)}">修改</button><button data-del="${esc(e.id)}">刪除</button></div></div>`}
+  return`<div class="ent"><div><div>${esc(String(e.start_time).slice(11,16))}　<span class="hand" style="font-size:19px">${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</span>${e.sample?' <span class="pill off">範例</span>':''}</div>${where(e)?`<div class="meta">${esc(where(e))}</div>`:''}<div class="meta">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="meta">${esc(bpTxt(e))}</div>`:''}${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div><div class="acts"><button data-edit="${esc(e.id)}">修改</button><button data-del="${esc(e.id)}">刪除</button></div></div>`}
 function subHtml(e){const st=String(e.start_time);
-  return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</b></div>${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div></div></div>`}
+  return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</b></div>${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="sx">${esc(bpTxt(e))}</div>`:''}</div></div>`}
 function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observe').innerHTML='<p class="small mute">累積幾筆紀錄後，這裡會整理出規律。</p>';return}
   const tc={};for(const e of es)for(const t of e.triggers||[])tc[t]=(tc[t]||0)+1;const top=Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,3);
   $('#observe').innerHTML=`<p class="small mute" style="margin:0 0 10px">近 90 天 ${es.length} 筆。這些只是規律，不是診斷。</p>
@@ -469,21 +481,23 @@ function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.re
   const sym=['nausea_vomiting','photophobia','phonophobia','aura','worse_with_activity','autonomic'].map(id=>[F(id).label,es.filter(e=>e[id]).length]).filter(x=>x[1]);
   const md={};for(const e of es)for(const x of e.meds||[])(md[x.name]=md[x.name]||new Set()).add(ekey(e));
   const rel={};for(const e of es)if((e.meds||[]).length&&e.relief_2h)rel[e.relief_2h]=(rel[e.relief_2h]||0)+1;
-  return{w,es:[...es].sort((a,b)=>a.start_time<b.start_time?1:-1),avg,sym,md:Object.entries(md).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1]),rel}}
+  const bps=es.filter(e=>e.bp_systolic&&e.bp_diastolic);const bp=bps.length?{n:bps.length,s:Math.round(bps.reduce((t,e)=>t+ +e.bp_systolic,0)/bps.length),d:Math.round(bps.reduce((t,e)=>t+ +e.bp_diastolic,0)/bps.length),hi:Math.max(...bps.map(e=>+e.bp_systolic))}:null;
+  return{bp,w,es:[...es].sort((a,b)=>a.start_time<b.start_time?1:-1),avg,sym,md:Object.entries(md).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1]),rel}}
 function renderReport(){const r=reportData(S.period);
   $('#periodChips').innerHTML=[30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
   if(!r.es.length){$('#reportOut').innerHTML='<div class="empty">這段期間沒有紀錄。</div>';return}
   const line=(k,v)=>`<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span>${k}</span><span style="white-space:nowrap">${v}</span></div>`;
-  $('#reportOut').innerHTML=`<div class="row">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',r.avg+' / 10')}${line('吃藥天數',r.w.any+' 天')}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}<details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
+  $('#reportOut').innerHTML=`<div class="row">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',r.avg+' / 10')}${line('吃藥天數',r.w.any+' 天')}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}<details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
     ${r.md.length?`<div class="row"><b>吃了哪些藥</b><div class="small" style="margin-top:4px">${r.md.map(([k,v])=>`${esc(k)} ${v} 天`).join('、')}</div>${Object.keys(r.rel).length?`<div class="small mute">2 小時後：${Object.entries(r.rel).map(([k,v])=>`${esc(k)} ${v} 次`).join('、')}</div>`:''}</div>`:''}
     ${r.sym.length?`<div class="row"><b>伴隨症狀</b><div class="small" style="margin-top:4px">${r.sym.map(([k,v])=>`${esc(k)} ${v} 次`).join('、')}</div></div>`:''}`}
 function reportText(){const r=reportData(S.period),L=[];
   L.push(`頭痛日記摘要（近 ${S.period} 天，${today()}）`,`頭痛 ${r.w.hd} 天、發作 ${r.es.length} 次、平均疼痛程度 ${r.avg}/10`,`吃藥 ${r.w.any} 天（單方 ${r.w.simple}、複方 ${r.w.combination}、專用藥 ${r.w.specific}）`);
+  if(r.bp)L.push(`頭痛時的血壓：量了 ${r.bp.n} 次，平均 ${r.bp.s}/${r.bp.d} mmHg，最高收縮壓 ${r.bp.hi}`);
   if(r.md.length)L.push('藥物：'+r.md.map(([k,v])=>`${k} ${v} 天`).join('、'));
   if(Object.keys(r.rel).length)L.push('吃藥 2 小時後：'+Object.entries(r.rel).map(([k,v])=>`${k} ${v} 次`).join('、'));
   if(r.sym.length)L.push('伴隨症狀：'+r.sym.map(([k,v])=>`${k} ${v} 次`).join('、'));
   const bg=KB.red_flags.filter(f=>S.profile.bg[f.id]).map(f=>f.label);if(bg.length)L.push('其他狀況：'+bg.join('；'));
-  L.push('','每次發作：');for(const e of r.es)L.push(`${String(e.start_time).replace('T',' ')}　${e.intensity} 分（${ANC(e.intensity)}）${where(e)?'，'+where(e):''}，${medLine(e)}`);
+  L.push('','每次發作：');for(const e of r.es)L.push(`${String(e.start_time).replace('T',' ')}　${e.intensity} 分（${ANC(e.intensity)}）${where(e)?'，'+where(e):''}，${medLine(e)}${bpTxt(e)?'，'+bpTxt(e):''}`);
   return L.join('\n')}
 
 /* ---------- 了解 ---------- */
@@ -556,6 +570,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(b.id==='sosClose')$('#sos').hidden=true;
   else if(b.id==='copyRep')navigator.clipboard.writeText(reportText()).then(()=>toast('已複製，可以貼到訊息或記事本'),()=>toast('無法複製，請手動選取'));
   else if(b.id==='exportJson')exportJson()});
+document.addEventListener('input',ev=>{const t0=ev.target;if(t0.id==='bpS'||t0.id==='bpD'){t0.value=t0.value.replace(/\D/g,'').slice(0,3);if(t0.id==='bpS'&&t0.value.length===3)$('#bpD').focus();$('#bpNote').innerHTML=bpNoteHtml($('#bpS').value,$('#bpD').value)}});
 document.addEventListener('change',ev=>{const t=ev.target;
   if(t.name==='intensity')$('#sw').innerHTML=swHtml(+t.value);
   else if(t.name==='med')$('#reliefBox').hidden=!$$('#form input[name=med]:checked').length;
