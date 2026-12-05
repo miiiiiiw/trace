@@ -648,6 +648,34 @@ async def theme(p):
     await browser.close()
 
 
+async def firstscreen(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[矮螢幕第一屏與大螢幕插圖]")
+    for h in (667, 740):
+        ctx = await browser.new_context(viewport={"width": 375, "height": h})
+        pg = await ctx.new_page()
+        await pg.goto(URL)
+        await pg.wait_for_timeout(500)
+        gap = await pg.evaluate("Math.round(document.querySelector('.tabbar').getBoundingClientRect().top-document.getElementById('painBtn').getBoundingClientRect().bottom)")
+        check(gap >= 0, f"{h} 高的手機，第一屏完整看得到「正在頭痛嗎？」（距底部列 {gap}px）")
+        await ctx.close()
+    ctx = await browser.new_context(viewport={"width": 1280, "height": 800})
+    pg = await ctx.new_page()
+    await pg.goto(URL + "#learn")
+    await pg.wait_for_timeout(500)
+    w = await pg.evaluate("Math.round([...document.querySelectorAll('#v-learn img.art')].find(i=>i.offsetParent).getBoundingClientRect().width)")
+    check(w == 364, f"大螢幕上的大插圖適度放大（{w}px）")
+    await ctx.close()
+    ctx = await browser.new_context(viewport={"width": 390, "height": 844})
+    pg = await ctx.new_page()
+    await pg.goto(URL + "#learn")
+    await pg.wait_for_timeout(500)
+    w = await pg.evaluate("Math.round([...document.querySelectorAll('#v-learn img.art')].find(i=>i.offsetParent).getBoundingClientRect().width)")
+    check(w == 280, f"手機上的大插圖維持原尺寸（{w}px）")
+    await browser.close()
+
+
 async def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
@@ -665,6 +693,7 @@ async def main():
             await tour(p)
             await breath(p)
             await theme(p)
+            await firstscreen(p)
     finally:
         srv.terminate()
     print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))
