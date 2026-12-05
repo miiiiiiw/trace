@@ -302,7 +302,7 @@ async def weather(p):
     await pg.wait_for_timeout(1200)
     await pg.goto(URL + "#history")
     await pg.wait_for_timeout(400)
-    txt = await pg.inner_text("#dayList")
+    txt = (await pg.inner_text("#dayList")).replace("\u00a0", " ")
     check("台北市" in txt and "22°C" in txt and "濕度 81%" in txt, f"紀錄帶入地點與天氣")
     check("氣壓" in txt, "紀錄帶入氣壓變化")
     # 補記兩天前：沿用上次地點，也查得到天氣
