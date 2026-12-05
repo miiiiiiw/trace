@@ -409,6 +409,37 @@ async def weather(p):
     await browser.close()
 
 
+async def offline(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[離線打開]")
+    ctx = await browser.new_context(viewport={"width": 390, "height": 860})
+    pg = await ctx.new_page()
+    await pg.goto(URL)
+    await pg.wait_for_timeout(500)
+    await pg.evaluate("navigator.serviceWorker.ready.then(()=>true)")
+    await pg.click("#loadSample")
+    await pg.wait_for_timeout(300)
+    await pg.reload()
+    await pg.wait_for_timeout(800)
+    await ctx.set_offline(True)
+    await pg.reload()
+    await pg.wait_for_timeout(800)
+    say = await pg.inner_text("#say")
+    check(await pg.is_visible("#orb") and "載入失敗" not in say and await pg.inner_text("#orbN") not in ("", "0"), "沒網路時從快取打開，知識庫與紀錄都在")
+    await pg.click("#plusBtn")
+    await pg.wait_for_timeout(300)
+    await pg.locator('.scale label:has(input[value="4"])').click()
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(400)
+    check("記好了" in await pg.inner_text("#toast") or await pg.is_visible("#toast"), "沒網路時照樣可以記一筆")
+    await ctx.set_offline(False)
+    await pg.reload()
+    await pg.wait_for_timeout(600)
+    check(await pg.is_visible("#orb"), "恢復網路後正常打開")
+    await browser.close()
+
+
 async def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
@@ -421,6 +452,7 @@ async def main():
             await line_banner(p)
             await house(p)
             await weather(p)
+            await offline(p)
     finally:
         srv.terminate()
     print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))

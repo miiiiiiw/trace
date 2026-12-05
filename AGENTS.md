@@ -5,7 +5,7 @@
 ## 工作流程（每次都要做）
 
 1. **開始前**：讀 `AGENTS.md`（這份）、`HANDOFF.md`（目前狀態與待辦）、`docs/decisions.md`（不要推翻的設計決定）。
-2. **改完後**：跑 `tools/smoke_test.py`，全部通過才 commit。
+2. **改完後**：跑 `tools/smoke_test.py`，全部通過才 commit。第一次先執行 `git config core.hooksPath tools/hooks`，之後每次提交會自動跑測試，沒通過就擋下。
 3. **結束前**：更新 `HANDOFF.md`（覆寫「目前狀態」與「下一步」，不要一直往下累加）；如果做了新的設計決定，追加一條到 `docs/decisions.md`。文件和程式碼放在同一個 commit。
 4. **不要寫進 repo 的東西**：任何金鑰或密碼、任何人的真實頭痛或血壓紀錄。
 5. **唯一正本是這個 repo**。Claude 上的預覽頁（artifact）會同步發布一份，只用來看畫面、留言審稿；兩邊不同時以 repo 為準。「生活小工具」Claude 專案只放指向 repo 的說明。
@@ -41,6 +41,8 @@ docs/decisions.md   設計決策紀錄（只增不改）
 HANDOFF.md          交接板（每次覆寫）
 manifest.webmanifest 加到主畫面用的設定（名稱、圖示、主題色）
 icons/              主畫面圖示（PIL 產生：杏桃圓＋亞麻底）
+sw.js               離線機制：有網路一律抓新版，沒網路才用快取
+tools/hooks/        提交前自動跑 smoke test
 .nojekyll           讓 GitHub Pages 原樣提供檔案
 ```
 
@@ -52,7 +54,7 @@ icons/              主畫面圖示（PIL 產生：杏桃圓＋亞麻底）
 - 使用者輸入與 `kb.json` 的文字一律經過 `esc()` 再放進 HTML。
 - 顏色只用 `:root` 定義的 CSS 變數，深淺色模式都要能讀。尊重 `prefers-reduced-motion`。
 - 天氣自動帶入：預設開啟。記一筆的時間下方有「地點　自動定位　改」，第一次儲存時才詢問定位（儲存前有一行說明）；關閉放在「改」的選單最後一項。只存縣市名稱與四捨五入到 0.1 度的座標；分享卡與傳出的文字**不放地點**。抓天氣不能擋住儲存：先存紀錄，再在背景補上天氣（`wx.pending`）。
-- 加到主畫面只做輕量版（manifest＋圖示＋meta），**沒有 service worker**：避免更新後還顯示舊版。要加離線功能前先在 `docs/decisions.md` 記下快取與更新策略。
+- 加到主畫面：manifest＋圖示＋meta，加上 `sw.js`。`sw.js` **只能是 network-first**（有網路一律向伺服器拿新檔並更新快取，失敗才用快取），只處理同網站的 GET；不要改成 cache-first，否則使用者會卡在舊版。在 Claude 預覽（`window.claude`）裡不註冊。
 - 觸控目標：主要按鈕至少 44px、選項膠囊（`.chip`）38px、次要小膠囊與文字按鈕 36px，相鄰目標間距至少 8px。輸入框字級至少 16px。
 
 ## 知識庫 `kb.json` 規則
@@ -61,7 +63,7 @@ icons/              主畫面圖示（PIL 產生：杏桃圓＋亞麻底）
 - **不放每次劑量**。用藥一律寫「依包裝標示」。
 - 文案字數：`short` 不超過 16 字、`one_liner` 不超過 24 字、提示泡泡（toast 與 `action.toast`）不超過 16 字。
 - 規則是宣告式的（`rules[].condition`）：只含 `metric` 的規則顯示在「今天」，含 `field` 的規則在儲存每筆紀錄時檢查。`block_alert` 會跳出緊急畫面。
-- `pausable_when_seeing_doctor: true` 的提醒可被「我已經在看醫生了」暫停；藥物過度使用與緊急警訊不可暫停。
+- `pausable_when_seeing_doctor: true` 的提醒可被「我已經在看醫生了」暫停：所有 urgent（近期就醫）等級都要設成可暫停；只有 emergency（立即就醫）與藥物過度使用不可暫停。
 - 改了 `kb.json` 要更新 `meta.version` 與 `meta.changelog`。
 - 頁面不顯示審閱狀態（2026-12-04 使用者決定）。內容未經醫師或藥師正式審閱，所以新增或修改醫療內容時一定要附出處，並保留「僅供參考，不能取代醫師診斷」的聲明。不要寫成「經醫師審閱」。
 
@@ -73,7 +75,7 @@ python tools/smoke_test.py
 # 或用本機 Chrome：CHROME=/usr/bin/google-chrome python tools/smoke_test.py
 ```
 
-測試涵蓋手機與電腦寬度、深淺色模式、首頁呼吸圓互動與水聲開關、記錄流程、緊急警訊、血壓危象、就醫提醒暫停、原生分享（模擬）、分享卡 10／30／90 天、LINE 內建瀏覽器提醒、「不太一樣」的就醫提醒、加到主畫面提示（iPhone 步驟與 Android 一鍵安裝，模擬）、備份提醒、天氣自動帶入（模擬定位與 Open-Meteo）、6 小時內重複記錄的提示。真正的分享選單只能在手機上確認。截圖在 `tools/shots/`（不進版控）。
+測試涵蓋手機與電腦寬度、深淺色模式、首頁呼吸圓互動與水聲開關、記錄流程、緊急警訊、血壓危象、就醫提醒暫停、原生分享（模擬）、分享卡 10／30／90 天、LINE 內建瀏覽器提醒、「不太一樣」的就醫提醒、加到主畫面提示（iPhone 步驟與 Android 一鍵安裝，模擬）、備份提醒、天氣自動帶入（模擬定位與 Open-Meteo）、6 小時內重複記錄的提示、勾過的警訊出現在明細與摘要、提醒暫停、傳出文字的日期格式、沒網路時打開（離線機制）。真正的分享選單只能在手機上確認。截圖在 `tools/shots/`（不進版控）。
 
 ## 部署
 

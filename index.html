@@ -844,6 +844,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#sos').hidden
 if(IN_APP){$('#inapp').hidden=false;try{const u=new URL(location.href);u.searchParams.set('openExternalBrowser','1');$('#openExt').href=u.toString()}catch(e){}}
 lsLoad();
 fetch('kb.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(k=>{KB=k;last='';onRoute();initDb();setTimeout(retryWx,1500)})
+  .then(()=>{try{if('serviceWorker' in navigator&&!window.claude&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}})
   .catch(()=>{$('#say').textContent='資料載入失敗，請重新整理頁面。'});
 }
 </script>

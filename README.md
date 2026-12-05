@@ -12,7 +12,7 @@
 - **紀錄**：月曆、當月統計、每天的明細。預設自動帶入當地天氣、溫度、濕度與氣壓變化（只用縣市層級的大約位置），累積 3 次以上會比較頭痛和氣壓下降的關係。
 - **摘要**：近 10／30／90 天的整理，可以「傳圖片」（分享卡）或「傳文字」到 LINE 給醫師或家人；也能匯出、匯入備份。
 - **了解**：用藥選擇、何時就醫、自我照顧、頭痛類型與資料來源。
-- **加到主畫面**：像 App 一樣從主畫面打開（iPhone 依提示操作，Android 一鍵安裝）。在 LINE 裡打開時會提醒改用瀏覽器。
+- **加到主畫面**：像 App 一樣從主畫面打開（iPhone 依提示操作，Android 一鍵安裝），沒網路也打得開、記得了。在 LINE 裡打開時會提醒改用瀏覽器。
 
 ## 資料與隱私
 
@@ -36,7 +36,7 @@
 
 ## 共同開發
 
-開始開發前請先讀 [`AGENTS.md`](AGENTS.md)（專案規則）、[`HANDOFF.md`](HANDOFF.md)（目前狀態與待辦）與 [`docs/decisions.md`](docs/decisions.md)（設計決策）。改完請跑 `python tools/smoke_test.py`。
+開始開發前請先讀 [`AGENTS.md`](AGENTS.md)（專案規則）、[`HANDOFF.md`](HANDOFF.md)（目前狀態與待辦）與 [`docs/decisions.md`](docs/decisions.md)（設計決策）。改完請跑 `python tools/smoke_test.py`；執行一次 `git config core.hooksPath tools/hooks`，提交時就會自動測試。
 
 ## 免責聲明
 
