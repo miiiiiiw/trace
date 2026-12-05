@@ -64,7 +64,7 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 .orb.notice{--o1:#f6cdb2;--o2:#e39b78}.orb.care{--o1:#f2c0b2;--o2:#d27f6d}
 .orb .n{font-family:"LXGW WenKai TC",serif;font-size:64px;line-height:1}.orb .l{font-size:15px}
 @keyframes breathe{0%,100%{transform:scale(1)}40%{transform:scale(1.06)}}
-.say{text-align:center;font-family:"LXGW WenKai TC",serif;font-size:20px;line-height:1.7;letter-spacing:.02em;max-width:22em;margin:0 auto 26px;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.say small{display:block;margin-top:4px;font:15px/1.7 "Noto Sans TC",system-ui,sans-serif;letter-spacing:0;color:var(--mute)}.say{text-align:center;font-family:"LXGW WenKai TC",serif;font-size:20px;line-height:1.7;letter-spacing:.02em;max-width:22em;margin:0 auto 26px;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .week{display:flex;justify-content:space-between;gap:6px;max-width:360px;margin:0 auto 6px}
 .wkey{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--mute);margin:0 0 30px}.wkey i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .week button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);min-width:40px;min-height:48px}
@@ -141,7 +141,7 @@ details.why a{color:inherit}
 <style>
 .loghd{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
 .x{width:48px;height:48px;border-radius:50%;border:0;background:var(--paper);font-size:22px}
-.q{margin:0 0 26px}.q>.lab{font-family:"LXGW WenKai TC",serif;font-size:20px;display:block;margin-bottom:10px}
+.lhint{font:13px/1 "Noto Sans TC",sans-serif;color:var(--mute);margin-left:8px;letter-spacing:0}.q{margin:0 0 26px}.q>.lab{font-family:"LXGW WenKai TC",serif;font-size:20px;display:block;margin-bottom:10px}
 .scale{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px}
 .scale label{position:relative}.scale input{position:absolute;opacity:0;inset:0;margin:0}
 .scale span{display:grid;place-items:center;height:48px;border-radius:999px;background:var(--paper);font-size:15px;border:1px solid var(--line)}
@@ -313,9 +313,9 @@ S.store='只存在這個裝置的瀏覽器裡，不會上傳。換手機或清�
 async function putEntry(e){S.entries=[...S.entries.filter(x=>x.id!==e.id),e];
   if(S.mode==='db'){try{await S.col.doc(e.id).set(e)}catch(err){toast('儲存失敗，請稍後再試')}}else lsSave()}
 async function delEntry(id){S.entries=S.entries.filter(x=>x.id!==id);
-  if(S.mode==='db'){try{await S.col.doc(id).delete()}catch(err){toast('刪除失敗')}}else lsSave();render()}
+  if(S.mode==='db'){try{await S.col.doc(id).delete()}catch(err){toast('刪除失敗，請稍後再試')}}else lsSave();render()}
 let pq=Promise.resolve();
-function saveProfile(){if(S.mode!=='db'){lsSave();return}const body=JSON.parse(JSON.stringify(S.profile));pq=pq.then(()=>S.prof.set(body)).catch(()=>toast('設定儲存失敗'))}
+function saveProfile(){if(S.mode!=='db'){lsSave();return}const body=JSON.parse(JSON.stringify(S.profile));pq=pq.then(()=>S.prof.set(body)).catch(()=>toast('設定儲存失敗，請稍後再試'))}
 async function initDb(){const C=window.claude;if(!C||typeof C.use!=='function')return;
   let db,user;try{[db,user]=await Promise.all([C.use('db'),C.use('user')])}catch(e){}if(!db||!user)return;
   let uid=null;try{uid=await user.id()}catch(e){}if(!uid)return;
@@ -390,7 +390,7 @@ const why=(more,src)=>(more||(src&&src.length))?`<details class="why"><summary>�
 function level(m){const t=TH(),warn=KB.otc_selection_flow.steps.find(s=>s.order===2).warn_at;
   if(['simple','combination','specific'].some(c=>m.w30[c]>=t[c])||(m.w30.classes>=2&&m.w30.any>=10))return'care';
   if(['simple','combination','specific'].some(c=>m.w30[c]>=warn[c])||m.w7.any>2)return'notice';return'calm'}
-function sentence(m,lv){if(!S.entries.length)return'還沒有紀錄。下次頭痛時，花十秒記下來就好。';
+function sentence(m,lv){if(!S.entries.length)return['還沒有紀錄。','下次頭痛時，按下方「記一筆」就好。'];
   if(lv==='calm')return m.w30.any?`近 30 天吃藥 ${m.w30.any} 天，都在安心範圍內。`:'近 30 天沒有吃止痛藥。';
   if(lv==='notice')return m.w7.any>2?`這週已經吃藥 ${m.w7.any} 天，接下來可以先試試不吃藥的方法。`:'這個月吃藥的天數接近上限了，可以和醫師聊聊預防的方法。';
   return'這個月吃藥的天數已經超過建議，請找時間和醫師討論。'}
@@ -398,7 +398,7 @@ function renderToday(m){const h=new Date().getHours();
   $('#hi').textContent=h<5?'夜深了':h<11?'早安':h<14?'午安':h<18?'下午好':'晚安';
   const d=new Date();$('#dateLine').textContent=`${d.getMonth()+1} 月 ${d.getDate()} 日　星期${'日一二三四五六'[d.getDay()]}`;
   Snd.sync();  const lv=level(m);S.orbLv=lv;S.orbN=m.headache_days_30d;if(!B.on){const orb=$('#orb');orb.className='orb'+(lv==='calm'?'':' '+lv);$('#orbN').textContent=m.headache_days_30d;
-  orb.setAttribute('aria-label',`近 30 天頭痛 ${m.headache_days_30d} 天。輕點，一起呼吸三次`)}$('#say').textContent=sentence(m,lv);
+  orb.setAttribute('aria-label',`近 30 天頭痛 ${m.headache_days_30d} 天。輕點，一起呼吸三次`)}{const sv=sentence(m,lv);$('#say').innerHTML=Array.isArray(sv)?`${esc(sv[0])}<small>${esc(sv[1])}</small>`:esc(sv)}
   const t=today();let w='';for(let i=6;i>=0;i--){const k=addDays(t,-i);const mx=Math.max(0,...S.entries.filter(e=>ekey(e)===k).map(e=>+e.intensity||0));const lvl=LV(mx);
     w+=`<button data-day="${k}" aria-label="${+k.slice(5,7)} 月 ${+k.slice(8)} 日${mx?`，最痛 ${mx} 分`:'，沒有頭痛'}"><i class="dot${lvl?' i'+lvl:''}${i===0?' today':''}"></i>${'日一二三四五六'[parseLocal(k).getDay()]}</button>`}
   $('#week').innerHTML=w;
@@ -471,6 +471,7 @@ function renderEase(m){
 
 /* ---------- 記一筆 ---------- */
 const F=id=>KB.diary_fields.find(f=>f.id===id);
+const hint=t=>`<span class="lhint">${t}</span>`;
 const chip=(name,val,label,checked,type='radio',cls='')=>`<label class="chip ${cls}"><input type="${type}" name="${name}" value="${esc(val)}"${checked?' checked':''}><span>${label}</span></label>`;
 const WORD=n=>{const f=F('intensity');return`${n}　${f.anchors[n]}`};const WHY=n=>F('intensity').anchors_detail[n];
 const ANC=n=>{const a=F('intensity').anchors;return a&&a[+n]!==undefined?a[+n]:''};
@@ -499,18 +500,18 @@ function renderForm(){
     <input class="inp" type="datetime-local" name="start_time" id="whenIn" value="${esc(v.start_time)}" hidden style="margin-top:8px">
     <div id="wxBox">${wxRow(v)}</div>
   </div>
-  <div class="q"><span class="lab">痛在哪裡？</span><div class="chips">${F('side').options.map(o=>chip('side',o,esc(o),sideOf(v).includes(o),'checkbox')).join('')}</div></div>
-  <div class="q"><span class="lab">什麼感覺？</span><div class="chips">${F('quality').options.map(o=>chip('quality',o,esc(o),qualOf(v).includes(o),'checkbox')).join('')}</div></div>
-  <div class="q"><span class="lab">吃藥了嗎？</span><div class="chips">${allMeds().map(m=>chip('med',m.id,esc(m.name),taken.has(m.id),'checkbox')).join('')}</div>
+  <div class="q"><span class="lab">痛在哪裡？${hint('可複選')}</span><div class="chips">${F('side').options.map(o=>chip('side',o,esc(o),sideOf(v).includes(o),'checkbox')).join('')}</div></div>
+  <div class="q"><span class="lab">什麼感覺？${hint('可複選')}</span><div class="chips">${F('quality').options.map(o=>chip('quality',o,esc(o),qualOf(v).includes(o),'checkbox')).join('')}</div></div>
+  <div class="q"><span class="lab">吃藥了嗎？${hint('可複選')}</span><div class="chips">${allMeds().map(m=>chip('med',m.id,esc(m.name),taken.has(m.id),'checkbox')).join('')}</div>
     <div id="reliefBox" style="margin-top:14px"${taken.size?'':' hidden'}><span class="small mute">吃完 2 小時後（之後再補也可以）</span><div class="chips" style="margin-top:6px">${F('relief_2h').options.map(o=>chip('relief_2h',o,esc(o),v.relief_2h===o)).join('')}</div></div></div>
-  <div class="q"><span class="lab">血壓<span class="small mute" style="font-family:'Noto Sans TC',sans-serif;margin-left:8px">有量再填</span></span>
+  <div class="q"><span class="lab">血壓${hint('有量再填')}</span>
     <div class="bp"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" name="bp_systolic" id="bpS" placeholder="收縮" aria-label="收縮壓，上面的數字" value="${esc(v.bp_systolic??'')}"><span class="sl">/</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" name="bp_diastolic" id="bpD" placeholder="舒張" aria-label="舒張壓，下面的數字" value="${esc(v.bp_diastolic??'')}"><span class="u">mmHg</span></div>
     <div class="bpnote" id="bpNote">${bpNoteHtml(v.bp_systolic,v.bp_diastolic)}</div></div>
   <div class="q"><span class="lab">和平常的頭痛一樣嗎？</span><div class="chips">${chip('differs','no','和平常一樣',v.differs===false&&!differ)}${chip('differs','yes','不太一樣',differ)}</div>
     <div id="flagBox" style="margin-top:14px"${differ?'':' hidden'}><span class="small mute">有以下任何一種嗎？</span><div class="chips" style="margin-top:6px">${flags.map(r=>chip('flags',r.id,esc(r.short),(v.red_flags||[]).includes(r.id),'checkbox',r.level==='emergency'?'flag':'')).join('')}</div></div></div>
   <details class="more"${e&&(e.triggers?.length||e.note||sym.some(s=>e[s]))?' open':''}><summary>多記一點（可略過）</summary>
-    <div class="q"><span class="lab">還有這些感覺嗎？</span><div class="chips">${sym.map(id=>chip(id,'1',esc(F(id).label),!!v[id],'checkbox')).join('')}</div></div>
-    <div class="q"><span class="lab">可能的原因</span><div class="chips">${KB.triggers.map(t=>chip('triggers',t.id,esc(t.label),(v.triggers||[]).includes(t.id),'checkbox')).join('')}</div></div>
+    <div class="q"><span class="lab">還有這些感覺嗎？${hint('可複選')}</span><div class="chips">${sym.map(id=>chip(id,'1',esc(F(id).label),!!v[id],'checkbox')).join('')}</div></div>
+    <div class="q"><span class="lab">可能的原因${hint('可複選')}</span><div class="chips">${KB.triggers.map(t=>chip('triggers',t.id,esc(t.label),(v.triggers||[]).includes(t.id),'checkbox')).join('')}</div></div>
     <div class="q"><span class="lab">影響到生活嗎？</span><div class="chips">${F('function_impact').options.map(o=>chip('function_impact',o,esc(o),v.function_impact===o)).join('')}</div></div>
     <div class="q"><span class="lab">大約痛了多久（小時）</span><input class="inp" type="number" name="duration_hours" min="0" step="0.5" inputmode="decimal" value="${esc(v.duration_hours??'')}" style="max-width:200px"></div>
     <div class="q"><span class="lab">清單裡沒有的藥</span><div style="display:flex;flex-wrap:wrap;gap:8px"><input class="inp" id="cmName" placeholder="例如醫師開的藥" maxlength="40" style="flex:1 1 180px;width:auto"><select class="inp" id="cmClass" style="flex:0 1 190px;width:auto"><option value="simple">單方止痛藥</option><option value="combination">複方止痛藥</option><option value="specific">翠普登等專用藥</option></select><button type="button" class="btn" id="cmAdd">加入</button></div></div>
@@ -581,7 +582,7 @@ function wxRow(v){
   const cur=v.wx&&v.wx.place?v.wx.place:isNew?'自動定位':lp?lp.name:'自動';
   const sel=v.wx&&v.wx.src==='manual'?v.wx.place:'';
   const hint=isNew&&!lp&&!S.profile.geoAsked?`<p class="small mute" style="margin:2px 0 0">第一次儲存時會詢問定位，只用來查當地天氣。</p>`:'';
-  return`<div class="when wxr" id="wxTxt"><span>地點<b>${esc(cur)}</b></span><button type="button" class="seedoc" id="wxBtn">改</button></div>${hint}
+  return`<div class="when wxr" id="wxTxt"><span>地點<b>${esc(cur)}</b></span><button type="button" class="seedoc" id="wxBtn">改地點</button></div>${hint}
     <select class="inp" name="wx_place" id="wxPlace" hidden style="margin-top:8px" aria-label="這筆紀錄的地點"><option value="">自動（${esc(cur)}）</option>${W().places.map(p=>`<option${p.name===sel?' selected':''}>${esc(p.name)}</option>`).join('')}<option value="off">不要帶入天氣（關閉）</option></select>`}
 function wxBase(days){const ps={};for(const e of S.entries)if(e.wx&&e.wx.lat!=null&&!e.wx.pending){const k=e.wx.place;(ps[k]=ps[k]||{n:0,lat:e.wx.lat,lon:e.wx.lon}).n++}
   const top=Object.entries(ps).sort((a,b)=>b[1].n-a[1].n)[0];if(!top)return null;const key=top[0]+today();
@@ -638,7 +639,7 @@ function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle')
   const avg=inMonth.length?(inMonth.reduce((s,e)=>s+(+e.intensity||0),0)/inMonth.length).toFixed(1):'–';
   $('#trio').innerHTML=`<div><b>${hd}</b><span>頭痛天數</span></div><div><b>${md}</b><span>吃藥天數</span></div><div><b>${avg}${inMonth.length?'<small style="font-size:15px;color:var(--mute)"> /10</small>':''}</b><span>平均疼痛程度</span></div>`;
   const es=S.entries.filter(e=>ekey(e)===S.sel).sort((a,b)=>a.start_time<b.start_time?-1:1);const[,sm,sd]=S.sel.split('-');
-  $('#dayList').innerHTML=`<h3 style="margin-bottom:10px">${+sm} 月 ${+sd} 日</h3>`+(es.length?es.map(entHtml).join(''):`<div class="ent none"><div><span class="hand" style="font-size:18px">這天沒有頭痛</span><div class="meta">如果其實有痛，可以補記</div></div><div class="acts"><button data-addday="${S.sel}">補記一筆</button></div></div>`);
+  $('#dayList').innerHTML=`<h3 style="margin-bottom:10px">${+sm} 月 ${+sd} 日</h3>`+(es.length?es.map(entHtml).join(''):`<div class="ent none"><div><span class="hand" style="font-size:20px">這天沒有頭痛。</span><div class="meta">如果其實有痛，可以補記。</div></div><div class="acts"><button data-addday="${S.sel}">補記一筆</button></div></div>`);
   renderObserve();
 }
 const dTxt=st=>{st=String(st);const d=parseLocal(st);return`${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）${st.slice(11,16)}`};
@@ -651,7 +652,7 @@ function entHtml(e){
   return`<div class="ent"><div><div>${esc(String(e.start_time).slice(11,16))}　<span class="hand" style="font-size:19px">${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</span>${e.sample?' <span class="pill off">範例</span>':''}</div>${flagHtml(e,'meta')}${where(e)?`<div class="meta">${esc(where(e))}</div>`:''}<div class="meta">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="meta">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,true)?`<div class="meta">${esc(wxTxt(e,true))}</div>`:''}${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div><div class="acts"><button data-edit="${esc(e.id)}">修改</button><button data-del="${esc(e.id)}">刪除</button></div></div>`}
 function subHtml(e){const st=String(e.start_time);
   return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</b></div>${flagHtml(e,'sx')}${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="sx">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,false)?`<div class="sx">${esc(wxTxt(e,false))}</div>`:''}</div></div>`}
-function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observe').innerHTML='<p class="small mute">累積幾筆紀錄後，這裡會整理出規律。</p>';return}
+function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observe').innerHTML='<div class="empty" style="padding:14px 6px"><b>還沒有可以整理的規律。</b><span>累積幾筆紀錄後，這裡會自動整理。</span></div>';return}
   const tc={};for(const e of es)for(const t of e.triggers||[])tc[t]=(tc[t]||0)+1;const top=Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,3);
   $('#observe').innerHTML=`<p class="small mute" style="margin:0 0 10px">近 90 天 ${es.length} 筆。這些只是規律，不是診斷。</p>
     ${m.tm.res.map(r=>`<div class="small">${esc(r.t.name)}　${Math.round(r.ratio*100)}%</div><div class="bar"><i style="width:${r.ratio*100}%"></i></div>`).join('')}
@@ -672,7 +673,7 @@ function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.re
 function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=backupLine();
   $('#periodChips').innerHTML=[10,30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
   const has=!!r.es.length;$('#shareBox').hidden=!has;$('#shareNote').hidden=!has;
-  if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML=`<div class="empty"><b>這段期間還沒有紀錄</b><span>${S.entries.length?'換成較長的期間看看':'下次頭痛時，按下方「記一筆」就好'}</span></div>`;return}
+  if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML=`<div class="empty"><b>這段期間還沒有紀錄。</b><span>${S.entries.length?'換成較長的期間看看。':'下次頭痛時，按下方「記一筆」就好。'}</span></div>`;return}
   buildCard(r);
   const line=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
   $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
@@ -835,6 +836,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(b.id==='shareImg')shareCard();
   else if(b.id==='exportJson')exportJson()});
 document.addEventListener('input',ev=>{const t0=ev.target;if(t0.id==='bpS'||t0.id==='bpD'){t0.value=t0.value.replace(/\D/g,'').slice(0,3);if(t0.id==='bpS'&&t0.value.length===3)$('#bpD').focus();$('#bpNote').innerHTML=bpNoteHtml($('#bpS').value,$('#bpD').value)}});
+/* 選填的單選題：再點一下可以取消 */
+const CLEARABLE=['relief_2h','function_impact','differs'];
+document.addEventListener('pointerdown',ev=>{const l=ev.target.closest('label.chip');if(!l)return;const i=l.querySelector('input[type=radio]');if(i&&CLEARABLE.includes(i.name))i.dataset.was=i.checked?'1':''},true);
+document.addEventListener('click',ev=>{const i=ev.target;if(!(i instanceof HTMLInputElement)||i.type!=='radio'||!CLEARABLE.includes(i.name))return;
+  if(i.dataset.was==='1'){i.checked=false;i.dataset.was='';if(i.name==='differs')$('#flagBox').hidden=true}else i.dataset.was=''});
 document.addEventListener('change',ev=>{const t=ev.target;
   if(t.name==='intensity')$('#sw').innerHTML=swHtml(+t.value);
   else if(t.name==='med')$('#reliefBox').hidden=!$$('#form input[name=med]:checked').length;

@@ -47,6 +47,7 @@ async def run(p, width, scheme):
     await pg.goto(URL)
     await pg.wait_for_timeout(700)
     check(await pg.is_visible("#orb"), "今天頁顯示呼吸圓")
+    check(await pg.locator("#say small").count() == 1 and "記一筆" in await pg.inner_text("#say"), "沒有紀錄時，今天頁是「狀態＋下一步」兩行")
     await pg.goto(URL + "#report")
     await pg.wait_for_timeout(300)
     check(not await pg.is_visible("#cardBox") and not await pg.is_visible("#shareBox") and "記一筆" in await pg.inner_text("#reportOut"), "沒有紀錄時摘要頁不顯示分享卡與分享按鈕")
@@ -100,6 +101,17 @@ async def run(p, width, scheme):
     await pg.wait_for_timeout(150)
     check("痛幾分" in await pg.inner_text("#toast"), "未選疼痛程度時提示")
 
+    # 「可複選」提示與選填單選題可以取消
+    check(await pg.locator("#form .lhint", has_text="可複選").count() == 5, "五題複選題都標示「可複選」")
+    await pg.locator("details.more:has(input[name=function_impact]) > summary").click()
+    lab = pg.locator('label.chip:has(input[name=function_impact][value="效率降低"])')
+    await lab.click()
+    check(await pg.is_checked('input[name=function_impact][value="效率降低"]'), "選填單選題可以選")
+    await lab.click()
+    check(not await pg.is_checked('input[name=function_impact][value="效率降低"]'), "再點一下可以取消")
+    await pg.locator('label.chip:has(input[name=differs][value="yes"])').click()
+    await pg.locator('label.chip:has(input[name=differs][value="yes"])').click()
+    check(not await pg.is_visible("#flagBox"), "取消「不太一樣」時收起警訊選項")
     # 一般紀錄＋血壓
     await pg.locator('.scale label:has(input[value="6"])').click()
     await pg.locator('label.chip:has(input[name=med][value="acetaminophen"])').click()
@@ -325,6 +337,7 @@ async def weather(p):
     await pg.wait_for_timeout(500)
     await pg.click("#plusBtn")
     await pg.wait_for_timeout(300)
+    check("改地點" in await pg.inner_text("#wxTxt"), "地點列的按鈕寫「改地點」，和「改時間」一致")
     check("自動定位" in await pg.inner_text("#wxTxt") and "詢問定位" in await pg.inner_text("#wxBox"), "天氣預設開啟，時間下方顯示「地點：自動定位」與第一次的說明")
     await pg.locator('.scale label:has(input[value="6"])').click()
     await pg.click("button[type=submit]")
