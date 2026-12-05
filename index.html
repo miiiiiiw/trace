@@ -616,7 +616,14 @@ const TOUR=[
   {sel:'.tabbar a[data-v=report]',h:'摘要',t:'看診時打開這頁，或傳給醫生。'}];
 let tourI=-1;
 function tourEnd(){tourI=-1;tourTok++;const el=$('#tour');if(el){el.classList.remove('on');el.style.pointerEvents='none';el.dataset.closing='1';setTimeout(()=>el.remove(),RM()?130:260)}removeEventListener('resize',tourPlace);removeEventListener('scroll',tourPlace,true);S.profile.tourDone=true;saveProfile();if(view()==='today')render()}
-function tourStart(){if(view()!=='today'){location.hash='#today';setTimeout(tourStart,80);return}stopOrb(false);tourI=0;
+async function tourFromOther(){const rm=RM(),cur=$('#v-'+view());
+  if(!rm&&cur){cur.style.transition='opacity .2s ease';cur.style.opacity='0';await wait(200)}
+  const td=$('#v-today');if(!rm&&td){td.style.transition='';td.style.opacity='0'}
+  location.hash='#today';await wait(40);
+  if(cur){cur.style.transition='';cur.style.opacity=''}
+  if(!rm&&td){td.offsetHeight;td.style.transition='opacity .25s ease';td.style.opacity='1';setTimeout(()=>{td.style.transition='';td.style.opacity=''},300);await wait(120)}
+  tourStart()}
+function tourStart(){if(view()!=='today'){tourFromOther();return}stopOrb(false);tourI=0;
   const el=document.createElement('div');el.id='tour';el.innerHTML='<div class="tring"></div><div class="ttip out" role="dialog" aria-modal="true" aria-labelledby="tourH" aria-describedby="tourT"><button class="tx" id="tourX" aria-label="關閉導覽">×</button><b id="tourH"></b><p id="tourT"></p><div class="tfoot"><span class="tdots" aria-hidden="true"></span><span class="tbtns"><button class="seedoc" id="tourPrev">上一步</button><button class="btn" id="tourNext">下一步</button></span></div></div>';
   document.querySelectorAll('#tour').forEach(x=>x.remove());document.body.appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,true);tourShow()}
 let tourTok=0;
