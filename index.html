@@ -455,7 +455,7 @@ function linkPath(){const o=$('#orb'),p=$('#plusBtn .plus');if(!o||!p)return nul
   const len=a=>a.reduce((t,q,i)=>i?t+Math.hypot(q[0]-a[i-1][0],q[1]-a[i-1][1]):0,0),la=len(A),ll=len([[lx,ly]].concat(loop)),lb=len([[lx,ly]].concat(B)),tot=la+ll+lb;LINKSEG={fa:la/tot,fl:ll/tot};LINKT=null;
   return 'M'+A.concat(loop,B).map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L')}
 function linkPlace(){const s=$('#orbLink');if(!s||!s.classList.contains('on'))return;const d=linkPath();if(!d){s.style.visibility='hidden';$('#featherLayer').style.visibility='hidden';return}s.style.visibility='';$('#featherLayer').style.visibility='';$('#olP').setAttribute('d',d);$('#olmP').setAttribute('d',d);if(linkLanded)featherLand()}
-function featherLand(){const path=$('#olP');try{const L=path.getTotalLength(),pt=path.getPointAtLength(L);$('#feather').setAttribute('transform',`translate(${pt.x.toFixed(1)} ${(pt.y-5).toFixed(1)})`);$('#featherR').setAttribute('transform','rotate(-16)')}catch(e){}}
+function featherLand(){const path=$('#olP');try{const L=path.getTotalLength(),pt=path.getPointAtLength(L);$('#feather').setAttribute('transform',`translate(${pt.x.toFixed(1)} ${(pt.y-5).toFixed(1)})`);$('#feather').setAttribute('opacity','1');$('#featherLayer').style.filter='';$('#featherR').setAttribute('transform','rotate(-16)')}catch(e){}}
 /* 描線 2.4 秒：慢慢出發、逐漸加速，最後一小段放緩落下；羽毛跟著筆尖飄 */
 const DRAW_MS=4600;let linkRaf=0,linkLanded=false,LINKSEG={fa:.4,fl:.2};
 /* 時間→路徑位置：用一條連續的速度曲線，只在出發與落地時慢，繞圈時整體放慢到約一半，中間不停頓 */
@@ -486,15 +486,16 @@ function trailRecede(){const P=$('#olP');if(!P)return;
 function linkShow(){const s=$('#orbLink');if(!s)return;cancelAnimationFrame(linkRaf);linkLanded=false;s.classList.add('on');$('#featherLayer').classList.add('on');linkPlace();addEventListener('scroll',linkPlace,{passive:true});addEventListener('resize',linkPlace);
   const mp=$('#olmP'),f=$('#feather'),fr=$('#featherR'),path=$('#olP');
   if(RM()){mp.style.strokeDashoffset='0';path.style.transition='';path.style.opacity='';f.setAttribute('opacity','1');linkLanded=true;featherLand();trailRecede();return}
-  mp.style.strokeDashoffset='1';path.style.transition='';path.style.opacity='';$('#olDots').innerHTML='';WASH.on=false;f.style.opacity='';f.setAttribute('opacity','1');const t0=performance.now();let angS=null;
+  mp.style.strokeDashoffset='1';path.style.transition='';path.style.opacity='';$('#olDots').innerHTML='';WASH.on=false;f.style.opacity='';f.setAttribute('opacity','.12');$('#featherLayer').style.filter='blur(3.2px)';const t0=performance.now();let angS=null;
   const step=now=>{const t=Math.min(1,(now-t0)/DRAW_MS),e=drawEase(t);mp.style.strokeDashoffset=String(1-e);if(!WASH.on&&e>=LINKSEG.fa)washStart(now,e);if(WASH.on)washFill(now,e);
     try{const L=path.getTotalLength(),pt=path.getPointAtLength(e*L),pt2=path.getPointAtLength(Math.min(L,e*L+10));
       const raw=Math.atan2(pt2.y-pt.y,pt2.x-pt.x)*180/Math.PI;if(angS==null)angS=raw;let dA=raw-angS;dA=((dA+540)%360)-180;angS+=dA*.08;const sway=Math.sin(t*Math.PI*3)*16,free=Math.sin((angS-90)*Math.PI/180)*22+sway,k=t<.85?0:Math.min(1,(t-.85)/.15);
-      f.setAttribute('transform',`translate(${pt.x.toFixed(1)} ${(pt.y-5*k).toFixed(1)})`);fr.setAttribute('transform',`rotate(${(free*(1-k)+(-16)*k).toFixed(1)})`)}catch(err){}
+      const c=sstep(0,.85,t),fl=$('#featherLayer');fl.style.filter=c<1?`blur(${((1-c)*3.2).toFixed(2)}px)`:'';f.setAttribute('opacity',(.12+.88*c).toFixed(3));
+      f.setAttribute('transform',`translate(${pt.x.toFixed(1)} ${(pt.y-5*k).toFixed(1)}) scale(${(1+(1-c)*.45).toFixed(3)})`);fr.setAttribute('transform',`rotate(${(free*(1-k)+(-16)*k).toFixed(1)})`)}catch(err){}
     if(t<1){linkRaf=requestAnimationFrame(step);return}
     linkLanded=true;featherLand();trailRecede();const pl=$('#plusBtn .plus');if(pl){pl.classList.remove('catch');pl.offsetWidth;pl.classList.add('catch');setTimeout(()=>pl.classList.remove('catch'),750)}};
   linkRaf=requestAnimationFrame(step)}
-function linkHide(){const s=$('#orbLink');if(!s)return;cancelAnimationFrame(linkRaf);linkLanded=false;WASH.on=false;s.classList.remove('on');$('#featherLayer').classList.remove('on');removeEventListener('scroll',linkPlace);removeEventListener('resize',linkPlace);setTimeout(()=>{if(!s.classList.contains('on')){$('#feather').setAttribute('opacity','0');$('#olmP').style.strokeDashoffset='1';$('#olP').style.transition='';$('#olP').style.opacity='';$('#olDots').innerHTML=''}},650)}
+function linkHide(){const s=$('#orbLink');if(!s)return;cancelAnimationFrame(linkRaf);linkLanded=false;WASH.on=false;s.classList.remove('on');$('#featherLayer').classList.remove('on');removeEventListener('scroll',linkPlace);removeEventListener('resize',linkPlace);setTimeout(()=>{if(!s.classList.contains('on')){$('#feather').setAttribute('opacity','0');$('#olmP').style.strokeDashoffset='1';$('#olP').style.transition='';$('#olP').style.opacity='';$('#olDots').innerHTML='';$('#featherLayer').style.filter=''}},650)}
 const plusGlow=(go,sec,gs)=>{const p=$('#plusBtn .plus');if(!p)return;if(go==null){p.classList.remove('glow');$('#plusBtn').classList.remove('lit');linkHide();return}if(go===0)linkHide();p.style.setProperty('--gt',sec+'s');p.style.setProperty('--go',go);p.style.setProperty('--gs',gs||1);p.classList.add('glow');$('#plusBtn').classList.toggle('lit',go>0)};
 function startOrb(){clearTimeout(B.after);if(!KB)return;const b=KB.ease_mode.breathing,o=$('#orb'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   B.on=true;B.round=0;ripple();Snd.start();o.className=orbBase()+' press';setTimeout(()=>o.classList.remove('press'),300);$('#orbHint').innerHTML='再點一下停止，或<b>按下方記一筆</b>';linkShow();if(still)plusGlow(.7,.6);
