@@ -149,7 +149,7 @@ details.why a{color:inherit}
 .scale input:focus-visible+span{outline:2px solid var(--warm);outline-offset:2px}
 .scaleword{margin-top:10px;font-size:15px;color:var(--mute);min-height:1.8em}.scaleword b{font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:20px;color:var(--ink);margin-right:8px}
 .bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;margin-top:8px;font-size:12px;color:var(--mute);text-align:center}.bands span{border-top:3px solid;padding-top:3px;border-radius:2px}
-.when{font-size:15px;color:var(--mute);margin-top:6px}.when button{border:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;padding:6px 4px;min-height:40px}
+.when{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute)}.when b{font-weight:400;color:var(--ink);margin-left:10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .bp{display:flex;align-items:center;gap:10px}.bp input{width:96px;min-height:52px;text-align:center;font-size:22px;font-family:"LXGW WenKai TC",serif;padding:6px 8px;border-radius:16px;border:1px solid var(--line);background:var(--paper)}.bp .sl{font-size:24px;color:var(--mute)}.bp .u{font-size:14px;color:var(--mute)}
 .bpnote{margin-top:8px;font-size:15px;min-height:1.6em;color:var(--mute)}.bpnote .calm{color:var(--calm)}.bpnote .care{color:var(--ink)}.bpnote .sos{color:var(--sos);font-weight:500}
@@ -486,7 +486,7 @@ function renderForm(){
   <div class="q"><span class="lab">痛幾分？</span>
     <div class="scale" role="radiogroup" aria-label="疼痛分數 0 到 10">${Array.from({length:11},(_,i)=>`<label><input type="radio" name="intensity" value="${i}"${+v.intensity===i&&v.intensity!==null?' checked':''} aria-label="${i} 分"><span>${i}</span></label>`).join('')}</div>
     ${bandRow()}<div class="scaleword" id="sw">${v.intensity!==null&&v.intensity!==undefined?swHtml(+v.intensity):'0 是完全不痛，10 是痛到極點'}</div>
-    <div class="when" id="whenTxt">時間：<span id="whenV">${S.editing||S.prefill?esc(v.start_time.replace('T',' ')):'現在'}</span> <button type="button" id="whenBtn">改時間</button></div>
+    <div class="when" id="whenTxt"><span>時間<b id="whenV">${S.editing||S.prefill?esc(`${+v.start_time.slice(5,7)} 月 ${+v.start_time.slice(8,10)} 日 ${v.start_time.slice(11,16)}`):'現在'}</b></span><button type="button" class="seedoc" id="whenBtn">改時間</button></div>
     <input class="inp" type="datetime-local" name="start_time" id="whenIn" value="${esc(v.start_time)}" hidden style="margin-top:8px">
   </div>
   <div class="q"><span class="lab">痛在哪裡？</span><div class="chips">${F('side').options.map(o=>chip('side',o,esc(o),v.side===o)).join('')}</div></div>
