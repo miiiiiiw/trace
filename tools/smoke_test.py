@@ -48,7 +48,11 @@ async def run(p, width, scheme):
     await pg.wait_for_timeout(700)
     check(await pg.is_visible("#orb"), "今天頁顯示呼吸圓")
     check(await pg.locator("#say small").count() == 1 and "記一筆" in await pg.inner_text("#say"), "沒有紀錄時，今天頁是「狀態＋下一步」兩行")
-    check(await pg.locator("#todayArt img.art").count() == 2, "沒有紀錄時，今天頁標題旁有插圖")
+    check(await pg.locator("#todayArt img.art").count() == 2 and "today-mark" in (await pg.get_attribute("#todayArt img.art", "src") or ""), "沒有紀錄時，今天頁標題旁是和分享預覽同一張的角色圖")
+    check(not await pg.is_visible("#week"), "還沒有紀錄時先不顯示空的近七天")
+    if width < 500:
+        vis = await pg.evaluate("Math.round(document.querySelector('.tabbar').getBoundingClientRect().top-document.getElementById('painBtn').getBoundingClientRect().bottom)")
+        check(vis >= 0, f"第一屏完整看得到「正在頭痛嗎？」（距底部列 {vis}px）")
     await pg.goto(URL + "#report")
     await pg.wait_for_timeout(300)
     check(not await pg.is_visible("#cardBox") and not await pg.is_visible("#shareBox") and "記一筆" in await pg.inner_text("#reportOut"), "沒有紀錄時摘要頁不顯示分享卡與分享按鈕")
@@ -252,7 +256,7 @@ async def line_banner(p):
     await browser.close()
 
 
-SEED = """(()=>{const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10)};
+SEED = """(()=>{const d=n=>{const x=new Date();x.setDate(x.getDate()-n);return (x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'))(x)};
   const es=ARR.map((n,i)=>({id:'t'+i,start_time:d(n)+'T09:00',intensity:4,meds:[],red_flags:[],triggers:[],differs:false}));
   localStorage.setItem('hd-diary-v1',JSON.stringify({entries:es,profile:Object.assign({bg:{},contra:{},customMeds:[]},PROF)}))})()"""
 
@@ -497,7 +501,7 @@ async def multiselect(p):
     await pg.goto(URL)
     await pg.wait_for_timeout(400)
     # 舊紀錄：單選字串、舊選項「雙側」
-    await pg.evaluate("""(()=>{const d=new Date();d.setDate(d.getDate()-1);const k=d.toISOString().slice(0,10);
+    await pg.evaluate("""(()=>{const d=new Date();d.setDate(d.getDate()-1);const k=(x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'))(d);
       localStorage.setItem('hd-diary-v1',JSON.stringify({entries:[{id:'old1',start_time:k+'T09:00',intensity:4,side:'雙側',quality:'壓迫/緊箍',worse_with_activity:false,meds:[],red_flags:[],triggers:[]}],profile:{bg:{},contra:{},customMeds:[],wxOn:false}}))})()""")
     await pg.reload()
     await pg.wait_for_timeout(500)
