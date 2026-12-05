@@ -149,7 +149,7 @@ details.why a{color:inherit}
 .scale input:focus-visible+span{outline:2px solid var(--warm);outline-offset:2px}
 .scaleword{margin-top:10px;font-size:15px;color:var(--mute);min-height:1.8em}.scaleword b{font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:20px;color:var(--ink);margin-right:8px}
 .bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;margin-top:8px;font-size:12px;color:var(--mute);text-align:center}.bands span{border-top:3px solid;padding-top:3px;border-radius:2px}
-.when{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute)}.when b{font-weight:400;color:var(--ink);margin-left:10px}
+.when{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute)}.when b{font-weight:400;color:var(--ink);margin-left:10px}.when.wxr{border-top:0;margin-top:0;padding-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .bp{display:flex;align-items:center;gap:10px}.bp input{width:96px;min-height:52px;text-align:center;font-size:22px;font-family:"LXGW WenKai TC",serif;padding:6px 8px;border-radius:16px;border:1px solid var(--line);background:var(--paper)}.bp .sl{font-size:24px;color:var(--mute)}.bp .u{font-size:14px;color:var(--mute)}
 .bpnote{margin-top:8px;font-size:15px;min-height:1.6em;color:var(--mute)}.bpnote .calm{color:var(--calm)}.bpnote .care{color:var(--ink)}.bpnote .sos{color:var(--sos);font-weight:500}
@@ -488,6 +488,7 @@ function renderForm(){
     ${bandRow()}<div class="scaleword" id="sw">${v.intensity!==null&&v.intensity!==undefined?swHtml(+v.intensity):'0 是完全不痛，10 是痛到極點'}</div>
     <div class="when" id="whenTxt"><span>時間<b id="whenV">${S.editing||S.prefill?esc(`${+v.start_time.slice(5,7)} 月 ${+v.start_time.slice(8,10)} 日 ${v.start_time.slice(11,16)}`):'現在'}</b></span><button type="button" class="seedoc" id="whenBtn">改時間</button></div>
     <input class="inp" type="datetime-local" name="start_time" id="whenIn" value="${esc(v.start_time)}" hidden style="margin-top:8px">
+    <div id="wxBox">${wxRow(v)}</div>
   </div>
   <div class="q"><span class="lab">痛在哪裡？</span><div class="chips">${F('side').options.map(o=>chip('side',o,esc(o),v.side===o)).join('')}</div></div>
   <div class="q"><span class="lab">什麼感覺？</span><div class="chips">${F('quality').options.map(o=>chip('quality',o,esc(o),v.quality===o)).join('')}</div></div>
@@ -503,7 +504,6 @@ function renderForm(){
     <div class="q"><span class="lab">可能的原因</span><div class="chips">${KB.triggers.map(t=>chip('triggers',t.id,esc(t.label),(v.triggers||[]).includes(t.id),'checkbox')).join('')}</div></div>
     <div class="q"><span class="lab">影響到生活嗎？</span><div class="chips">${F('function_impact').options.map(o=>chip('function_impact',o,esc(o),v.function_impact===o)).join('')}</div></div>
     <div class="q"><span class="lab">大約痛了多久（小時）</span><input class="inp" type="number" name="duration_hours" min="0" step="0.5" inputmode="decimal" value="${esc(v.duration_hours??'')}" style="max-width:200px"></div>
-    ${wxRow(v)}
     <div class="q"><span class="lab">清單裡沒有的藥</span><div style="display:flex;flex-wrap:wrap;gap:8px"><input class="inp" id="cmName" placeholder="例如醫師開的藥" maxlength="40" style="flex:1 1 180px;width:auto"><select class="inp" id="cmClass" style="flex:0 1 190px;width:auto"><option value="simple">單方止痛藥</option><option value="combination">複方止痛藥</option><option value="specific">翠普登等專用藥</option></select><button type="button" class="btn" id="cmAdd">加入</button></div></div>
     <div class="q"><span class="lab">備註</span><textarea class="inp" name="note" rows="3" maxlength="500">${esc(v.note||'')}</textarea></div>
   </details>
@@ -521,7 +521,7 @@ function readForm(){const fd=new FormData($('#form'));const meds=allMeds();
   for(const id of['worse_with_activity','nausea_vomiting','photophobia','phonophobia','aura','autonomic','restless'])e[id]=fd.has(id);
   const bp=readBP(fd.get('bp_systolic'),fd.get('bp_diastolic'));if(bp===false){toast('血壓數字不太對，再確認一下');return null}e.bp_systolic=bp?bp[0]:null;e.bp_diastolic=bp?bp[1]:null;
   const old=S.editing&&S.entries.find(x=>x.id===S.editing);if(old&&old.sample)e.sample=true;if(old&&old.wx)e.wx=old.wx;return e}
-async function submitForm(ev){ev.preventDefault();const e=readForm();if(!e)return;const pick=$('#wxPlace')?.value||'',old=S.editing?S.entries.find(x=>x.id===S.editing):null;
+async function submitForm(ev){ev.preventDefault();const e=readForm();if(!e)return;const pick=$('#wxPlace')?.value||'';if(pick==='off'){S.profile.wxOn=false;saveProfile()}const old=S.editing?S.entries.find(x=>x.id===S.editing):null;
   await putEntry(e);attachWx(e,pick,old);S.editing=null;S.prefill=null;S.sel=ekey(e);S.month=ekey(e).slice(0,7);
   const hits=KB.rules.filter(r=>!metricOnly(r)).sort((a,b)=>b.priority-a.priority).filter(r=>evalCond(r.condition,{e}));
   location.hash='#'+(S.prev==='ease'?'today':S.prev||'today');
@@ -555,24 +555,25 @@ async function fillWx(e){const w=e.wx;if(!w||!w.pending||w.lat==null)return;
     const ne=Object.assign({},cur,{wx:Object.assign({},w,d)});delete ne.wx.pending;await putEntry(ne);WX.base=null;if(['history','report','today'].includes(view()))render()}catch(err){}}
 async function attachWx(e,pick,old){
   if(old&&old.wx&&old.start_time===e.start_time&&(!pick||pick===old.wx.place))return;
-  if(!S.profile.wxOn)return;
+  if(!wxOn())return;
   let pl=null,src='last';
   if(pick&&placeByName(pick)){pl=placeByName(pick);src='manual'}
-  else if(Math.abs(parseLocal(e.start_time)-Date.now())<3*36e5){pl=await locate();if(pl)src='gps'}
+  else if(Math.abs(parseLocal(e.start_time)-Date.now())<3*36e5){if(!S.profile.geoAsked){S.profile.geoAsked=true;saveProfile()}pl=await locate();if(pl)src='gps'}
   if(!pl){const sd=S.entries.find(x=>x.id!==e.id&&ekey(x)===ekey(e)&&x.wx&&x.wx.lat!=null);pl=sd?{name:sd.wx.place,lat:sd.wx.lat,lon:sd.wx.lon}:S.profile.lastPlace||null}
   if(!pl)return;
   if(src!=='last'&&Math.abs(parseLocal(e.start_time)-Date.now())<3*36e5){S.profile.lastPlace={name:pl.name,lat:pl.lat,lon:pl.lon};saveProfile()}
   const cur=S.entries.find(x=>x.id===e.id);if(!cur)return;const ne=Object.assign({},cur,{wx:{place:pl.name,lat:pl.lat,lon:pl.lon,src,pending:true}});
   await putEntry(ne);if(['history','today'].includes(view()))render();fillWx(ne)}
 function retryWx(){S.entries.filter(e=>e.wx&&e.wx.pending&&!e.sample).slice(0,5).forEach(fillWx)}
-function wxRow(v){const on=!!S.profile.wxOn;
-  if(!on)return`<div class="q"><span class="lab">天氣</span><p class="small mute" style="margin:0 0 10px">${esc(W().copy.off_hint)}</p><button type="button" class="sndbtn" id="wxEnable">自動帶入天氣</button></div>`;
-  const cur=v.wx&&v.wx.place&&placeByName(v.wx.place)?v.wx.place:'';const lp=S.profile.lastPlace;
-  const auto=v.wx&&v.wx.place?`自動（${v.wx.place}）`:(S.editing||S.prefill)?(lp?`自動（沿用 ${lp.name}）`:'自動'):'自動（目前位置）';
-  return`<div class="q"><span class="lab">天氣與地點</span><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><select class="inp" name="wx_place" id="wxPlace" style="flex:1 1 200px;width:auto" aria-label="這筆紀錄的地點"><option value="">${esc(auto)}</option>${W().places.map(p=>`<option${p.name===cur&&v.wx.src==='manual'?' selected':''}>${esc(p.name)}</option>`).join('')}</select><button type="button" class="sndbtn" id="wxDisable">關閉</button></div><p class="small mute" style="margin:8px 0 0">儲存時自動帶入天氣，人在別的縣市可以改。</p></div>`}
-async function enableWx(){const pl=await locate();S.profile.wxOn=true;if(pl)S.profile.lastPlace=pl;saveProfile();
-  const box=$('#wxEnable')?.closest('.q');if(box){const t=document.createElement('div');t.innerHTML=wxRow(S.editing?S.entries.find(x=>x.id===S.editing)||{}:{});box.replaceWith(t.firstElementChild)}
-  toast(pl?'已開啟，會自動帶入天氣':'沒有定位，可以選縣市')}
+const wxOn=()=>S.profile.wxOn!==false;
+function wxRow(v){
+  if(!wxOn())return`<div class="when wxr"><span>天氣<b>不帶入</b></span><button type="button" class="seedoc" id="wxOnBtn">開啟</button></div>`;
+  const lp=S.profile.lastPlace,isNew=!(S.editing||S.prefill);
+  const cur=v.wx&&v.wx.place?v.wx.place:isNew?'自動定位':lp?lp.name:'自動';
+  const sel=v.wx&&v.wx.src==='manual'?v.wx.place:'';
+  const hint=isNew&&!lp&&!S.profile.geoAsked?`<p class="small mute" style="margin:2px 0 0">第一次儲存時會詢問定位，只用來查當地天氣。</p>`:'';
+  return`<div class="when wxr" id="wxTxt"><span>地點<b>${esc(cur)}</b></span><button type="button" class="seedoc" id="wxBtn">改</button></div>${hint}
+    <select class="inp" name="wx_place" id="wxPlace" hidden style="margin-top:8px" aria-label="這筆紀錄的地點"><option value="">自動（${esc(cur)}）</option>${W().places.map(p=>`<option${p.name===sel?' selected':''}>${esc(p.name)}</option>`).join('')}<option value="off">不要帶入天氣（關閉）</option></select>`}
 function wxBase(){const ps={};for(const e of S.entries)if(e.wx&&e.wx.lat!=null&&!e.wx.pending){const k=e.wx.place;(ps[k]=ps[k]||{n:0,lat:e.wx.lat,lon:e.wx.lon}).n++}
   const top=Object.entries(ps).sort((a,b)=>b[1].n-a[1].n)[0];if(!top)return null;const key=top[0]+today();
   if(WX.base&&WX.base.key===key)return WX.base.rate;if(WX.loading)return undefined;WX.loading=true;
@@ -689,7 +690,7 @@ function renderLearn(){
     <div class="row"><b>平常也建議看神經內科，如果</b><ul><li>每週頭痛超過 1 次</li><li>每週需要吃藥超過 2 天</li></ul>${why('台灣頭痛學會醫師的建議。',['tw_ths_limit'])}</div>`;
   $('#careList').innerHTML=`<div class="row"><ul style="margin:0">${KB.self_care.map(s=>`<li>${esc(s.label)}${s.evidence?`<span class="small mute">（${esc(s.evidence)}）</span>`:''}</li>`).join('')}</ul></div>`;
   $('#typeList').innerHTML=KB.headache_types.map(t=>`<div class="row"><b>${esc(t.name.replace('特徵',''))}</b><div class="small mute">${esc(t.summary)}</div>${why(t.otc_note+' 何時就醫：'+t.see_doctor_when.join('、')+'。',t.source_ids)}</div>`).join('');
-  $('#srcList').innerHTML=`<p class="mute">知識庫 v${esc(KB.meta.version)}，${esc(KB.meta.last_reviewed)}。${esc(KB.meta.status)}。</p><p class="mute">紀錄存放在哪裡：${esc(S.store)}</p><p class="mute">天氣資料來自 Open-Meteo.com（CC BY 4.0）。開啟自動帶入時，只會送出縣市層級的大約座標和時間，紀錄內容不會送出。</p><ul>${KB.sources.map(s=>`<li>${/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}</li>`).join('')}</ul><p class="mute">${esc(KB.meta.disclaimer)}</p>`;
+  $('#srcList').innerHTML=`<p class="mute">知識庫 v${esc(KB.meta.version)}，${esc(KB.meta.last_reviewed)}。${esc(KB.meta.status)}。</p><p class="mute">紀錄存放在哪裡：${esc(S.store)}</p><p class="mute">天氣資料來自 Open-Meteo.com（CC BY 4.0）。查天氣時只會送出縣市層級的大約座標和時間，紀錄內容不會送出；不想帶入天氣，可以在記一筆的「地點 › 改」關閉。</p><ul>${KB.sources.map(s=>`<li>${/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}</li>`).join('')}</ul><p class="mute">${esc(KB.meta.disclaimer)}</p>`;
 }
 
 /* ---------- sample ---------- */
@@ -804,8 +805,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
   else if(b.id==='a2hsGo'&&A2HS){const p=A2HS;A2HS=null;p.prompt();p.userChoice.then(c=>{if(c&&c.outcome==='accepted'){S.profile.a2hsUntil='9999-12-31';saveProfile()}render()}).catch(()=>render())}
   else if(b.dataset.later){const k=b.dataset.later;if(k==='a2hs-done')S.profile.a2hsUntil='9999-12-31';else if(k==='a2hs')S.profile.a2hsUntil=addDays(today(),14);else if(k==='backup')S.profile.backupUntil=addDays(today(),7);saveProfile();renderHouse()}
   else if(b.id==='bkGo'){location.hash='#report';setTimeout(()=>{const d=$('#exportJson')?.closest('details');if(d){d.open=true;d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}},60)}
-  else if(b.id==='wxEnable')enableWx();
-  else if(b.id==='wxDisable'){S.profile.wxOn=false;saveProfile();const q=b.closest('.q');if(q){const t=document.createElement('div');t.innerHTML=wxRow({});q.replaceWith(t.firstElementChild)}toast('已關閉天氣自動帶入')}
+  else if(b.id==='wxBtn'){$('#wxPlace').hidden=false;$('#wxTxt').hidden=true;$('#wxPlace').focus()}
+  else if(b.id==='wxOnBtn'){S.profile.wxOn=true;saveProfile();$('#wxBox').innerHTML=wxRow(S.editing?S.entries.find(x=>x.id===S.editing)||{}:{});toast('已開啟天氣自動帶入')}
   else if(b.id==='resumeDoc'){delete S.profile.seeDocUntil;saveProfile();render()}
   else if(b.id==='sosClose')$('#sos').hidden=true;
   else if(b.id==='shareRep')shareReport();
