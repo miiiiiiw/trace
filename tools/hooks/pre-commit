@@ -1,0 +1,10 @@
+#!/bin/sh
+# 提交前自動跑 smoke test；有改到頁面、知識庫、離線機制或測試時才跑。
+# 啟用：git config core.hooksPath tools/hooks
+changed=$(git diff --cached --name-only | grep -E '^(index\.html|kb\.json|sw\.js|manifest\.webmanifest|tools/smoke_test\.py)$')
+[ -z "$changed" ] && exit 0
+if [ -z "$CHROME" ] && [ -x /usr/bin/google-chrome ]; then CHROME=/usr/bin/google-chrome; export CHROME; fi
+echo "pre-commit：執行 smoke test（約 2 分鐘）…"
+out=$(python3 tools/smoke_test.py 2>&1); code=$?
+echo "$out" | grep -E "FAIL|全部通過|項失敗"
+if [ $code -ne 0 ]; then echo "smoke test 沒通過，已取消這次提交。"; exit 1; fi
