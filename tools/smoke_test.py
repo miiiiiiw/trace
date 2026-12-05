@@ -536,16 +536,22 @@ async def tour(p):
     check(not await pg.is_visible("#tour"), "導覽不會自動開始")
     box = await pg.locator("#tourGo").bounding_box()
     check(box is not None and box["y"] + box["height"] < 760, "導覽入口在第一屏（今天頁那句話的下方）")
+    async def step(name):
+        try:
+            await pg.wait_for_function(f"document.getElementById('tourH')?.textContent==='{name}'&&!document.querySelector('#tour .ttip').classList.contains('out')", timeout=3000)
+            return True
+        except Exception:
+            return False
     await pg.click("#tourGo")
-    await pg.wait_for_timeout(200)
-    check(await pg.is_visible("#tour") and await pg.inner_text("#tourH") == "今天的狀態" and not await pg.is_visible("#tourPrev"), "按「帶我看看」開始第 1 步，沒有上一步")
+    check(await step("今天的狀態") and not await pg.is_visible("#tourPrev"), "按「帶我看看」開始第 1 步，沒有上一步")
     await pg.click("#tourNext")
-    check(await pg.inner_text("#tourH") == "記一筆", "下一步到第 2 步")
+    check(await step("記一筆"), "下一步到第 2 步（過渡後）")
     await pg.click("#tourPrev")
-    check(await pg.inner_text("#tourH") == "今天的狀態", "上一步回到第 1 步")
-    for _ in range(3):
-        await pg.click("#tourNext")
-    check(await pg.inner_text("#tourH") == "摘要" and await pg.inner_text("#tourNext") == "完成", "最後一步是摘要，按鈕寫「完成」")
+    check(await step("今天的狀態"), "上一步回到第 1 步")
+    await pg.click("#tourNext")
+    await pg.click("#tourNext")
+    await pg.click("#tourNext")
+    check(await step("摘要") and await pg.inner_text("#tourNext") == "完成", "連按三次會直接到最後一步，按鈕寫「完成」")
     check(await pg.locator("#tour .tdots i.on").count() == 4, "進度用圓點表示")
     await pg.click("#tourNext")
     await pg.wait_for_timeout(200)
