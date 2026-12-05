@@ -445,6 +445,47 @@ async def offline(p):
     await browser.close()
 
 
+async def multiselect(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[位置與感覺複選、舊資料相容]")
+    ctx = await browser.new_context(viewport={"width": 390, "height": 860})
+    pg = await ctx.new_page()
+    await pg.goto(URL)
+    await pg.wait_for_timeout(400)
+    # 舊紀錄：單選字串、舊選項「雙側」
+    await pg.evaluate("""(()=>{const d=new Date();d.setDate(d.getDate()-1);const k=d.toISOString().slice(0,10);
+      localStorage.setItem('hd-diary-v1',JSON.stringify({entries:[{id:'old1',start_time:k+'T09:00',intensity:4,side:'雙側',quality:'壓迫/緊箍',worse_with_activity:false,meds:[],red_flags:[],triggers:[]}],profile:{bg:{},contra:{},customMeds:[],wxOn:false}}))})()""")
+    await pg.reload()
+    await pg.wait_for_timeout(500)
+    yd = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+    await pg.click(f'#week button[data-day="{yd}"]')
+    await pg.wait_for_timeout(300)
+    check("整個頭、壓迫/緊箍" in await pg.inner_text("#dayList"), "舊紀錄的「雙側」顯示為「整個頭」")
+    obs = await pg.text_content("#observe")
+    check("緊縮型頭痛特徵　100%" in obs or "緊縮型頭痛特徵 100%" in obs, f"舊紀錄仍能比對頭痛類型")
+    await pg.click("#dayList [data-edit]")
+    await pg.wait_for_timeout(300)
+    check(await pg.is_checked('input[name=side][value="整個頭"]'), "修改舊紀錄時「整個頭」已勾選")
+    await pg.click('[data-go="back"]')
+    # 新紀錄：複選
+    await pg.click("#plusBtn")
+    await pg.wait_for_timeout(300)
+    await pg.locator('.scale label:has(input[value="6"])').click()
+    for v in ("左側", "眼窩周圍"):
+        await pg.locator(f'label.chip:has(input[name=side][value="{v}"])').click()
+    for v in ("搏動/抽痛", "刺痛"):
+        await pg.locator(f'label.chip:has(input[name=quality][value="{v}"])').click()
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(400)
+    await pg.goto(URL + "#history")
+    await pg.wait_for_timeout(300)
+    await pg.click("#cal button.today")
+    await pg.wait_for_timeout(300)
+    check("左側、眼窩周圍、搏動/抽痛、刺痛" in await pg.inner_text("#dayList"), "位置與感覺可以複選並完整顯示")
+    await browser.close()
+
+
 async def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
@@ -458,6 +499,7 @@ async def main():
             await house(p)
             await weather(p)
             await offline(p)
+            await multiselect(p)
     finally:
         srv.terminate()
     print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))

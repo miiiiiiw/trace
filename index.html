@@ -339,11 +339,17 @@ const careById=id=>KB.self_care.find(s=>s.id===id);
 const srcLinks=ids=>(ids||[]).map(id=>KB.sources.find(s=>s.id===id)).filter(Boolean).map(s=>/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}">${esc(s.title)}</a>`:esc(s.title)).join('、');
 function cmp(a,op,b){switch(op){case'>=':return a>=b;case'>':return a>b;case'<=':return a<=b;case'<':return a<b;case'==':return a===b;case'in':return Array.isArray(b)&&b.includes(a)}return false}
 function sharedIngredients(day){const c={};for(const e of S.entries)if(ekey(e)===day)for(const m of e.meds||[])for(const i of new Set(m.ingredients||[]))c[i]=(c[i]||0)+1;return Object.keys(c).filter(i=>c[i]>=2)}
+const multi=(v,legacy)=>(Array.isArray(v)?v:(v?[v]:[])).map(x=>legacy&&legacy[x]||x);
+const sideOf=e=>multi(e.side,KB.diary_fields.find(f=>f.id==='side')?.legacy_values);
+const qualOf=e=>multi(e.quality);
 function evalCond(c,ctx){if(c.all)return c.all.every(x=>evalCond(x,ctx));if(c.any)return c.any.some(x=>evalCond(x,ctx));
   if(c.metric!==undefined){const v=ctx.m?ctx.m[c.metric]:undefined;return v!==undefined&&cmp(v,c.op,c.value)}
   if(c.field!==undefined){const e=ctx.e;if(!e)return false;
     if(c.op==='includes_level')return(e.red_flags||[]).some(id=>rfById(id)?.level===c.value);
     if(c.op==='same_day_shared_ingredient')return sharedIngredients(ekey(e)).some(i=>c.value.includes(i));
+    if(c.op==='includes'||c.op==='includes_any'||c.op==='unilateral'){const a=c.field==='side'?sideOf(e):multi(e[c.field]);
+      if(c.op==='includes')return a.includes(c.value);if(c.op==='includes_any')return c.value.some(x=>a.includes(x));
+      const l=a.includes('左側'),r=a.includes('右側');return l!==r&&!a.includes('整個頭')}
     let v=e[c.field];if(typeof v==='boolean'||c.value===false)v=!!v;if(v===undefined||v===null||v==='')return false;return cmp(v,c.op,c.value)}
   return false}
 function matchType(t,e){const f=t.match_features;if(!f)return false;const cr=t.criteria_reference||{};
@@ -493,8 +499,8 @@ function renderForm(){
     <input class="inp" type="datetime-local" name="start_time" id="whenIn" value="${esc(v.start_time)}" hidden style="margin-top:8px">
     <div id="wxBox">${wxRow(v)}</div>
   </div>
-  <div class="q"><span class="lab">痛在哪裡？</span><div class="chips">${F('side').options.map(o=>chip('side',o,esc(o),v.side===o)).join('')}</div></div>
-  <div class="q"><span class="lab">什麼感覺？</span><div class="chips">${F('quality').options.map(o=>chip('quality',o,esc(o),v.quality===o)).join('')}</div></div>
+  <div class="q"><span class="lab">痛在哪裡？</span><div class="chips">${F('side').options.map(o=>chip('side',o,esc(o),sideOf(v).includes(o),'checkbox')).join('')}</div></div>
+  <div class="q"><span class="lab">什麼感覺？</span><div class="chips">${F('quality').options.map(o=>chip('quality',o,esc(o),qualOf(v).includes(o),'checkbox')).join('')}</div></div>
   <div class="q"><span class="lab">吃藥了嗎？</span><div class="chips">${allMeds().map(m=>chip('med',m.id,esc(m.name),taken.has(m.id),'checkbox')).join('')}</div>
     <div id="reliefBox" style="margin-top:14px"${taken.size?'':' hidden'}><span class="small mute">吃完 2 小時後（之後再補也可以）</span><div class="chips" style="margin-top:6px">${F('relief_2h').options.map(o=>chip('relief_2h',o,esc(o),v.relief_2h===o)).join('')}</div></div></div>
   <div class="q"><span class="lab">血壓<span class="small mute" style="font-family:'Noto Sans TC',sans-serif;margin-left:8px">有量再填</span></span>
@@ -516,7 +522,7 @@ function readForm(){const fd=new FormData($('#form'));const meds=allMeds();
   if(!fd.has('intensity')){toast('先選痛幾分就能儲存');return null}
   const e={id:S.editing||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
     start_time:(S.editing||S.prefill||!$('#whenIn').hidden)?fd.get('start_time')||nowLocal():nowLocal(),intensity:+fd.get('intensity'),
-    duration_hours:(fd.get('duration_hours')||'')===''?null:+fd.get('duration_hours'),side:fd.get('side')||'',quality:fd.get('quality')||'',
+    duration_hours:(fd.get('duration_hours')||'')===''?null:+fd.get('duration_hours'),side:fd.getAll('side'),quality:fd.getAll('quality'),
     relief_2h:fd.get('relief_2h')||'',function_impact:fd.get('function_impact')||'',note:(fd.get('note')||'').trim(),
     triggers:fd.getAll('triggers'),differs:fd.get('differs')==='yes'?true:fd.get('differs')==='no'?false:null,
     red_flags:fd.get('differs')==='yes'?fd.getAll('flags'):[],
@@ -636,7 +642,7 @@ function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle')
   renderObserve();
 }
 const dTxt=st=>{st=String(st);const d=parseLocal(st);return`${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）${st.slice(11,16)}`};
-const where=e=>[e.side,e.quality].filter(Boolean).join('、');
+const where=e=>[...sideOf(e),...qualOf(e)].join('、');
 const flagTxt=e=>{const f=(e.red_flags||[]).map(rfById).filter(Boolean);return f.length?f.map(x=>x.short).join('、'):e.differs===true?'和平常不一樣':''};
 const flagEm=e=>(e.red_flags||[]).some(id=>rfById(id)?.level==='emergency');
 const flagHtml=(e,cls)=>flagTxt(e)?`<div class="${cls} flg${flagEm(e)?' em':''}">${esc(flagTxt(e))}</div>`:'';
@@ -712,8 +718,8 @@ function renderLearn(){
 /* ---------- sample ---------- */
 function makeSample(){const t=today(),o=[];const med=id=>{const m=medById(id);return{id,name:m.short_name,moh_class:m.moh_class,ingredients:m.ingredients}};
   const mk=(d,h,x)=>Object.assign({id:'s'+d+'_'+h,start_time:addDays(t,-d)+'T'+pad(h)+':00',sample:true,triggers:[],red_flags:[],differs:false,meds:[],note:'',duration_hours:null,saved_at:new Date().toISOString()},x);
-  const mig=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:d%2?'左側':'右側',quality:'搏動/抽痛',worse_with_activity:true,nausea_vomiting:i>=7,photophobia:true,phonophobia:true,duration_hours:8,meds:ms.map(med),relief_2h:'變輕微',function_impact:'需要休息/請假',triggers:tr});
-  const tth=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:'雙側',quality:'壓迫/緊箍',duration_hours:3,meds:ms.map(med),relief_2h:ms.length?'完全不痛':'',function_impact:'效率降低',triggers:tr});
+  const mig=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:[d%2?'左側':'右側'],quality:['搏動/抽痛'],worse_with_activity:true,nausea_vomiting:i>=7,photophobia:true,phonophobia:true,duration_hours:8,meds:ms.map(med),relief_2h:'變輕微',function_impact:'需要休息/請假',triggers:tr});
+  const tth=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:['整個頭'],quality:['壓迫/緊箍'],duration_hours:3,meds:ms.map(med),relief_2h:ms.length?'完全不痛':'',function_impact:'效率降低',triggers:tr});
   o.push(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),tth(17,15,4,[],['screen_posture']),mig(14,7,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),tth(12,16,3,['ibuprofen'],['stress']),mig(10,10,6,['ibuprofen'],['weather']),tth(8,14,4,[],['screen_posture','dehydration']),mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),tth(4,17,5,['acetaminophen'],['stress']),tth(3,8,3,['acetaminophen'],['sleep_short']),mig(3,18,7,['ibuprofen'],['stress','skipped_meal']),mig(2,9,6,['acetaminophen'],['sleep_short']),tth(1,15,3,[],['screen_posture']));return o}
 const sampleWx=(e,i)=>Object.assign(e,{wx:{place:'台北市',lat:25.04,lon:121.56,src:'gps',t:16+(i*7)%9,rh:65+(i*11)%25,p:1012-(i%4),dp:[-6,-1.5,-5,2,-0.5,-4.5,1][i%7],code:[3,2,61,1,3,63,0][i%7]}});
 async function loadSample(){for(const [i,e] of makeSample().entries())await putEntry(sampleWx(e,i));render();toast('已放入範例，隨時可以清除')}
