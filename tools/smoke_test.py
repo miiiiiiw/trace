@@ -340,11 +340,14 @@ async def weather(p):
     await pg.goto(URL + "#report")
     await pg.wait_for_timeout(600)
     check("天氣" in await pg.inner_text("#reportOut"), "摘要頁顯示天氣觀察")
+    await pg.wait_for_timeout(800)
+    alt = await pg.get_attribute("#cardImg", "alt") or ""
+    check("氣壓明顯下降時頭痛：3 次中" in alt, f"分享卡加上氣壓觀察（{alt[-40:]}）")
     await pg.evaluate("window.__shared=null;navigator.share=async d=>{window.__shared=d};navigator.canShare=()=>true")
     await pg.click("#shareRep")
     await pg.wait_for_timeout(200)
     t = (await pg.evaluate("window.__shared")).get("text", "")
-    check("天氣（近 90 天）" in t and "台北市" not in t, "傳出的文字有天氣、不含地點")
+    check("天氣：" in t and "台北市" not in t, "傳出的文字有天氣、不含地點")
     # 從地點選單關閉，再開啟
     await pg.click("#plusBtn")
     await pg.wait_for_timeout(300)

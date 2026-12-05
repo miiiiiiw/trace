@@ -575,21 +575,27 @@ function wxRow(v){
   const hint=isNew&&!lp&&!S.profile.geoAsked?`<p class="small mute" style="margin:2px 0 0">第一次儲存時會詢問定位，只用來查當地天氣。</p>`:'';
   return`<div class="when wxr" id="wxTxt"><span>地點<b>${esc(cur)}</b></span><button type="button" class="seedoc" id="wxBtn">改</button></div>${hint}
     <select class="inp" name="wx_place" id="wxPlace" hidden style="margin-top:8px" aria-label="這筆紀錄的地點"><option value="">自動（${esc(cur)}）</option>${W().places.map(p=>`<option${p.name===sel?' selected':''}>${esc(p.name)}</option>`).join('')}<option value="off">不要帶入天氣（關閉）</option></select>`}
-function wxBase(){const ps={};for(const e of S.entries)if(e.wx&&e.wx.lat!=null&&!e.wx.pending){const k=e.wx.place;(ps[k]=ps[k]||{n:0,lat:e.wx.lat,lon:e.wx.lon}).n++}
+function wxBase(days){const ps={};for(const e of S.entries)if(e.wx&&e.wx.lat!=null&&!e.wx.pending){const k=e.wx.place;(ps[k]=ps[k]||{n:0,lat:e.wx.lat,lon:e.wx.lon}).n++}
   const top=Object.entries(ps).sort((a,b)=>b[1].n-a[1].n)[0];if(!top)return null;const key=top[0]+today();
-  if(WX.base&&WX.base.key===key)return WX.base.rate;if(WX.loading)return undefined;WX.loading=true;
+  if(WX.base&&WX.base.key===key){const sr=WX.base.series;if(!sr)return null;const from=addDays(today(),-(days-1)),now=nowLocal().slice(0,13)+':00',T=W().pressure_drop_hpa;let n=0,k=0;
+    for(let i=24;i<sr.t.length&&sr.t[i]<=now;i++){if(sr.t[i]<from||sr.p[i]==null||sr.p[i-24]==null)continue;n++;if(sr.p[i]-sr.p[i-24]<=-T)k++}return n>48?k/n:null}
+  if(WX.loading)return undefined;WX.loading=true;
   fetch(`https://api.open-meteo.com/v1/forecast?latitude=${top[1].lat}&longitude=${top[1].lon}&hourly=pressure_msl&past_days=92&forecast_days=1&timezone=auto`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-    const now=nowLocal().slice(0,13)+':00',t=j.hourly.time,p=j.hourly.pressure_msl,T=W().pressure_drop_hpa;let n=0,k=0;
-    for(let i=24;i<t.length&&t[i]<=now;i++){if(p[i]==null||p[i-24]==null)continue;n++;if(p[i]-p[i-24]<=-T)k++}
-    WX.base={key,rate:n>48?k/n:null}}).catch(()=>{WX.base={key,rate:null}}).finally(()=>{WX.loading=false;if(['history','report'].includes(view()))render()});return undefined}
+    WX.base={key,series:{t:j.hourly.time,p:j.hourly.pressure_msl}}}).catch(()=>{WX.base={key,series:null}}).finally(()=>{WX.loading=false;if(['history','report'].includes(view()))render()});return undefined}
 const cheng=(x,ap)=>{const c=Math.round(x*10);return c<=0?'不到 1 成':c>=10?'幾乎全部':(ap?'約 ':'')+c+' 成'};
-function wxObs(){if(!KB.weather)return null;const es=metrics().w90.es.filter(e=>+e.intensity>0&&e.wx&&e.wx.dp!=null);const n=es.length;if(!n)return null;
-  const C=W().copy,T=W().pressure_drop_hpa,k=es.filter(e=>e.wx.dp<=-T).length;
-  if(n<W().min_early)return wxObs.early?null:C.obs_waiting.replace('{n}',n).replace('{min}',W().min_early);
-  const b=wxBase(),bt=typeof b==='number'?C.obs_base.replace('{b}',cheng(b,1)):'';
-  if(n<W().min_confident)return C.obs_early.replace('{n}',n).replace('{k}',k).replace('{base}',bt);
-  if(typeof b!=='number')return C.obs_nobase.replace('{k}',cheng(k/n));
-  return k>=3&&k/n-b>=W().higher_margin?C.obs_higher.replace('{k}',cheng(k/n)).replace('{b}',cheng(b,1)):C.obs_none}
+/* 氣壓統計：近 days 天，有天氣資料的頭痛次數 n、其中氣壓明顯下降的 k、平常比例 b */
+function wxStat(days){if(!KB.weather)return null;const es=win(today(),days).es.filter(e=>+e.intensity>0&&e.wx&&e.wx.dp!=null);const n=es.length;if(!n)return null;
+  const k=es.filter(e=>e.wx.dp<=-W().pressure_drop_hpa).length;if(n<W().min_early)return{n,k,b:null,stage:'waiting'};
+  const b=wxBase(days);const bn=typeof b==='number'?b:null;
+  const stage=n<W().min_confident?'early':bn===null?'nobase':(k>=3&&k/n-bn>=W().higher_margin?'higher':'none');return{n,k,b:bn,stage}}
+function wxObs(days,skipWaiting){const st=wxStat(days);if(!st)return null;const C=W().copy,{n,k,b}=st;
+  if(st.stage==='waiting')return skipWaiting?null:C.obs_waiting.replace('{n}',n).replace('{min}',W().min_early);
+  if(st.stage==='early')return C.obs_early.replace('{n}',n).replace('{k}',k).replace('{base}',b!==null?C.obs_base.replace('{b}',cheng(b,1)):'');
+  if(st.stage==='nobase')return C.obs_nobase.replace('{k}',cheng(k/n));
+  return st.stage==='higher'?C.obs_higher.replace('{k}',cheng(k/n)).replace('{b}',cheng(b,1)):C.obs_none}
+function wxCardLines(days){const st=wxStat(days);if(!st||st.stage==='waiting')return[];const C=W().copy;
+  const main=st.stage==='none'?C.card_none:C.card_line.replace('{n}',st.n).replace('{k}',st.k)+(st.b!==null?C.card_base.replace('{b}',cheng(st.b,1)):'');
+  return st.stage==='early'?[[main],[C.card_note,1]]:[[main]]}
 
 /* ---------- 加到主畫面、備份提醒（一次只出現一張） ---------- */
 let A2HS=null;
@@ -639,7 +645,7 @@ function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observ
     ${m.tm.res.map(r=>`<div class="small">${esc(r.t.name)}　${Math.round(r.ratio*100)}%</div><div class="bar"><i style="width:${r.ratio*100}%"></i></div>`).join('')}
     ${top.length?`<p class="small" style="margin:14px 0 0">常一起出現的：${top.map(([id,n])=>`${esc(KB.triggers.find(x=>x.id===id)?.label||id)}（${n}）`).join('、')}</p>`:''}
     ${why(m.tm.total<5?'至少 5 筆以後，類型的比例才比較有參考價值。':'比例是用國際頭痛分類的特徵比對每一次紀錄算出來的。',['ichd3_migraine','ichd3_tth','ichd3_cluster'])}
-    ${(o=>o?`<p class="small" style="margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)">${esc(o)}</p>${why(W().copy.more,W().source_ids)}`:'')(wxObs())}`}
+    ${(o=>o?`<p class="small" style="margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)">${esc(o)}</p>${why(W().copy.more,W().source_ids)}`:'')(wxObs(90))}`}
 
 /* ---------- 摘要 ---------- */
 function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.reduce((s,e)=>s+(+e.intensity||0),0)/es.length).toFixed(1):'–';
@@ -660,7 +666,7 @@ function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=ba
   $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
     ${r.md.length?`<div class="row"><h3 class="rh">吃了哪些藥</h3>${kvRows(r.md,'天')}${Object.keys(r.rel).length?`<p class="kvnote">吃完 2 小時後：${Object.entries(r.rel).map(([k,v])=>`${esc(k)} ${v} 次`).join('，')}</p>`:''}</div>`:''}
     ${r.sym.length?`<div class="row"><h3 class="rh">伴隨症狀</h3>${kvRows([...r.sym].sort((x,y)=>y[1]-x[1]),'次')}</div>`:''}
-    ${(()=>{wxObs.early=true;const o=wxObs();wxObs.early=false;return o?`<div class="row"><h3 class="rh">天氣</h3><p style="margin:6px 0 0">${esc(o)}</p><p class="kvnote">近 90 天，用頭痛當時的氣壓和 24 小時前比較</p>${why(W().copy.more,W().source_ids)}</div>`:''})()}`}
+    ${(()=>{const o=wxObs(S.period,true);return o?`<div class="row"><h3 class="rh">天氣</h3><p style="margin:6px 0 0">${esc(o)}</p><p class="kvnote">近 ${S.period} 天，用頭痛當時的氣壓和 24 小時前比較</p>${why(W().copy.more,W().source_ids)}</div>`:''})()}`}
 const kvRows=(arr,u)=>`<div class="kv">${arr.map(([k,v])=>`<div><span>${esc(k)}</span><b>${v} ${u}</b></div>`).join('')}</div>`;
 function reportText(){const r=reportData(S.period),L=[];
   L.push(`尋跡｜頭痛摘要（近 ${S.period} 天，${today()}）`,`頭痛 ${r.w.hd} 天、發作 ${r.es.length} 次、平均疼痛程度 ${r.avg}/10（約${r.avgAnc}）`,`最痛的一次：${r.maxTxt}`,`吃藥 ${r.mdt}，單方 ${r.w.simple} 天、複方 ${r.w.combination} 天、專用藥 ${r.w.specific} 天`);
@@ -669,7 +675,7 @@ function reportText(){const r=reportData(S.period),L=[];
   if(Object.keys(r.rel).length)L.push('吃藥 2 小時後：'+Object.entries(r.rel).map(([k,v])=>`${k} ${v} 次`).join('、'));
   if(r.sym.length)L.push('伴隨症狀：'+r.sym.map(([k,v])=>`${k} ${v} 次`).join('、'));
   const bg=KB.red_flags.filter(f=>S.profile.bg[f.id]).map(f=>f.label);if(bg.length)L.push('其他狀況：'+bg.join('；'));
-  wxObs.early=true;const wo=wxObs();wxObs.early=false;if(wo)L.push('天氣（近 90 天）：'+wo);
+  const wo=wxObs(S.period,true);if(wo)L.push('天氣：'+wo);
   L.push('','每次發作：');for(const e of r.es)L.push(`${String(e.start_time).replace('T',' ')}　${e.intensity} 分（${ANC(e.intensity)}）${where(e)?'，'+where(e):''}，${medLine(e)}${bpTxt(e)?'，'+bpTxt(e):''}${wxTxt(e,false)?'，'+wxTxt(e,false):''}`);
   return L.join('\n')}
 
@@ -716,11 +722,11 @@ async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=add
   const SER='"LXGW WenKai TC","Noto Sans TC",serif',SAN='"Noto Sans TC",system-ui,sans-serif';
   const W=540,X=52,IW=W-X*2,cols=10,rows=Math.ceil(n/cols),cellW=IW/cols,dot=n<=10?34:n<=30?28:18,lab=n<=30,rowH=n<=30?dot+30:dot+8;
   const meas=document.createElement('canvas').getContext('2d');meas.font=`400 15px ${SAN}`;
-  const info=[`最痛：${r.maxTxt}`,`單方 ${r.w.simple} 天，複方 ${r.w.combination} 天，專用藥 ${r.w.specific} 天`];
-  if(r.bp)info.push(`頭痛時的血壓：量了 ${r.bp.n} 次，平均 ${r.bp.s}/${r.bp.d}`);
-  const sym=[...r.sym].sort((a,b)=>b[1]-a[1]).slice(0,3);if(sym.length)info.push('常一起出現：'+sym.map(([k,v])=>`${k} ${v} 次`).join('、'));
-  const infoLines=info.flatMap(t=>wrapText(meas,t,IW));
-  const H=Math.round(150+rows*rowH+(n>30?54:40)+124+infoLines.length*26+90);
+  const info=[[`最痛：${r.maxTxt}`],...wxCardLines(n),[`單方 ${r.w.simple} 天，複方 ${r.w.combination} 天，專用藥 ${r.w.specific} 天`]];
+  if(r.bp)info.push([`頭痛時的血壓：量了 ${r.bp.n} 次，平均 ${r.bp.s}/${r.bp.d}`]);
+  const sym=[...r.sym].sort((a,b)=>b[1]-a[1]).slice(0,3);if(sym.length)info.push(['常一起出現：'+sym.map(([k,v])=>`${k} ${v} 次`).join('、')]);
+  const infoLines=info.flatMap(([t,m])=>{meas.font=`400 ${m?13:15}px ${SAN}`;return wrapText(meas,t,IW).map((x,i)=>[x,m,i])});
+  const H=Math.round(150+rows*rowH+(n>30?54:40)+124+infoLines.reduce((t,[,m])=>t+(m?16:26),0)+90);
   const S2=2,cv=document.createElement('canvas');cv.width=W*S2;cv.height=H*S2;const c=cv.getContext('2d');c.scale(S2,S2);
   const rr=(x,y,w,h,r0)=>{c.beginPath();c.moveTo(x+r0,y);c.arcTo(x+w,y,x+w,y+h,r0);c.arcTo(x+w,y+h,x,y+h,r0);c.arcTo(x,y+h,x,y,r0);c.arcTo(x,y,x+w,y,r0);c.closePath()};
   c.fillStyle=C.bg;c.fillRect(0,0,W,H);rr(24,24,W-48,H-48,28);c.fillStyle=C.paper;c.fill();
@@ -743,14 +749,14 @@ async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=add
   nums.forEach(([v,l],i)=>{const bx=X+i*(bw+10);rr(bx,y,bw,100,18);c.fillStyle=C.bg;c.fill();c.textAlign='center';
     c.fillStyle=C.ink;c.font=`400 34px ${SER}`;c.fillText(String(v),bx+bw/2,y+44);c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(l,bx+bw/2,y+68);
     if(i===2&&r.avgAnc){c.fillStyle=C.ink;c.font=`500 13px ${SAN}`;c.fillText(`約 ${r.avgAnc}`,bx+bw/2,y+88)}});
-  c.textAlign='left';y+=124;c.fillStyle=C.ink;c.font=`400 15px ${SAN}`;for(const t of infoLines){c.fillText(t,X,y);y+=26}
+  c.textAlign='left';y+=124;c.fillStyle=C.ink;c.font=`400 15px ${SAN}`;for(const [t,m] of infoLines){if(m){y-=6;c.fillStyle=C.mute;c.font=`400 13px ${SAN}`}else{c.fillStyle=C.ink;c.font=`400 15px ${SAN}`}c.fillText(t,X,y);y+=m?22:26}
   y+=14;c.strokeStyle=C.line;c.lineWidth=1;c.beginPath();c.moveTo(X,y);c.lineTo(W-X,y);c.stroke();y+=26;
   c.fillStyle=C.mute;c.font=`400 12px ${SAN}`;c.fillText(`產生於 ${ed.getFullYear()}/${ed.getMonth()+1}/${ed.getDate()}　僅供參考，不能取代醫師診斷`,X,y);
   c.textAlign='right';c.fillText('尋跡 Trace',W-X,y);c.textAlign='left';
   const url=cv.toDataURL('image/png');const blob=await new Promise(res=>cv.toBlob(res,'image/png'));
   if(seq!==cardSeq)return;
   const name=`尋跡-近${n}天-${end}.png`;S.card={cv,blob,name,file:blob?new File([blob],name,{type:'image/png'}):null};
-  $('#cardImg').src=url;$('#cardImg').alt=`近 ${n} 天的頭痛紀錄分享卡`;$('#cardBox').hidden=false}
+  $('#cardImg').src=url;$('#cardImg').alt=`近 ${n} 天的頭痛紀錄分享卡。頭痛 ${r.w.hd} 天，吃藥 ${r.w.any} 天。${info.filter(([,m])=>!m).map(([t])=>t).join('。')}`;$('#cardBox').hidden=false}
 function dlCard(){const k=S.card;if(!k||!k.blob)return;const u=URL.createObjectURL(k.blob);const a=document.createElement('a');a.href=u;a.download=k.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1000);toast('已下載圖片')}
 async function shareCard(){const k=S.card;if(!k||!k.file){toast('圖片準備中，稍等一下');return}
   let ok=false;try{ok=!!(navigator.share&&navigator.canShare&&navigator.canShare({files:[k.file]}))}catch(e){}
