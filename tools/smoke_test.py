@@ -9,6 +9,7 @@
 血壓危象、就醫提醒暫停、摘要與知識庫頁能正常顯示。截圖存到 tools/shots/。
 """
 import asyncio
+import re
 import datetime
 import json
 import urllib.parse
@@ -145,10 +146,28 @@ async def run(p, width, scheme):
     await pg.locator('label.chip:has(input[name=differs][value="yes"])').click()
     await pg.click("button[type=submit]")
     await pg.wait_for_timeout(200)
-    check(not await pg.is_visible("#sos") and "和平常不同" in await pg.inner_text("#toast"), "選「不太一樣」沒勾警訊也提示看醫師")
+    check(not await pg.is_visible("#sos") and "和平常不一樣" in await pg.inner_text("#toast"), "選「不太一樣」沒勾警訊也提示看醫師")
     await pg.goto(URL + "#today")
     await pg.wait_for_timeout(300)
     check("和平常不一樣" in await pg.inner_text("#notes"), "今天頁出現「和平常不一樣」的就醫提醒")
+    check(await pg.locator("#seeDoc").count() <= 1, "「我已經在看醫生了」只出現一個")
+    # 勾過的警訊在明細看得到
+    await pg.goto(URL + "#history")
+    await pg.wait_for_timeout(300)
+    await pg.click("#cal button.today")
+    await pg.wait_for_timeout(300)
+    dl = await pg.inner_text("#dayList")
+    check("突然爆炸般劇痛" in dl and await pg.locator("#dayList .flg.em").count() >= 1, "明細顯示勾過的緊急警訊（紅字）")
+    check("和平常不一樣" in dl, "明細顯示「和平常不一樣」")
+    # 「和平常不一樣」提醒可以被「我已經在看醫生了」暫停
+    await pg.goto(URL + "#today")
+    await pg.wait_for_timeout(300)
+    if await pg.is_visible("#seeDoc"):
+        await pg.click("#seeDoc")
+        await pg.wait_for_timeout(200)
+        check("和平常不一樣" not in await pg.inner_text("#notes"), "「和平常不一樣」提醒可暫停")
+        await pg.click("#resumeDoc")
+        await pg.wait_for_timeout(200)
 
     for view in ("history", "report", "learn"):
         await pg.goto(URL + "#" + view)
@@ -164,6 +183,10 @@ async def run(p, width, scheme):
     await pg.wait_for_timeout(200)
     shared = await pg.evaluate("window.__shared")
     check(bool(shared) and "尋跡｜頭痛摘要" in (shared.get("text") or ""), "「傳文字」帶出摘要文字")
+    st = shared.get("text") or ""
+    check("出現過的警訊：" in st and "突然爆炸般劇痛" in st, "傳出的文字列出出現過的警訊")
+    check(re.search(r"\d+/\d+（[日一二三四五六]）\d\d:\d\d", st) is not None and not re.search(r"\d{4}-\d{2}-\d{2} \d\d:", st), "傳出的文字日期統一成 12/3（四）14:00")
+    check("出現過的警訊" in await pg.inner_text("#reportOut"), "摘要頁列出出現過的警訊")
     # 分享卡：10 / 30 / 90 天都能產生，「傳圖片」只帶檔案（iOS 帶文字會吃掉圖片）
     for days in (10, 90, 30):
         await pg.locator(f'label.chip:has(input[name=period][value="{days}"])').click()
@@ -255,6 +278,7 @@ async def house(p):
     await pg.evaluate("const e=new Event('beforeinstallprompt');e.prompt=()=>{window.__p=1};e.userChoice=Promise.resolve({outcome:'accepted'});dispatchEvent(e)")
     await pg.wait_for_timeout(200)
     check(await pg.is_visible("#a2hsGo"), "Android 顯示「加到主畫面」按鈕")
+    check("pri" not in (await pg.get_attribute("#a2hsGo", "class")), "「加到主畫面」是次要按鈕，不和主要動作搶")
     await pg.screenshot(path=str(SHOTS / "android-a2hs.png"), full_page=True)
     await pg.click("#a2hsGo")
     await pg.wait_for_timeout(300)
@@ -362,6 +386,25 @@ async def weather(p):
     check(await pg.is_visible("#wxOnBtn"), "選「不要帶入天氣」後顯示「天氣：不帶入　開啟」")
     await pg.click("#wxOnBtn")
     check(await pg.is_visible("#wxBtn"), "按「開啟」恢復自動帶入")
+    # 天氣關閉時改了時間：舊天氣要清掉
+    await pg.goto(URL + "#history")
+    await pg.wait_for_timeout(300)
+    await pg.click("#cal button.today")
+    await pg.wait_for_timeout(300)
+    await pg.locator("#dayList [data-edit]").first.click()
+    await pg.wait_for_timeout(300)
+    await pg.click("#whenBtn")
+    yd = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+    await pg.fill("#whenIn", yd + "T10:00")
+    await pg.click("#wxBtn")
+    await pg.select_option("#wxPlace", "off")
+    await pg.click("button[type=submit]")
+    await pg.wait_for_timeout(500)
+    await pg.goto(URL + "#today")
+    await pg.wait_for_timeout(300)
+    await pg.click(f'#week button[data-day="{yd}"]')
+    await pg.wait_for_timeout(300)
+    check("°C" not in await pg.inner_text("#dayList"), "天氣關閉時改時間，不留下舊時間的天氣")
     check(not errors, f"沒有 JS 錯誤 {errors}")
     await browser.close()
 
