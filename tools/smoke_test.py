@@ -582,6 +582,35 @@ async def tour(p):
     await browser.close()
 
 
+async def breath(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[呼吸互動：羽毛落地與軌跡沖淡]")
+    ctx = await browser.new_context(viewport={"width": 390, "height": 760})
+    pg = await ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    await pg.goto(URL)
+    await pg.wait_for_timeout(500)
+    await pg.click("#orb", force=True)
+    await pg.wait_for_timeout(1200)
+    check(await pg.evaluate("document.querySelectorAll('#olDots g').length>0 && document.getElementById('olP').style.opacity==='0'"), "軌跡用點點跟著羽毛出現")
+    await pg.wait_for_timeout(4600)
+    st = await pg.evaluate("""[document.getElementById('feather').getAttribute('opacity'),
+      document.getElementById('featherR').getAttribute('transform'),
+      document.getElementById('featherLayer').style.filter,
+      document.getElementById('featherLayer').classList.contains('on'),
+      document.querySelectorAll('#olDots g').length,
+      document.querySelectorAll('#olDots g.w').length]""")
+    check(st[0] == "1" and st[1] == "rotate(-16)" and st[2] == "" and st[3], f"羽毛落地後清晰地插在 ＋ 上（{st[:4]}）")
+    check(st[4] > 20 and st[4] == st[5], f"軌跡的每一點都進入沖淡（{st[4]}／{st[5]}）")
+    await pg.click("#orb", force=True)
+    await pg.wait_for_timeout(800)
+    check(not await pg.evaluate("document.getElementById('featherLayer').classList.contains('on')") and await pg.evaluate("document.querySelectorAll('#olDots g').length") == 0, "停止後羽毛淡出、點點清空")
+    check(not errors, f"沒有 JS 錯誤 {errors}")
+    await browser.close()
+
+
 async def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
@@ -597,6 +626,7 @@ async def main():
             await offline(p)
             await multiselect(p)
             await tour(p)
+            await breath(p)
     finally:
         srv.terminate()
     print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))
