@@ -104,7 +104,7 @@ details.why a{color:inherit}
 
 <!-- ============ 發作中 ============ -->
 <style>
-.ease h1{font-size:30px;margin-bottom:6px}
+.ease h1{font-size:30px;margin-bottom:6px}.easehd{margin-bottom:6px}.easehd h1{margin:0}
 .breath{display:grid;place-items:center;margin:58px 0 46px}
 .bc{width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 38% 32%,rgba(255,255,255,.5),transparent 55%),radial-gradient(circle,#f9dcc8,#eeb393);box-shadow:0 0 0 14px color-mix(in srgb,#eeb393 12%,transparent),0 0 0 30px color-mix(in srgb,#eeb393 5%,transparent);color:var(--warmink);display:grid;place-items:center;transform:scale(.72);transition:transform 4s ease-in-out}
 .bc.in{transform:scale(1);transition-duration:var(--ti,4s)}.bc.out{transform:scale(.72);transition-duration:var(--to,6s)}
@@ -126,8 +126,7 @@ details.why a{color:inherit}
 .sosline .small{text-align:center;margin-top:8px}
 </style>
 <section class="view ease" id="v-ease" hidden><div class="col">
-  <button class="btn ghost" data-go="today" style="margin:-8px 0 14px -10px;border:0">‹ 回到今天</button>
-  <h1>先慢下來</h1>
+  <div class="loghd easehd"><h1>先慢下來</h1><button class="x" data-go="today" aria-label="回到今天">×</button></div>
   <p class="mute" style="margin:0">不用急，一件一件來，會過去的。</p>
   <div class="breath"><div class="bc" id="bc"><span id="bcT">吸氣</span></div></div>
   <p class="small mute" style="text-align:center;margin:0" id="bcNote"></p>
