@@ -239,6 +239,7 @@ async def line_banner(p):
     await pg.wait_for_timeout(600)
     print("[LINE 內建瀏覽器]")
     check(await pg.is_visible("#inapp"), "在 LINE 裡打開時顯示改用瀏覽器的提醒")
+    check(not await pg.is_visible("[data-house=tour]"), "在 LINE 裡不顯示導覽邀請（先改用瀏覽器）")
     href = await pg.get_attribute("#openExt", "href")
     check("openExternalBrowser=1" in (href or ""), "「用瀏覽器開啟」帶 openExternalBrowser=1")
     await pg.screenshot(path=str(SHOTS / "line-inapp.png"))
@@ -260,7 +261,11 @@ async def house(p):
     pg = await ctx.new_page()
     await pg.goto(URL)
     await pg.wait_for_timeout(500)
-    check(not await pg.is_visible("[data-house]"), "還沒有紀錄時不出現提示卡")
+    check(await pg.is_visible("[data-house=tour]") and await pg.locator("[data-house]").count() == 1, "還沒有紀錄時只出現導覽邀請，不出現其他提示卡")
+    await pg.click("#tourSkip")
+    await pg.reload()
+    await pg.wait_for_timeout(400)
+    check(not await pg.is_visible("[data-house]"), "按「直接開始」後不再出現導覽邀請")
     await pg.evaluate(SEED.replace("ARR", "[1]").replace("PROF", "{}"))
     await pg.reload()
     await pg.wait_for_timeout(500)
@@ -499,6 +504,46 @@ async def multiselect(p):
     await browser.close()
 
 
+async def tour(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[使用導覽]")
+    ctx = await browser.new_context(viewport={"width": 390, "height": 760}, reduced_motion="reduce")
+    pg = await ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    await pg.goto(URL)
+    await pg.wait_for_timeout(500)
+    check(not await pg.is_visible("#tour"), "導覽不會自動開始")
+    await pg.click("#tourGo")
+    await pg.wait_for_timeout(200)
+    check(await pg.is_visible("#tour") and await pg.inner_text("#tourH") == "今天的狀態" and not await pg.is_visible("#tourPrev"), "按「帶我看看」開始第 1 步，沒有上一步")
+    await pg.click("#tourNext")
+    check(await pg.inner_text("#tourH") == "記一筆", "下一步到第 2 步")
+    await pg.click("#tourPrev")
+    check(await pg.inner_text("#tourH") == "今天的狀態", "上一步回到第 1 步")
+    for _ in range(3):
+        await pg.click("#tourNext")
+    check(await pg.inner_text("#tourH") == "摘要" and await pg.inner_text("#tourNext") == "完成", "最後一步是摘要，按鈕寫「完成」")
+    check(await pg.locator("#tour .tdots i.on").count() == 4, "進度用圓點表示")
+    await pg.click("#tourNext")
+    await pg.wait_for_timeout(200)
+    check(not await pg.is_visible("#tour") and not await pg.is_visible("[data-house=tour]"), "完成後關閉導覽與邀請卡")
+    await pg.reload()
+    await pg.wait_for_timeout(400)
+    check(not await pg.is_visible("[data-house=tour]"), "重新整理後不再邀請")
+    await pg.goto(URL + "#learn")
+    await pg.wait_for_timeout(300)
+    await pg.click("#tourAgain")
+    await pg.wait_for_timeout(400)
+    check(await pg.is_visible("#tour") and "#today" in pg.url, "了解頁可以再看一次導覽")
+    await pg.keyboard.press("Escape")
+    await pg.wait_for_timeout(200)
+    check(not await pg.is_visible("#tour"), "按 Esc 可以關閉導覽")
+    check(not errors, f"沒有 JS 錯誤 {errors}")
+    await browser.close()
+
+
 async def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
@@ -513,6 +558,7 @@ async def main():
             await weather(p)
             await offline(p)
             await multiselect(p)
+            await tour(p)
     finally:
         srv.terminate()
     print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))

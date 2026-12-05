@@ -18,9 +18,9 @@
    PICTURE: a slowly breathing apricot circle holding this month's one number.
    COLOUR+TYPE: warm linen, apricot, soft sunlight for "all is well"; only true emergencies turn red. WenKai TC titles, Noto Sans TC body.
    LAYOUT: one centred column (max 600px), lots of air; fixed bottom bar so every action lives in the same place. */
-:root{color-scheme:light dark;--bg:#f6f0e8;--paper:#fffcf8;--ink:#3b3330;--mute:#857770;--line:#ece2d7;--warm:#e39b78;--warmink:#3a2620;--link:#a95f40;--soft:#f5e3d6;--calm:#94702c;--calmbg:#fbf1dc;--p1:#f4e1d4;--p2:#eebfa2;--p3:#df936f;--p4:#c36a59;--sos:#b4463a;--shadow:0 1px 2px rgba(80,50,30,.05),0 8px 24px rgba(80,50,30,.06)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--link:#efb08f;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none}}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--link:#efb08f;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none}
+:root{color-scheme:light dark;--bg:#f6f0e8;--paper:#fffcf8;--ink:#3b3330;--mute:#857770;--line:#ece2d7;--warm:#e39b78;--warmink:#3a2620;--link:#a95f40;--soft:#f5e3d6;--calm:#94702c;--calmbg:#fbf1dc;--p1:#f4e1d4;--p2:#eebfa2;--p3:#df936f;--p4:#c36a59;--sos:#b4463a;--shadow:0 1px 2px rgba(80,50,30,.05),0 8px 24px rgba(80,50,30,.06);--scrim:rgba(59,40,30,.24)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--link:#efb08f;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none;--scrim:rgba(0,0,0,.5)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#1d1917;--paper:#26211e;--ink:#efe6dd;--mute:#a8998f;--line:#3a322d;--warm:#e8a786;--warmink:#2a1a14;--link:#efb08f;--soft:#3a2c25;--calm:#e8c98a;--calmbg:#2e291f;--p1:#3d2e27;--p2:#6e4636;--p3:#b06c50;--p4:#e39b80;--sos:#f08a7c;--shadow:none;--scrim:rgba(0,0,0,.5)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;transition:background .6s,color .6s}
 h1,h2,h3,.hand{font-family:"LXGW WenKai TC","Noto Sans TC",serif;font-weight:400;line-height:1.25;text-wrap:balance;margin:0}
@@ -149,7 +149,7 @@ details.why a{color:inherit}
 .scale input:focus-visible+span{outline:2px solid var(--warm);outline-offset:2px}
 .scaleword{margin-top:10px;font-size:15px;color:var(--mute);min-height:1.8em}.scaleword b{font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:20px;color:var(--ink);margin-right:8px}
 .bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;margin-top:8px;font-size:12px;color:var(--mute);text-align:center}.bands span{border-top:3px solid;padding-top:3px;border-radius:2px}
-.when{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute)}.when b{font-weight:400;color:var(--ink);margin-left:10px}.kv .flg{color:var(--ink);font-weight:500}.kv .flg.em{color:var(--sos)}.ent .flg,.si .flg{color:var(--ink);font-weight:500}.ent .flg.em,.si .flg.em{color:var(--sos)}.recent{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;background:var(--calmbg);border-radius:16px;padding:6px 8px 6px 16px;margin:0 0 22px;font-size:15px;color:var(--ink)}.when.wxr{border-top:0;margin-top:0;padding-top:0}
+.when{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute)}.when b{font-weight:400;color:var(--ink);margin-left:10px}.kv .flg{color:var(--ink);font-weight:500}.kv .flg.em{color:var(--sos)}.ent .flg,.si .flg{color:var(--ink);font-weight:500}.ent .flg.em,.si .flg.em{color:var(--sos)}#tour{position:fixed;inset:0;z-index:60}#tour .tring{position:fixed;box-shadow:0 0 0 3px var(--warm),0 0 0 9999px var(--scrim);pointer-events:none;transition:all .3s ease}#tour .ttip{position:fixed;background:var(--paper);color:var(--ink);border-radius:20px;padding:16px 18px 12px;box-shadow:0 10px 30px rgba(40,25,15,.18)}#tour .ttip b{display:block;font:400 19px/1.4 "LXGW WenKai TC",serif;padding-right:36px}#tour .ttip p{margin:6px 0 10px;font-size:15px;line-height:1.7;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}#tour .tx{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--mute);font-size:20px}#tour .tfoot{display:flex;align-items:center;justify-content:space-between;gap:10px}#tour .tbtns{display:flex;align-items:center;gap:12px}#tour .tbtns .btn{min-height:44px;padding:0 20px;width:auto}#tour .tdots{display:flex;gap:6px}#tour .tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}#tour .tdots i.on{background:var(--warm)}@media(prefers-reduced-motion:reduce){#tour .tring{transition:none}}.recent{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;background:var(--calmbg);border-radius:16px;padding:6px 8px 6px 16px;margin:0 0 22px;font-size:15px;color:var(--ink)}.when.wxr{border-top:0;margin-top:0;padding-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .bp{display:flex;align-items:center;gap:10px}.bp input{width:96px;min-height:52px;text-align:center;font-size:22px;font-family:"LXGW WenKai TC",serif;padding:6px 8px;border-radius:16px;border:1px solid var(--line);background:var(--paper)}.bp .sl{font-size:24px;color:var(--mute)}.bp .u{font-size:14px;color:var(--mute)}
 .bpnote{margin-top:8px;font-size:15px;min-height:1.6em;color:var(--mute)}.bpnote .calm{color:var(--calm)}.bpnote .care{color:var(--ink)}.bpnote .sos{color:var(--sos);font-weight:500}
@@ -250,6 +250,7 @@ details.more .q{margin-top:18px}
   <div class="sec"><h2>什麼時候要看醫生</h2><div id="flagList"></div></div>
   <div class="sec"><h2>照顧自己</h2><div id="careList"></div></div>
   <div class="sec"><h2>認識頭痛</h2><div id="typeList"></div></div>
+  <div class="sec" style="text-align:center"><button class="sndbtn" id="tourAgain">再看一次使用導覽</button></div>
   <div class="sec"><details class="more"><summary>資料來源與版本</summary><div id="srcList" class="small"></div></details></div>
 </div></section>
 </main>
@@ -606,6 +607,32 @@ function wxCardLines(days){const st=wxStat(days);if(!st||st.stage==='waiting')re
   const main=st.stage==='none'?C.card_none:C.card_line.replace('{n}',st.n).replace('{k}',st.k)+(st.b!==null?C.card_base.replace('{b}',cheng(st.b,1)):'');
   return st.stage==='early'?[[main],[C.card_note,1]]:[[main]]}
 
+/* ---------- 使用導覽：只在使用者按「帶我看看」或從了解頁開啟時出現 ---------- */
+const TOUR=[
+  {sel:'#orb',h:'今天的狀態',t:'這是近 30 天的頭痛天數，輕點可以跟著呼吸。'},
+  {sel:'#plusBtn',h:'記一筆',t:'頭痛時按這裡，選痛幾分就能存。'},
+  {sel:'#painBtn',h:'正在頭痛嗎',t:'痛的當下，先來這裡。'},
+  {sel:'.tabbar a[data-v=report]',h:'摘要',t:'看診時打開這頁，或傳給醫生。'}];
+let tourI=-1;
+function tourEnd(){tourI=-1;$('#tour')?.remove();removeEventListener('resize',tourPlace);removeEventListener('scroll',tourPlace,true);S.profile.tourDone=true;saveProfile();if(view()==='today')renderHouse()}
+function tourStart(){if(view()!=='today'){location.hash='#today';setTimeout(tourStart,80);return}stopOrb(false);tourI=0;
+  const el=document.createElement('div');el.id='tour';el.innerHTML='<div class="tring"></div><div class="ttip" role="dialog" aria-modal="true" aria-labelledby="tourH" aria-describedby="tourT"><button class="tx" id="tourX" aria-label="關閉導覽">×</button><b id="tourH"></b><p id="tourT"></p><div class="tfoot"><span class="tdots" aria-hidden="true"></span><span class="tbtns"><button class="seedoc" id="tourPrev">上一步</button><button class="btn" id="tourNext">下一步</button></span></div></div>';
+  document.body.appendChild(el);addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,true);tourShow()}
+function tourShow(){const st=TOUR[tourI],t=$(st.sel);if(!t){tourEnd();return}
+  t.scrollIntoView({block:'center',behavior:'auto'});
+  $('#tourH').textContent=st.h;$('#tourT').textContent=st.t+(tourI===TOUR.length-1&&!S.entries.length?'想先試試看，可以點今天頁下方的「先看看範例」。':'');
+  $('#tour .tdots').innerHTML=TOUR.map((_,i)=>`<i class="${i<=tourI?'on':''}"></i>`).join('');
+  $('#tourPrev').hidden=tourI===0;$('#tourNext').textContent=tourI===TOUR.length-1?'完成':'下一步';
+  tourPlace();$('#tourNext').focus({preventScroll:true})}
+function tourPlace(){if(tourI<0)return;const t=$(TOUR[tourI].sel);if(!t)return;const r=t.getBoundingClientRect(),pad=8,ring=$('#tour .tring'),tip=$('#tour .ttip');
+  const round=t.id==='orb'||t.id==='plusBtn';const rr=t.id==='plusBtn'?$('#plusBtn .plus').getBoundingClientRect():r;
+  Object.assign(ring.style,{left:rr.left-pad+'px',top:rr.top-pad+'px',width:rr.width+pad*2+'px',height:rr.height+pad*2+'px',borderRadius:round?'50%':'24px'});
+  const vh=innerHeight,vw=innerWidth,tw=Math.min(320,vw-32);tip.style.width=tw+'px';
+  const left=Math.max(16,Math.min(vw-tw-16,rr.left+rr.width/2-tw/2));tip.style.left=left+'px';
+  const th=tip.offsetHeight;const below=rr.bottom+pad+14;const above=rr.top-pad-14-th;
+  tip.style.top=(rr.top+rr.height/2<vh/2&&below+th<vh-8?below:Math.max(12,above))+'px'}
+addEventListener('keydown',ev=>{if(tourI>=0&&ev.key==='Escape'){ev.preventDefault();tourEnd()}});
+
 /* ---------- 加到主畫面、備份提醒（一次只出現一張） ---------- */
 let A2HS=null;
 window.addEventListener('beforeinstallprompt',ev=>{ev.preventDefault();A2HS=ev;if(KB&&view()==='today')renderHouse()});
@@ -614,7 +641,8 @@ const STANDALONE=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const IS_IOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const realEntries=()=>S.entries.filter(e=>!e.sample);
 const daysSince=k=>Math.round((parseLocal(today())-parseLocal(k))/864e5);
-function houseCard(){if(window.claude||S.mode==='db')return null;const re=realEntries();if(!re.length)return null;const t=today();
+function houseCard(){if(!IN_APP&&!S.profile.tourDone&&!realEntries().length)return{id:'tour',title:'第一次來嗎？',body:'<p class="small" style="margin:6px 0 0">帶你看一下怎麼用，大約 20 秒。</p>',act:'<button class="btn" id="tourGo">帶我看看</button><button class="seedoc" id="tourSkip">直接開始</button>'};
+  if(window.claude||S.mode==='db')return null;const re=realEntries();if(!re.length)return null;const t=today();
   if(!IN_APP&&!STANDALONE()&&!(S.profile.a2hsUntil>=t)){
     if(A2HS)return{id:'a2hs',title:'加到主畫面，紀錄比較不會被清掉',body:'<p class="small" style="margin:6px 0 0">之後從主畫面點開就好，像一般 App。</p>',act:'<button class="btn" id="a2hsGo">加到主畫面</button><button class="seedoc" data-later="a2hs">下次再說</button>'};
     if(IS_IOS())return{id:'a2hs',title:'加到主畫面，紀錄比較不會被清掉',body:'<p class="small" style="margin:6px 0 0">iPhone 的 Safari 會清掉太久沒打開的網頁資料，加到主畫面就不會。</p><ol class="small"><li>點 Safari 的「分享」（方框加向上箭頭，有時在「⋯」裡）</li><li>選「加入主畫面」</li></ol>',act:'<button class="seedoc" data-later="a2hs-done">知道了</button>'}}
@@ -825,6 +853,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
     S.profile.customMeds=[...(S.profile.customMeds||[]),{id,name:n,moh_class:$('#cmClass').value,ingredients:[]}];saveProfile();
     const box=$('#form input[name=med]').closest('.chips');box.insertAdjacentHTML('beforeend',chip('med',id,esc(n),true,'checkbox'));$('#cmName').value='';$('#reliefBox').hidden=false;toast('已加入清單')}
   else if(b.id==='seeDoc'){S.profile.seeDocUntil=addDays(today(),KB.seeing_doctor_pause_days||30);saveProfile();render();toast('就醫提醒暫停 '+(KB.seeing_doctor_pause_days||30)+' 天')}
+  else if(b.id==='tourGo'||b.id==='tourAgain')tourStart();
+  else if(b.id==='tourSkip'){S.profile.tourDone=true;saveProfile();renderHouse()}
+  else if(b.id==='tourX')tourEnd();
+  else if(b.id==='tourPrev'){if(tourI>0){tourI--;tourShow()}}
+  else if(b.id==='tourNext'){if(tourI<TOUR.length-1){tourI++;tourShow()}else tourEnd()}
   else if(b.id==='a2hsGo'&&A2HS){const p=A2HS;A2HS=null;p.prompt();p.userChoice.then(c=>{if(c&&c.outcome==='accepted'){S.profile.a2hsUntil='9999-12-31';saveProfile()}render()}).catch(()=>render())}
   else if(b.dataset.later){const k=b.dataset.later;if(k==='a2hs-done')S.profile.a2hsUntil='9999-12-31';else if(k==='a2hs')S.profile.a2hsUntil=addDays(today(),14);else if(k==='backup')S.profile.backupUntil=addDays(today(),7);saveProfile();renderHouse()}
   else if(b.id==='bkGo'){location.hash='#report';setTimeout(()=>{const d=$('#exportJson')?.closest('details');if(d){d.open=true;d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}},60)}
