@@ -469,18 +469,23 @@ function buildTiming(){const{fa,fl}=LINKSEG,N=300,T=[0];let acc=0;
   LINKT=T.map(x=>x/acc)}
 const drawEase=t=>{if(!LINKT)buildTiming();const T=LINKT,N=T.length-1;let lo=0,hi=N;while(hi-lo>1){const m=(lo+hi)>>1;if(T[m]<t)lo=m;else hi=m}
   const f=(t-T[lo])/((T[hi]-T[lo])||1);return (lo+f)/N};
+const TRAIL_MS=2200;
+function trailRecede(){const mp=$('#olmP'),P=$('#olP');if(!mp)return;
+  if(RM()){setTimeout(()=>{if(linkLanded){P.style.transition='opacity .8s ease';P.style.opacity='0'}},1200);return}
+  const t0=performance.now();const step=now=>{if(!linkLanded)return;const t=Math.min(1,(now-t0)/TRAIL_MS),e=t*t*(3-2*t);mp.style.strokeDashoffset=String(-e);if(t<1)linkRaf=requestAnimationFrame(step)};
+  linkRaf=requestAnimationFrame(step)}
 function linkShow(){const s=$('#orbLink');if(!s)return;cancelAnimationFrame(linkRaf);linkLanded=false;s.classList.add('on');$('#featherLayer').classList.add('on');linkPlace();addEventListener('scroll',linkPlace,{passive:true});addEventListener('resize',linkPlace);
   const mp=$('#olmP'),f=$('#feather'),fr=$('#featherR'),path=$('#olP');
-  if(RM()){mp.style.strokeDashoffset='0';f.setAttribute('opacity','1');linkLanded=true;featherLand();return}
-  mp.style.strokeDashoffset='1';f.style.opacity='';f.setAttribute('opacity','1');const t0=performance.now();let angS=null;
+  if(RM()){mp.style.strokeDashoffset='0';path.style.transition='';path.style.opacity='';f.setAttribute('opacity','1');linkLanded=true;featherLand();trailRecede();return}
+  mp.style.strokeDashoffset='1';path.style.transition='';path.style.opacity='';f.style.opacity='';f.setAttribute('opacity','1');const t0=performance.now();let angS=null;
   const step=now=>{const t=Math.min(1,(now-t0)/DRAW_MS),e=drawEase(t);mp.style.strokeDashoffset=String(1-e);
     try{const L=path.getTotalLength(),pt=path.getPointAtLength(e*L),pt2=path.getPointAtLength(Math.min(L,e*L+10));
       const raw=Math.atan2(pt2.y-pt.y,pt2.x-pt.x)*180/Math.PI;if(angS==null)angS=raw;let dA=raw-angS;dA=((dA+540)%360)-180;angS+=dA*.08;const sway=Math.sin(t*Math.PI*3)*16,free=Math.sin((angS-90)*Math.PI/180)*22+sway,k=t<.85?0:Math.min(1,(t-.85)/.15);
       f.setAttribute('transform',`translate(${pt.x.toFixed(1)} ${(pt.y-5*k).toFixed(1)})`);fr.setAttribute('transform',`rotate(${(free*(1-k)+(-16)*k).toFixed(1)})`)}catch(err){}
     if(t<1){linkRaf=requestAnimationFrame(step);return}
-    linkLanded=true;featherLand();const pl=$('#plusBtn .plus');if(pl){pl.classList.remove('catch');pl.offsetWidth;pl.classList.add('catch');setTimeout(()=>pl.classList.remove('catch'),750)}};
+    linkLanded=true;featherLand();setTimeout(trailRecede,350);const pl=$('#plusBtn .plus');if(pl){pl.classList.remove('catch');pl.offsetWidth;pl.classList.add('catch');setTimeout(()=>pl.classList.remove('catch'),750)}};
   linkRaf=requestAnimationFrame(step)}
-function linkHide(){const s=$('#orbLink');if(!s)return;cancelAnimationFrame(linkRaf);linkLanded=false;s.classList.remove('on');$('#featherLayer').classList.remove('on');removeEventListener('scroll',linkPlace);removeEventListener('resize',linkPlace);setTimeout(()=>{if(!s.classList.contains('on')){$('#feather').setAttribute('opacity','0');$('#olmP').style.strokeDashoffset='1'}},650)}
+function linkHide(){const s=$('#orbLink');if(!s)return;cancelAnimationFrame(linkRaf);linkLanded=false;s.classList.remove('on');$('#featherLayer').classList.remove('on');removeEventListener('scroll',linkPlace);removeEventListener('resize',linkPlace);setTimeout(()=>{if(!s.classList.contains('on')){$('#feather').setAttribute('opacity','0');$('#olmP').style.strokeDashoffset='1';$('#olP').style.transition='';$('#olP').style.opacity=''}},650)}
 const plusGlow=(go,sec,gs)=>{const p=$('#plusBtn .plus');if(!p)return;if(go==null){p.classList.remove('glow');$('#plusBtn').classList.remove('lit');linkHide();return}if(go===0)linkHide();p.style.setProperty('--gt',sec+'s');p.style.setProperty('--go',go);p.style.setProperty('--gs',gs||1);p.classList.add('glow');$('#plusBtn').classList.toggle('lit',go>0)};
 function startOrb(){clearTimeout(B.after);if(!KB)return;const b=KB.ease_mode.breathing,o=$('#orb'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   B.on=true;B.round=0;ripple();Snd.start();o.className=orbBase()+' press';setTimeout(()=>o.classList.remove('press'),300);$('#orbHint').innerHTML='再點一下停止，或<b>按下方記一筆</b>';linkShow();if(still)plusGlow(.7,.6);
