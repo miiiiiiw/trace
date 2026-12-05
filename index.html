@@ -27,7 +27,7 @@ h1,h2,h3,.hand{font-family:"LXGW WenKai TC","Noto Sans TC",serif;font-weight:400
 h1{font-size:34px}h2{font-size:24px}h3{font-size:19px}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:2px solid var(--warm);outline-offset:3px}
-.col{max-width:600px;margin:0 auto;padding:28px 22px 140px}
+.col{max-width:600px;margin:0 auto;padding:28px 22px 160px}
 .mute{color:var(--mute)}.small{font-size:14px;line-height:1.7}
 .btn{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-size:16px}
 .btn.pri{background:var(--warm);border-color:transparent;color:var(--warmink);font-weight:500}
@@ -262,18 +262,18 @@ details.more .q{margin-top:18px}
 .tabbar a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6}
 .tabbar a svg{padding:3px 14px;border-radius:999px;box-sizing:content-box;transition:background .2s}
 .tabbar a[aria-current=page]{color:var(--ink);font-weight:500}.tabbar a[aria-current=page] svg{background:var(--soft);stroke:var(--ink);stroke-width:1.9}
-.plus{width:58px;height:58px;border-radius:50%;border:0;background:var(--warm);color:var(--warmink);font-size:30px;line-height:1;margin:0 10px;box-shadow:0 6px 18px color-mix(in srgb,var(--warm) 40%,transparent)}
+.plus{width:58px;height:58px;border-radius:50%;border:0;background:var(--warm);color:var(--warmink);font-size:30px;line-height:1;margin:0 10px;box-shadow:0 6px 18px color-mix(in srgb,var(--warm) 40%,transparent)}.plusc{display:grid;justify-items:center;align-content:end;gap:3px;border:0;background:none;padding:0;margin:0 6px;min-height:52px;padding-bottom:1px;color:var(--mute);font:13px/1.4 "Noto Sans TC",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}.plusc .plus{display:grid;place-items:center;margin:-34px 0 0;position:relative;top:-6px;box-shadow:0 0 0 5px var(--bg),0 8px 20px color-mix(in srgb,var(--warm) 38%,transparent);transition:transform .2s}.plusc:active .plus{transform:scale(.96)}@media(prefers-reduced-motion:reduce){.plusc .plus{transition:none}}
 body.nobar .tabbar{display:none}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(20,14,12,.6);display:flex;align-items:center;justify-content:center;padding:18px}
 .sheet[hidden]{display:none}
 .sheet .box{background:var(--paper);border-radius:26px;max-width:460px;width:100%;padding:26px}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:color-mix(in srgb,var(--ink) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--bg);padding:7px 16px;border-radius:999px;z-index:40;width:max-content;max-width:calc(100vw - 48px);font-size:14px;line-height:1.5;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.toast{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom));transform:translateX(-50%);background:color-mix(in srgb,var(--ink) 86%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--bg);padding:7px 16px;border-radius:999px;z-index:40;width:max-content;max-width:calc(100vw - 48px);font-size:14px;line-height:1.5;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .toast[hidden]{display:none}
 </style>
 <nav class="tabbar" aria-label="主要分頁"><div class="in">
   <a href="#today" data-v="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>今天</a>
   <a href="#history" data-v="history"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>紀錄</a>
-  <button class="plus" id="plusBtn" aria-label="記一筆">＋</button>
+  <button class="plusc" id="plusBtn" aria-label="記一筆"><span class="plus" aria-hidden="true">＋</span><span aria-hidden="true">記一筆</span></button>
   <a href="#report" data-v="report"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6v2.5H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg>摘要</a>
   <a href="#learn" data-v="learn"><svg viewBox="0 0 24 24"><path d="M4 5.5c2.5-1 5.5-1 8 .8 2.5-1.8 5.5-1.8 8-.8v13c-2.5-1-5.5-1-8 .8-2.5-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13.5"/></svg>了解</a>
 </div></nav>
