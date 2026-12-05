@@ -46,6 +46,7 @@ docs/illustration-brief.md 插畫製作說明（位置、規格、IP 角色規�
 HANDOFF.md          交接板（每次覆寫）
 manifest.webmanifest 加到主畫面用的設定（名稱、圖示、主題色）
 icons/              主畫面圖示（PIL 產生：杏桃圓＋亞麻底）
+img/                插圖（IP 角色，淺色／深色各一張 WebP）與分享連結預覽圖 og-image.jpg
 sw.js               離線機制：有網路一律抓新版，沒網路才用快取
 tools/hooks/        提交前自動跑 smoke test
 .nojekyll           讓 GitHub Pages 原樣提供檔案
@@ -60,6 +61,7 @@ tools/hooks/        提交前自動跑 smoke test
 - 顏色只用 `:root` 定義的 CSS 變數，深淺色模式都要能讀。外觀可在了解頁選「跟隨系統／淺色／深色」：存在 `localStorage` 的 `hd-theme`，`<head>` 裡的小段程式在畫面出現前就套用 `data-theme`（不閃）；新增深色樣式時，`@media(prefers-color-scheme:dark)` 與 `:root[data-theme=dark]` 兩處都要改。尊重 `prefers-reduced-motion`。
 - 天氣自動帶入：預設開啟。記一筆的時間下方有「地點　自動定位　改地點」，第一次儲存時才詢問定位（儲存前有一行說明）；關閉放在「改」的選單最後一項。只存縣市名稱與四捨五入到 0.1 度的座標；分享卡與傳出的文字**不放地點**。抓天氣不能擋住儲存：先存紀錄，再在背景補上天氣（`wx.pending`）。
 - 加到主畫面：manifest＋圖示＋meta，加上 `sw.js`。`sw.js` **只能是 network-first**（有網路一律向伺服器拿新檔並更新快取，失敗才用快取），只處理同網站的 GET；不要改成 cache-first，否則使用者會卡在舊版。在 Claude 預覽（`window.claude`）裡不註冊。
+- 插圖：一律用兩張 `<img class="art art-light|art-dark">`，由 CSS 同時依 `prefers-color-scheme` 與 `data-theme` 切換（只用 `<picture>` 會在手動切換時選錯）；`alt=""`、`aria-hidden`、寫死寬高、`loading="lazy"`（今天頁第一屏那張除外）。插圖不加進 `sw.js` 的 `CORE`。
 - 觸控目標：主要按鈕至少 44px、選項膠囊（`.chip`）38px、次要小膠囊與文字按鈕 36px，相鄰目標間距至少 8px。輸入框字級至少 16px。
 
 ## 知識庫 `kb.json` 規則
@@ -80,7 +82,7 @@ python tools/smoke_test.py
 # 或用本機 Chrome：CHROME=/usr/bin/google-chrome python tools/smoke_test.py
 ```
 
-測試涵蓋手機與電腦寬度、深淺色模式、首頁呼吸圓互動與水聲開關、記錄流程、緊急警訊、血壓危象、就醫提醒暫停、原生分享（模擬）、分享卡 10／30／90 天、LINE 內建瀏覽器提醒、「不太一樣」的就醫提醒、加到主畫面提示（iPhone 步驟與 Android 一鍵安裝，模擬）、備份提醒、天氣自動帶入（模擬定位與 Open-Meteo）、6 小時內重複記錄的提示、勾過的警訊出現在明細與摘要、提醒暫停、傳出文字的日期格式、沒網路時打開（離線機制）、位置與感覺複選與舊資料相容、選填單選題可取消與「可複選」標示、空狀態格式、使用導覽、呼吸時的 ＋ 光暈與連線、羽毛落地與軌跡沖淡、外觀切換。真正的分享選單只能在手機上確認。截圖在 `tools/shots/`（不進版控）。
+測試涵蓋手機與電腦寬度、深淺色模式、首頁呼吸圓互動與水聲開關、記錄流程、緊急警訊、血壓危象、就醫提醒暫停、原生分享（模擬）、分享卡 10／30／90 天、LINE 內建瀏覽器提醒、「不太一樣」的就醫提醒、加到主畫面提示（iPhone 步驟與 Android 一鍵安裝，模擬）、備份提醒、天氣自動帶入（模擬定位與 Open-Meteo）、6 小時內重複記錄的提示、勾過的警訊出現在明細與摘要、提醒暫停、傳出文字的日期格式、沒網路時打開（離線機制）、位置與感覺複選與舊資料相容、選填單選題可取消與「可複選」標示、空狀態格式、使用導覽、呼吸時的 ＋ 光暈與連線、羽毛落地與軌跡沖淡、外觀切換、插圖跟著深淺色切換、分享連結預覽圖。真正的分享選單只能在手機上確認。截圖在 `tools/shots/`（不進版控）。
 
 ## 部署
 

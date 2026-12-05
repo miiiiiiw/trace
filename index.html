@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>尋跡｜頭痛日記</title>
+<meta name="description" content="溫柔的頭痛日記：十秒記錄、看見規律、帶著紀錄去看醫生。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="尋跡｜頭痛日記">
+<meta property="og:description" content="溫柔的頭痛日記：十秒記錄、看見規律、帶著紀錄去看醫生。">
+<meta property="og:url" content="https://miiiiiiw.github.io/trace/">
+<meta property="og:image" content="https://miiiiiiw.github.io/trace/img/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://miiiiiiw.github.io/trace/img/og-image.jpg">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -68,7 +78,7 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 .say .saytour{font:14px/1 "Noto Sans TC",system-ui,sans-serif;letter-spacing:0;margin-top:6px}.say small{display:block;margin-top:4px;font:15px/1.7 "Noto Sans TC",system-ui,sans-serif;letter-spacing:0;color:var(--mute)}.say{text-align:center;font-family:"LXGW WenKai TC",serif;font-size:20px;line-height:1.7;letter-spacing:.02em;max-width:22em;margin:0 auto 26px;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .week{display:flex;justify-content:space-between;gap:6px;max-width:360px;margin:0 auto 6px}
 .wkey{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--mute);margin:0 0 30px}.wkey i{width:9px;height:9px;border-radius:50%;display:inline-block}
-.week button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);min-width:40px;min-height:48px}
+.week button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);min-width:0;flex:1 1 0;max-width:46px;min-height:48px}@media(max-width:340px){.week{gap:2px}}
 .dot{width:22px;height:22px;border-radius:50%;background:var(--line)}
 .dot.i1{background:var(--p1)}.dot.i2{background:var(--p2)}.dot.i3{background:var(--p3)}.dot.i4{background:var(--p4)}
 .dot.today{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--mute)}
@@ -91,6 +101,7 @@ details.why a{color:inherit}
 .srcs{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;line-height:1.6;color:color-mix(in srgb,var(--mute) 85%,var(--bg))}.srcs>*{display:block}.srcs>span:first-child{letter-spacing:.05em;margin-bottom:2px}.srcs a{text-decoration-color:color-mix(in srgb,var(--mute) 40%,transparent);text-underline-offset:2px}
 </style>
 <section class="view" id="v-today"><div class="col">
+  <div id="todayArt" aria-hidden="true"></div>
   <div class="inapp" id="inapp" hidden><b>目前是在 LINE 等 App 裡打開的</b><p>App 內建的視窗可能會清掉紀錄，也沒辦法分享圖片。請改用手機的瀏覽器開啟，再加入主畫面。</p><a class="btn pri" id="openExt" href="#">用瀏覽器開啟</a><p class="small" style="margin:10px 0 0">如果按了沒反應：點右上角「⋯」，選「用預設瀏覽器開啟」。</p></div>
   <div class="hello"><h1 id="hi">你好</h1><div class="d" id="dateLine"></div></div>
   <div class="orbwrap" id="orbWrap"><div class="orb" id="orb" role="button" tabindex="0"><div><div class="n" id="orbN">0</div><div class="l" id="orbL">近 30 天頭痛天數</div></div></div></div>
@@ -136,6 +147,7 @@ details.why a{color:inherit}
   <div class="step"><h2><span class="no">2</span>如果需要吃藥</h2><div id="easeMed"></div></div>
   <div class="step"><h2><span class="no">3</span>出現這些情況，請立刻就醫</h2><div class="sosline" id="easeSos"></div></div>
   <div class="step"><button class="btn pri wide" data-go="log">記下這次頭痛</button></div>
+  <div class="artbox" aria-hidden="true"><img class="art art-light" src="img/ease-room-light.webp" alt="" aria-hidden="true" width="280" height="158" loading="lazy"><img class="art art-dark" src="img/ease-room-dark.webp" alt="" aria-hidden="true" width="280" height="158" loading="lazy"></div>
 </div></section>
 
 <!-- ============ 記一筆 ============ -->
@@ -150,7 +162,7 @@ details.why a{color:inherit}
 .scale input:focus-visible+span{outline:2px solid var(--warm);outline-offset:2px}
 .scaleword{margin-top:10px;font-size:15px;color:var(--mute);min-height:1.8em}.scaleword b{font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:20px;color:var(--ink);margin-right:8px}
 .bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;margin-top:8px;font-size:12px;color:var(--mute);text-align:center}.bands span{border-top:3px solid;padding-top:3px;border-radius:2px}
-.when{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute)}.when b{font-weight:400;color:var(--ink);margin-left:10px}.kv .flg{color:var(--ink);font-weight:500}.kv .flg.em{color:var(--sos)}.ent .flg,.si .flg{color:var(--ink);font-weight:500}.ent .flg.em,.si .flg.em{color:var(--sos)}#tour{position:fixed;inset:0;z-index:60}#tour{opacity:0;transition:opacity .3s ease}#tour.on{opacity:1}#tour .tring{position:fixed;box-shadow:0 0 0 3px var(--warm),0 0 0 9999px var(--scrim);pointer-events:none}#tour.ready .tring{transition:left .4s cubic-bezier(.22,.61,.36,1),top .4s cubic-bezier(.22,.61,.36,1),width .4s cubic-bezier(.22,.61,.36,1),height .4s cubic-bezier(.22,.61,.36,1),border-radius .4s ease}#tour .ttip{transition:opacity .2s ease,transform .2s ease}#tour .ttip.out{opacity:0;transform:translateY(4px);pointer-events:none}#tour .ttip{position:fixed;background:var(--paper);color:var(--ink);border-radius:20px;padding:16px 18px 12px;box-shadow:0 10px 30px rgba(40,25,15,.18)}#tour .ttip b{display:block;font:400 19px/1.4 "LXGW WenKai TC",serif;padding-right:36px}#tour .ttip p{margin:6px 0 10px;font-size:15px;line-height:1.7;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}#tour .tx{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--mute);font-size:20px}#tour .tfoot{display:flex;align-items:center;justify-content:space-between;gap:10px}#tour .tbtns{display:flex;align-items:center;gap:12px}#tour .tbtns .btn{min-height:44px;padding:0 20px;width:auto}#tour #tourAct{width:100%;margin:0 0 12px}#tour .tdots{display:flex;gap:6px}#tour .tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}#tour .tdots i.on{background:var(--warm)}@media(prefers-reduced-motion:reduce){#tour{transition:opacity .12s linear}#tour.ready .tring{transition:none}#tour .ttip{transition:opacity .12s linear}#tour .ttip.out{transform:none}}.recent{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;background:var(--calmbg);border-radius:16px;padding:6px 8px 6px 16px;margin:0 0 22px;font-size:15px;color:var(--ink)}.when.wxr{border-top:0;margin-top:0;padding-top:0}
+.when{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute)}.when b{font-weight:400;color:var(--ink);margin-left:10px}.kv .flg{color:var(--ink);font-weight:500}.kv .flg.em{color:var(--sos)}.ent .flg,.si .flg{color:var(--ink);font-weight:500}.ent .flg.em,.si .flg.em{color:var(--sos)}#tour{position:fixed;inset:0;z-index:60}#tour{opacity:0;transition:opacity .3s ease}#tour.on{opacity:1}#tour .tring{position:fixed;box-shadow:0 0 0 3px var(--warm),0 0 0 9999px var(--scrim);pointer-events:none}#tour.ready .tring{transition:left .4s cubic-bezier(.22,.61,.36,1),top .4s cubic-bezier(.22,.61,.36,1),width .4s cubic-bezier(.22,.61,.36,1),height .4s cubic-bezier(.22,.61,.36,1),border-radius .4s ease}#tour .ttip{transition:opacity .2s ease,transform .2s ease}#tour .ttip.out{opacity:0;transform:translateY(4px);pointer-events:none}#tour .ttip{position:fixed;background:var(--paper);color:var(--ink);border-radius:20px;padding:16px 18px 12px;box-shadow:0 10px 30px rgba(40,25,15,.18)}#tour .ttip b{display:block;font:400 19px/1.4 "LXGW WenKai TC",serif;padding-right:36px}#tour .ttip p{margin:6px 0 10px;font-size:15px;line-height:1.7;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}#tour .tx{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:var(--mute);font-size:20px}#tour .tfoot{display:flex;align-items:center;justify-content:space-between;gap:10px}#tour .tbtns{display:flex;align-items:center;gap:12px}#tour .tbtns .btn{min-height:44px;padding:0 20px;width:auto}#tour #tourAct{width:100%;margin:0 0 12px}#tour .tdots{display:flex;gap:6px}#tour .tdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}#tour .tdots i.on{background:var(--warm)}@media(prefers-reduced-motion:reduce){#tour{transition:opacity .12s linear}#tour.ready .tring{transition:none}#tour .ttip{transition:opacity .12s linear}#tour .ttip.out{transform:none}}.art{display:block;max-width:100%;height:auto;pointer-events:none;user-select:none}.art-dark{display:none}:root[data-theme=dark] .art-light{display:none}:root[data-theme=dark] .art-dark{display:block}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .art-light{display:none}:root:not([data-theme=light]) .art-dark{display:block}}#v-today .col{position:relative}#todayArt{position:absolute;right:18px;top:14px;width:104px;pointer-events:none}.ent.none .art{flex:none;align-self:center;margin:-4px 0 -4px -6px}.ent.none>div:not(.acts){flex:1}.ent.none .meta{text-wrap:balance}.empty .art{margin:0 auto 6px}.artbox{margin:32px auto 0;width:280px;max-width:100%}.artbox.learn{margin:16px auto 8px}.recent{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;background:var(--calmbg);border-radius:16px;padding:6px 8px 6px 16px;margin:0 0 22px;font-size:15px;color:var(--ink)}.when.wxr{border-top:0;margin-top:0;padding-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .bp{display:flex;align-items:center;gap:10px}.bp input{width:96px;min-height:52px;text-align:center;font-size:22px;font-family:"LXGW WenKai TC",serif;padding:6px 8px;border-radius:16px;border:1px solid var(--line);background:var(--paper)}.bp .sl{font-size:24px;color:var(--mute)}.bp .u{font-size:14px;color:var(--mute)}
 .bpnote{margin-top:8px;font-size:15px;min-height:1.6em;color:var(--mute)}.bpnote .calm{color:var(--calm)}.bpnote .care{color:var(--ink)}.bpnote .sos{color:var(--sos);font-weight:500}
@@ -244,6 +256,7 @@ details.more .q{margin-top:18px}
   <h1>了解</h1>
   <p class="mute" style="margin:6px 0 0">想多知道一點的時候再來看。每一項都可以點開看原因和出處。</p>
   <button class="seedoc" id="tourAgain" style="margin-top:4px;font-size:14px">怎麼使用尋跡？看看導覽</button>
+  <div class="artbox learn" aria-hidden="true"><img class="art art-light" src="img/learn-reading-light.webp" alt="" aria-hidden="true" width="280" height="158" loading="lazy"><img class="art art-dark" src="img/learn-reading-dark.webp" alt="" aria-hidden="true" width="280" height="158" loading="lazy"></div>
   <div class="sec"><h2>我的狀況</h2><p class="small mute">勾選後，下面的藥物建議會自動幫你過濾。只需要設定一次。</p>
     <div class="chips" id="contraChips"></div>
     <details class="why"><summary>其他需要讓醫生知道的狀況</summary><div class="in"><p style="margin:0 0 8px">這些狀況本身就值得請醫師評估，勾選後「今天」會溫和地提醒你。</p><div class="chips" id="bgChips"></div></div></details>
@@ -410,6 +423,7 @@ function renderToday(m){const h=new Date().getHours();
   const paused=pausedUntil();const all=notices(m),ns=all.filter(n=>!(paused&&n.pause)).slice(0,2);
   const firstP=ns.find(n=>n.pause);$('#notes').innerHTML=ns.map(n=>`<div class="note ${n.kind}"><span class="nt">${esc(n.title).replace(/(\d) (?=[\u4e00-\u9fff])/g,'$1\u00a0')}</span><div class="nact">${why(n.more,n.src)}${n===firstP?'<button class="seedoc" id="seeDoc">我已經在看醫生了</button>':''}</div></div>`).join('')+
     (paused&&all.some(n=>n.pause)?`<p class="small mute" style="text-align:center;margin:6px 0 0">就醫提醒暫停到 ${+paused.slice(5,7)} 月 ${+paused.slice(8)} 日<button class="seedoc" id="resumeDoc" style="margin-left:6px">恢復</button></p>`:'');
+  $('#todayArt').innerHTML=S.entries.length?'':art('empty-first',104,104,false);
   renderHouse();
   const hasS=S.entries.some(e=>e.sample);
   $('#sampleBox').innerHTML=hasS?'<span class="minirow">目前包含範例資料<button class="sndbtn" id="clearSample">清除範例</button></span>':(!S.entries.length?'<button class="sndbtn" id="loadSample">先看看範例</button>':'');
@@ -538,6 +552,7 @@ function renderEase(m){
 
 /* ---------- 記一筆 ---------- */
 const F=id=>KB.diary_fields.find(f=>f.id===id);
+const art=(n,w,h,lazy=true)=>['light','dark'].map(m=>`<img class="art art-${m}" src="img/${n}-${m}.webp" alt="" aria-hidden="true" width="${w}" height="${h}"${lazy?' loading="lazy"':''}>`).join('');
 const hint=t=>`<span class="lhint">${t}</span>`;
 const chip=(name,val,label,checked,type='radio',cls='')=>`<label class="chip ${cls}"><input type="${type}" name="${name}" value="${esc(val)}"${checked?' checked':''}><span>${label}</span></label>`;
 const WORD=n=>{const f=F('intensity');return`${n}　${f.anchors[n]}`};const WHY=n=>F('intensity').anchors_detail[n];
@@ -764,7 +779,7 @@ function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle')
   const avg=inMonth.length?(inMonth.reduce((s,e)=>s+(+e.intensity||0),0)/inMonth.length).toFixed(1):'–';
   $('#trio').innerHTML=`<div><b>${hd}</b><span>頭痛天數</span></div><div><b>${md}</b><span>吃藥天數</span></div><div><b>${avg}${inMonth.length?'<small style="font-size:15px;color:var(--mute)"> /10</small>':''}</b><span>平均疼痛程度</span></div>`;
   const es=S.entries.filter(e=>ekey(e)===S.sel).sort((a,b)=>a.start_time<b.start_time?-1:1);const[,sm,sd]=S.sel.split('-');
-  $('#dayList').innerHTML=`<h3 style="margin-bottom:10px">${+sm} 月 ${+sd} 日</h3>`+(es.length?es.map(entHtml).join(''):`<div class="ent none"><div><span class="hand" style="font-size:20px">這天沒有頭痛。</span><div class="meta">如果其實有痛，可以補記。</div></div><div class="acts"><button data-addday="${S.sel}">補記一筆</button></div></div>`);
+  $('#dayList').innerHTML=`<h3 style="margin-bottom:10px">${+sm} 月 ${+sd} 日</h3>`+(es.length?es.map(entHtml).join(''):`<div class="ent none">${art('no-headache',64,64)}<div><span class="hand" style="font-size:20px">這天沒有頭痛。</span><div class="meta">如果其實有痛，可以補記。</div></div><div class="acts"><button data-addday="${S.sel}">補記一筆</button></div></div>`);
   renderObserve();
 }
 const dTxt=st=>{st=String(st);const d=parseLocal(st);return`${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）${st.slice(11,16)}`};
@@ -798,7 +813,7 @@ function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.re
 function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=backupLine();
   $('#periodChips').innerHTML=[10,30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
   const has=!!r.es.length;$('#shareBox').hidden=!has;$('#shareNote').hidden=!has;
-  if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML=`<div class="empty"><b>這段期間還沒有紀錄。</b><span>${S.entries.length?'換成較長的期間看看。':'下次頭痛時，按下方「記一筆」就好。'}</span></div>`;return}
+  if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML=`<div class="empty">${art('empty-first',200,200)}<b>這段期間還沒有紀錄。</b><span>${S.entries.length?'換成較長的期間看看。':'下次頭痛時，按下方「記一筆」就好。'}</span></div>`;return}
   buildCard(r);
   const line=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
   $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>

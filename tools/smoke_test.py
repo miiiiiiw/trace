@@ -48,6 +48,7 @@ async def run(p, width, scheme):
     await pg.wait_for_timeout(700)
     check(await pg.is_visible("#orb"), "今天頁顯示呼吸圓")
     check(await pg.locator("#say small").count() == 1 and "記一筆" in await pg.inner_text("#say"), "沒有紀錄時，今天頁是「狀態＋下一步」兩行")
+    check(await pg.locator("#todayArt img.art").count() == 2, "沒有紀錄時，今天頁標題旁有插圖")
     await pg.goto(URL + "#report")
     await pg.wait_for_timeout(300)
     check(not await pg.is_visible("#cardBox") and not await pg.is_visible("#shareBox") and "記一筆" in await pg.inner_text("#reportOut"), "沒有紀錄時摘要頁不顯示分享卡與分享按鈕")
@@ -631,9 +632,14 @@ async def theme(p):
     await pg.wait_for_timeout(400)
     check(await pg.evaluate("document.documentElement.dataset.theme") == "dark" and await pg.is_checked('input[name=theme][value="dark"]'), "重新打開仍是深色")
     check(await pg.evaluate("document.querySelector('meta[name=theme-color]').content") == "#1d1917", "狀態列顏色跟著變深")
+    vis = "[...document.querySelectorAll('#v-learn img.art')].filter(i=>getComputedStyle(i).display!=='none').map(i=>i.getAttribute('src'))"
+    check(await pg.evaluate(vis) == ["img/learn-reading-dark.webp"], "手動選深色時，插圖換成深色版")
     await pg.locator('label.chip:has(input[name=theme][value="system"])').click()
     await pg.wait_for_timeout(900)
     check(await pg.evaluate("document.documentElement.dataset.theme") is None and await pg.evaluate(bg) == light, "改回「跟隨系統」恢復淺色")
+    check(await pg.evaluate(vis) == ["img/learn-reading-light.webp"], "跟隨系統（淺色）時顯示淺色版插圖")
+    og = await pg.evaluate("document.querySelector('meta[property=\"og:image\"]')?.content||''")
+    check(og.endswith("/img/og-image.jpg") and og.startswith("https://"), "有分享連結預覽圖（完整網址）")
     check(not errors, f"沒有 JS 錯誤 {errors}")
     await browser.close()
 
