@@ -58,16 +58,24 @@
 
 ## 5. 檔案規格
 
-- 放在 `img/`。檔名：`img/empty-first.svg`、`img/no-headache.svg`、`img/ease-room.svg`、`img/care-dark_quiet_rest.svg`、`img/care-cold_compress.svg`、`img/care-warm_compress.svg`、`img/care-relaxation.svg`、`img/saved.svg`（照 self_care 的 id 命名）。
-- 格式優先順序：
-  1. **SVG**（最好）：顏色用 `currentColor` 或 CSS 變數，深淺色自動切換，不用做兩份。
-  2. 點陣圖：透明背景 PNG 或 WebP，提供顯示尺寸的 2 倍與 3 倍；深淺色各一份（`-light`／`-dark`），用 `<picture>` 搭配 `prefers-color-scheme` 切換。
-- 檔案大小：每張 40 KB 以內，全部加起來 250 KB 以內（使用者常在手機、可能訊號不好）。
-- 不要放外部連結的圖片，全部放進 repo（離線機制才會一起快取）。
+插畫預計用**生圖模型**產生，所以以點陣圖為主，不限定 SVG。
+
+- 放在 `img/`。檔名（照位置與 self_care 的 id）：`empty-first`、`no-headache`、`ease-room`、`care-dark_quiet_rest`、`care-cold_compress`、`care-warm_compress`、`care-relaxation`、`saved`，後面加上 `-light`／`-dark` 與副檔名，例如 `img/ease-room-light.webp`。
+- 格式：**WebP**（首選，檔案小）或 PNG，**透明背景**。生圖模型多半產不出真正的透明背景，產出後要另外去背，邊緣保留柔和、不要有白邊或殘留的底色。
+- 解析度：輸出顯示尺寸的 **3 倍**（例如顯示 200px 寬就輸出 600px 寬），讓高解析度手機也清楚；小圖示（20～40px）輸出 120px 即可。
+- 深淺色：
+  - 建議各做一份（`-light`、`-dark`），深色版的線條改用淺墨色、整體降低亮度，避免在深色背景上變成亮白一塊。
+  - 如果只想做一份：主體要用中間調、不能有大面積的白或淺色底，並在兩種模式都截圖確認。
+- 檔案大小：大圖（位置 1、3）每張 120 KB 以內，其他每張 40 KB 以內，全部加起來 500 KB 以內（使用者常在手機上、訊號可能不好）。
+- 要是之後改用 SVG 也可以（向量檔可以用 `currentColor` 自動切換深淺色），但不是必要條件。
+- 不要連結外部網址的圖片，全部放進 repo（離線機制才會一起快取）。
+- 主畫面圖示（選做）照 `icons/` 現有的檔名與尺寸輸出 PNG，不透明背景（底色用亞麻 `#f6f0e8`）。
 
 ## 6. 放進頁面的規則
 
 - 插畫是裝飾：`<img alt="" aria-hidden="true">`，不要讓讀屏念出來。
+- 深淺色兩份時用 `<picture>`：`<source srcset="img/x-dark.webp" media="(prefers-color-scheme: dark)">`；同時記得頁面也有手動的 `data-theme`，要一起處理（例如用 CSS 依 `:root[data-theme=dark]` 切換顯示）。
+- 一定要寫 `width`／`height`（或 CSS `aspect-ratio`），避免圖片載入時版面跳動；加 `loading="lazy"`（第一屏的除外）。
 - 不能改變版面的固定位置（肌肉記憶）：底部列、＋ 的位置、每頁的主要動作都不能被推走或擋住。
 - 不能讓手機寬度（390px）出現橫向捲動。
 - 不能變成可點的東西，也不能遮住任何按鈕。
@@ -80,7 +88,7 @@
 - [ ] 看 `tools/shots/` 的截圖：390 淺色、390 深色、1280 淺色都正常，插畫不搶過文字與主要按鈕
 - [ ] 深色模式下插畫不會變成亮白一塊
 - [ ] 沒有紅色、紫色、疼痛等級色
-- [ ] 每張檔案大小符合第 5 節
+- [ ] 每張檔案大小、解析度符合第 5 節；去背乾淨，沒有白邊
 - [ ] 角色是使用者提供的 IP，狀態都是休息或陪伴，沒有痛苦表情
 - [ ] `docs/decisions.md` 追加一條（放了哪些、為什麼）；覆寫 `HANDOFF.md`
 - [ ] 同步 Claude 預覽頁（審稿用）
@@ -93,9 +101,13 @@
 A quiet, hand-drawn illustration for a gentle headache diary app.
 {角色描述}, resting calmly — {該位置的內容方向}.
 Soft rounded lines, slightly uneven edges, subtle paper grain texture, lots of empty space,
-small subject, no text, no faces in pain, no red, no purple.
+small subject, no text, no letters, no faces in pain, no red, no purple, no green.
 Palette only: linen #f6f0e8, warm ink #3b3330, muted ink #857770, apricot #e39b78,
-pale apricot #f5e3d6, soft sunlight #fbf1dc. Transparent background. Calm, warm, breathing feeling.
+pale apricot #f5e3d6, soft sunlight #fbf1dc. Plain flat background (to be removed later).
+Calm, warm, breathing feeling. Square / 3:2 / 16:9 composition as needed.
 ```
 
-產出後一定要人工檢查色票與角色一致性，再依第 5 節轉成正式檔案。
+深色版可以在同一段後面加：`Dark mode version: deep linen background #1d1917, light warm ink #efe6dd, dimmer and softer overall.`
+
+- 同一個角色在不同張要保持一致：如果模型支援參考圖，一律附上使用者提供的角色設定圖。
+- 產出後一定要人工檢查色票、角色一致性、有沒有出現文字或怪異的手指等瑕疵，再依第 5 節去背、縮放、轉成 WebP。
