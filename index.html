@@ -200,7 +200,7 @@ details.more .q{margin-top:18px}
 .ent{background:var(--paper);border-radius:18px;padding:14px 18px;margin-bottom:10px;display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
 .ent .meta{font-size:14px;color:var(--mute)}.ent.none{background:var(--calmbg);border:1px dashed color-mix(in srgb,var(--calm) 45%,transparent);align-items:center}.ent.none .hand{color:var(--calm)}.ent .acts{display:flex;gap:4px;flex:none}
 .ent .acts button{border:0;background:none;color:var(--link);min-height:40px;padding:0 8px;font-size:14px}.ent .acts button[data-del]{color:var(--mute)}
-.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.empty{text-align:center;padding:30px 10px;color:var(--mute);display:grid;gap:6px;justify-items:center}.empty b{font:400 20px/1.6 "LXGW WenKai TC",serif;color:var(--ink)}.empty span{font-size:15px;text-wrap:balance;word-break:keep-all}
 .bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--warm);border-radius:6px}
 </style>
 <section class="view" id="v-history" hidden><div class="col">
@@ -666,7 +666,7 @@ function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.re
 function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=backupLine();
   $('#periodChips').innerHTML=[10,30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
   const has=!!r.es.length;$('#shareBox').hidden=!has;$('#shareNote').hidden=!has;
-  if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML=`<div class="empty">這段期間沒有紀錄。${S.entries.length?'可以換成較長的期間看看。':'下次頭痛時，按下方「記一筆」就好。'}</div>`;return}
+  if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML=`<div class="empty"><b>這段期間還沒有紀錄</b><span>${S.entries.length?'換成較長的期間看看':'下次頭痛時，按下方「記一筆」就好'}</span></div>`;return}
   buildCard(r);
   const line=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
   $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
