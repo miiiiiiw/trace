@@ -64,7 +64,7 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 .orb.notice{--o1:#f6cdb2;--o2:#e39b78}.orb.care{--o1:#f2c0b2;--o2:#d27f6d}
 .orb .n{font-family:"LXGW WenKai TC",serif;font-size:64px;line-height:1}.orb .l{font-size:15px}
 @keyframes breathe{0%,100%{transform:scale(1)}40%{transform:scale(1.06)}}
-.say small{display:block;margin-top:4px;font:15px/1.7 "Noto Sans TC",system-ui,sans-serif;letter-spacing:0;color:var(--mute)}.say{text-align:center;font-family:"LXGW WenKai TC",serif;font-size:20px;line-height:1.7;letter-spacing:.02em;max-width:22em;margin:0 auto 26px;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+.say .saytour{font:14px/1 "Noto Sans TC",system-ui,sans-serif;letter-spacing:0;margin-top:6px}.say small{display:block;margin-top:4px;font:15px/1.7 "Noto Sans TC",system-ui,sans-serif;letter-spacing:0;color:var(--mute)}.say{text-align:center;font-family:"LXGW WenKai TC",serif;font-size:20px;line-height:1.7;letter-spacing:.02em;max-width:22em;margin:0 auto 26px;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 .week{display:flex;justify-content:space-between;gap:6px;max-width:360px;margin:0 auto 6px}
 .wkey{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--mute);margin:0 0 30px}.wkey i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .week button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;font-size:13px;color:var(--mute);min-width:40px;min-height:48px}
@@ -399,7 +399,7 @@ function renderToday(m){const h=new Date().getHours();
   $('#hi').textContent=h<5?'夜深了':h<11?'早安':h<14?'午安':h<18?'下午好':'晚安';
   const d=new Date();$('#dateLine').textContent=`${d.getMonth()+1} 月 ${d.getDate()} 日　星期${'日一二三四五六'[d.getDay()]}`;
   Snd.sync();  const lv=level(m);S.orbLv=lv;S.orbN=m.headache_days_30d;if(!B.on){const orb=$('#orb');orb.className='orb'+(lv==='calm'?'':' '+lv);$('#orbN').textContent=m.headache_days_30d;
-  orb.setAttribute('aria-label',`近 30 天頭痛 ${m.headache_days_30d} 天。輕點，一起呼吸三次`)}{const sv=sentence(m,lv);$('#say').innerHTML=Array.isArray(sv)?`${esc(sv[0])}<small>${esc(sv[1])}</small>`:esc(sv)}
+  orb.setAttribute('aria-label',`近 30 天頭痛 ${m.headache_days_30d} 天。輕點，一起呼吸三次`)}{const sv=sentence(m,lv);$('#say').innerHTML=Array.isArray(sv)?`${esc(sv[0])}<small>${esc(sv[1])}</small>${!IN_APP&&!S.profile.tourDone?'<button class="seedoc saytour" id="tourGo">第一次用？看看怎麼用</button>':''}`:esc(sv)}
   const t=today();let w='';for(let i=6;i>=0;i--){const k=addDays(t,-i);const mx=Math.max(0,...S.entries.filter(e=>ekey(e)===k).map(e=>+e.intensity||0));const lvl=LV(mx);
     w+=`<button data-day="${k}" aria-label="${+k.slice(5,7)} 月 ${+k.slice(8)} 日${mx?`，最痛 ${mx} 分`:'，沒有頭痛'}"><i class="dot${lvl?' i'+lvl:''}${i===0?' today':''}"></i>${'日一二三四五六'[parseLocal(k).getDay()]}</button>`}
   $('#week').innerHTML=w;
@@ -614,7 +614,7 @@ const TOUR=[
   {sel:'#painBtn',h:'正在頭痛嗎',t:'痛的當下，先來這裡。'},
   {sel:'.tabbar a[data-v=report]',h:'摘要',t:'看診時打開這頁，或傳給醫生。'}];
 let tourI=-1;
-function tourEnd(){tourI=-1;$('#tour')?.remove();removeEventListener('resize',tourPlace);removeEventListener('scroll',tourPlace,true);S.profile.tourDone=true;saveProfile();if(view()==='today')renderHouse()}
+function tourEnd(){tourI=-1;$('#tour')?.remove();removeEventListener('resize',tourPlace);removeEventListener('scroll',tourPlace,true);S.profile.tourDone=true;saveProfile();if(view()==='today')render()}
 function tourStart(){if(view()!=='today'){location.hash='#today';setTimeout(tourStart,80);return}stopOrb(false);tourI=0;
   const el=document.createElement('div');el.id='tour';el.innerHTML='<div class="tring"></div><div class="ttip" role="dialog" aria-modal="true" aria-labelledby="tourH" aria-describedby="tourT"><button class="tx" id="tourX" aria-label="關閉導覽">×</button><b id="tourH"></b><p id="tourT"></p><div class="tfoot"><span class="tdots" aria-hidden="true"></span><span class="tbtns"><button class="seedoc" id="tourPrev">上一步</button><button class="btn" id="tourNext">下一步</button></span></div></div>';
   document.body.appendChild(el);addEventListener('resize',tourPlace);addEventListener('scroll',tourPlace,true);tourShow()}
@@ -641,7 +641,7 @@ const STANDALONE=()=>matchMedia('(display-mode: standalone)').matches||navigator
 const IS_IOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const realEntries=()=>S.entries.filter(e=>!e.sample);
 const daysSince=k=>Math.round((parseLocal(today())-parseLocal(k))/864e5);
-function houseCard(){if(!IN_APP&&!S.profile.tourDone&&!realEntries().length)return{id:'tour',title:'第一次來嗎？',body:'<p class="small" style="margin:6px 0 0">帶你看一下怎麼用，大約 20 秒。</p>',act:'<button class="btn" id="tourGo">帶我看看</button><button class="seedoc" id="tourSkip">直接開始</button>'};
+function houseCard(){
   if(window.claude||S.mode==='db')return null;const re=realEntries();if(!re.length)return null;const t=today();
   if(!IN_APP&&!STANDALONE()&&!(S.profile.a2hsUntil>=t)){
     if(A2HS)return{id:'a2hs',title:'加到主畫面，紀錄比較不會被清掉',body:'<p class="small" style="margin:6px 0 0">之後從主畫面點開就好，像一般 App。</p>',act:'<button class="btn" id="a2hsGo">加到主畫面</button><button class="seedoc" data-later="a2hs">下次再說</button>'};
