@@ -611,6 +611,33 @@ async def breath(p):
     await browser.close()
 
 
+async def theme(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[外觀切換]")
+    ctx = await browser.new_context(viewport={"width": 390, "height": 760}, color_scheme="light")
+    pg = await ctx.new_page()
+    errors = []
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    await pg.goto(URL + "#learn")
+    await pg.wait_for_timeout(500)
+    check(await pg.is_checked('input[name=theme][value="system"]'), "預設是「跟隨系統」")
+    bg = "getComputedStyle(document.body).backgroundColor"
+    light = await pg.evaluate(bg)
+    await pg.locator('label.chip:has(input[name=theme][value="dark"])').click()
+    await pg.wait_for_timeout(200)
+    check(await pg.evaluate("document.documentElement.dataset.theme") == "dark" and await pg.evaluate(bg) != light, "選「深色」後整頁變深色")
+    await pg.reload()
+    await pg.wait_for_timeout(400)
+    check(await pg.evaluate("document.documentElement.dataset.theme") == "dark" and await pg.is_checked('input[name=theme][value="dark"]'), "重新打開仍是深色")
+    check(await pg.evaluate("document.querySelector('meta[name=theme-color]').content") == "#1d1917", "狀態列顏色跟著變深")
+    await pg.locator('label.chip:has(input[name=theme][value="system"])').click()
+    await pg.wait_for_timeout(900)
+    check(await pg.evaluate("document.documentElement.dataset.theme") is None and await pg.evaluate(bg) == light, "改回「跟隨系統」恢復淺色")
+    check(not errors, f"沒有 JS 錯誤 {errors}")
+    await browser.close()
+
+
 async def main():
     SHOTS.mkdir(parents=True, exist_ok=True)
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", str(ROOT)],
@@ -627,6 +654,7 @@ async def main():
             await multiselect(p)
             await tour(p)
             await breath(p)
+            await theme(p)
     finally:
         srv.terminate()
     print("\n" + ("全部通過" if not failures else f"{len(failures)} 項失敗"))

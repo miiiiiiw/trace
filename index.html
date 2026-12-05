@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="尋跡"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f6f0e8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1d1917" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem("hd-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=t==="dark"?"#1d1917":"#f6f0e8"})}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -251,6 +252,7 @@ details.more .q{margin-top:18px}
   <div class="sec"><h2>什麼時候要看醫生</h2><div id="flagList"></div></div>
   <div class="sec"><h2>照顧自己</h2><div id="careList"></div></div>
   <div class="sec"><h2>認識頭痛</h2><div id="typeList"></div></div>
+  <div class="sec"><h2>外觀</h2><div class="chips" id="themeChips" role="radiogroup" aria-label="外觀"></div><p class="small mute" style="margin:8px 0 0">晚上怕光時可以單獨把這裡調暗。分享卡固定是淺色。</p></div>
   <div class="sec"><details class="more"><summary>資料來源與版本</summary><div id="srcList" class="small"></div></details></div>
 </div></section>
 </main>
@@ -672,6 +674,14 @@ function wxCardLines(days){const st=wxStat(days);if(!st||st.stage==='waiting')re
   const main=st.stage==='none'?C.card_none:C.card_line.replace('{n}',st.n).replace('{k}',st.k)+(st.b!==null?C.card_base.replace('{b}',cheng(st.b,1)):'');
   return st.stage==='early'?[[main],[C.card_note,1]]:[[main]]}
 
+/* ---------- 外觀：跟隨系統／淺色／深色 ---------- */
+const THEMES=[['system','跟隨系統'],['light','淺色'],['dark','深色']];
+function curTheme(){try{const t=localStorage.getItem('hd-theme');return t==='light'||t==='dark'?t:'system'}catch(e){return 'system'}}
+function applyTheme(t){const r=document.documentElement;if(t==='light'||t==='dark')r.dataset.theme=t;else delete r.dataset.theme;
+  const ms=document.querySelectorAll('meta[name="theme-color"]');ms[0].content=t==='dark'?'#1d1917':'#f6f0e8';ms[1].content=t==='light'?'#f6f0e8':'#1d1917';
+  try{t==='system'?localStorage.removeItem('hd-theme'):localStorage.setItem('hd-theme',t)}catch(e){}}
+function renderThemeChips(){const box=$('#themeChips');if(!box)return;const c=curTheme();box.innerHTML=THEMES.map(([v,l])=>chip('theme',v,l,c===v)).join('')}
+
 /* ---------- 使用導覽：只在使用者按「帶我看看」或從了解頁開啟時出現 ---------- */
 const TOUR=[
   {sel:'#orb',h:'今天的狀態',t:'這是近 30 天的頭痛天數，輕點可以跟著呼吸。'},
@@ -810,7 +820,7 @@ function reportText(){const r=reportData(S.period),L=[];
   return L.join('\n')}
 
 /* ---------- 了解 ---------- */
-function renderLearn(){
+function renderLearn(){renderThemeChips();
   $('#contraChips').innerHTML=KB.contraindications.map(c=>chip('contra',c.id,esc(c.label),!!S.profile.contra[c.id],'checkbox')).join('');
   $('#bgChips').innerHTML=KB.red_flags.filter(f=>f.check_at.includes('onboarding')).map(f=>chip('bg',f.id,esc(f.short),!!S.profile.bg[f.id],'checkbox')).join('');
   const{avoid,ask}=suitable(),st4=KB.otc_selection_flow.steps.find(s=>s.order===4);const reason=id=>KB.contraindications.filter(c=>S.profile.contra[c.id]&&(c.avoid.includes(id)||c.caution.includes(id))).map(c=>c.label).join('、');
@@ -962,7 +972,7 @@ const CLEARABLE=['relief_2h','function_impact','differs'];
 document.addEventListener('pointerdown',ev=>{const l=ev.target.closest('label.chip');if(!l)return;const i=l.querySelector('input[type=radio]');if(i&&CLEARABLE.includes(i.name))i.dataset.was=i.checked?'1':''},true);
 document.addEventListener('click',ev=>{const i=ev.target;if(!(i instanceof HTMLInputElement)||i.type!=='radio'||!CLEARABLE.includes(i.name))return;
   if(i.dataset.was==='1'){i.checked=false;i.dataset.was='';if(i.name==='differs')$('#flagBox').hidden=true}else i.dataset.was=''});
-document.addEventListener('change',ev=>{const t=ev.target;
+document.addEventListener('change',ev=>{const t=ev.target;if(t.name==='theme'){applyTheme(t.value);return}
   if(t.name==='intensity')$('#sw').innerHTML=swHtml(+t.value);
   else if(t.name==='med')$('#reliefBox').hidden=!$$('#form input[name=med]:checked').length;
   else if(t.name==='differs')$('#flagBox').hidden=t.value!=='yes';
