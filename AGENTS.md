@@ -38,6 +38,7 @@ index.html          單一頁面：HTML + CSS + JS 全在這裡，沒有建置�
 kb.json             知識庫：所有醫療內容、規則、文案（頁面不寫死醫療資訊）
 tools/smoke_test.py 端到端測試（Playwright）
 docs/decisions.md   設計決策紀錄（只增不改）
+docs/illustration-brief.md 插畫製作說明（位置、規格、IP 角色規則）
 HANDOFF.md          交接板（每次覆寫）
 manifest.webmanifest 加到主畫面用的設定（名稱、圖示、主題色）
 icons/              主畫面圖示（PIL 產生：杏桃圓＋亞麻底）
