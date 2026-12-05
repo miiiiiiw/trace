@@ -63,9 +63,11 @@ async def run(p, width, scheme):
     await pg.click("#orb")
     await pg.wait_for_timeout(900)
     check(await pg.inner_text("#orbN") == "吸氣" and "停止" in await pg.inner_text("#orbHint"), "輕點呼吸圓開始呼吸引導")
+    check("按下方記一筆" in await pg.inner_text("#orbHint") and await pg.evaluate("document.querySelector('#plusBtn .plus').classList.contains('glow')"), "呼吸時用一句話和 ＋ 的光暈引導到記一筆，不新增按鈕")
     await pg.click("#orb")
     await pg.wait_for_timeout(700)
     check(await pg.inner_text("#orbN") != "吸氣" and "呼吸三次" in await pg.inner_text("#orbHint"), "再點一下停止並回到天數")
+    check(not await pg.evaluate("document.querySelector('#plusBtn .plus').classList.contains('glow')"), "中途停止時 ＋ 的光暈收起")
 
     # 水聲開關：預設關閉，打開後記住，呼吸時不出錯
     check(await pg.get_attribute("#sndBtn", "aria-pressed") == "false", "水聲預設關閉")

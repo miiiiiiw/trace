@@ -57,7 +57,7 @@ body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),va
 .ripple{position:absolute;left:50%;top:50%;width:min(60vw,230px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%) scale(1);pointer-events:none;z-index:0;border:2px solid rgba(238,179,147,.55);animation:ripple 2.2s cubic-bezier(.2,.6,.3,1) forwards}
 .ripple.soft{border:0;background:radial-gradient(circle,rgba(249,220,200,.45),rgba(249,220,200,0) 70%)}
 @keyframes ripple{to{transform:translate(-50%,-50%) scale(1.45);opacity:0}}
-.orbhint{display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:var(--mute);margin:52px 0 14px;min-height:36px}
+.orbhint{display:flex;flex-wrap:wrap;text-align:center;align-items:center;justify-content:center;gap:10px;font-size:13px;color:var(--mute);margin:52px 0 14px;min-height:36px}
 .minirow{display:inline-flex;align-items:center;gap:10px;font-size:13px}
 .sndbtn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;padding:0 12px;min-height:36px;font-size:13px}
 .sndbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}.sndbtn[aria-pressed=true]{background:var(--soft);color:var(--ink);border-color:transparent}
@@ -263,7 +263,7 @@ details.more .q{margin-top:18px}
 .tabbar a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6}
 .tabbar a svg{padding:3px 14px;border-radius:999px;box-sizing:content-box;transition:background .2s}
 .tabbar a[aria-current=page]{color:var(--ink);font-weight:500}.tabbar a[aria-current=page] svg{background:var(--soft);stroke:var(--ink);stroke-width:1.9}
-.plus{width:58px;height:58px;border-radius:50%;border:0;background:var(--warm);color:var(--warmink);font-size:30px;line-height:1;margin:0 10px;box-shadow:0 6px 18px color-mix(in srgb,var(--warm) 40%,transparent)}.plusc{display:grid;justify-items:center;align-content:end;gap:3px;border:0;background:none;padding:0;margin:0 6px;min-height:52px;padding-bottom:1px;color:var(--mute);font:13px/1.4 "Noto Sans TC",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}.plusc .plus{display:grid;place-items:center;margin:-34px 0 0;position:relative;top:-6px;box-shadow:0 0 0 5px var(--bg),0 8px 20px color-mix(in srgb,var(--warm) 38%,transparent);transition:transform .2s}.plusc:active .plus{transform:scale(.96)}@media(prefers-reduced-motion:reduce){.plusc .plus{transition:none}}
+.plus{width:58px;height:58px;border-radius:50%;border:0;background:var(--warm);color:var(--warmink);font-size:30px;line-height:1;margin:0 10px;box-shadow:0 6px 18px color-mix(in srgb,var(--warm) 40%,transparent)}.plusc{display:grid;justify-items:center;align-content:end;gap:3px;border:0;background:none;padding:0;margin:0 6px;min-height:52px;padding-bottom:1px;color:var(--mute);font:13px/1.4 "Noto Sans TC",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}.plusc .plus{display:grid;place-items:center;margin:-34px 0 0;position:relative;top:-6px;box-shadow:0 0 0 5px var(--bg),0 8px 20px color-mix(in srgb,var(--warm) 38%,transparent);transition:transform .2s}.plusc:active .plus{transform:scale(.96)}.plusc .plus::before{content:"";position:absolute;inset:-12px;border-radius:50%;background:radial-gradient(circle closest-side,transparent 66%,color-mix(in srgb,var(--warm) 60%,transparent) 76%,transparent 100%);opacity:0;transition:opacity var(--gt,1.2s) ease-in-out;pointer-events:none}.plusc .plus.glow::before{opacity:var(--go,.5)}@media(prefers-reduced-motion:reduce){.plusc .plus{transition:none}}
 body.nobar .tabbar{display:none}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(20,14,12,.6);display:flex;align-items:center;justify-content:center;padding:18px}
 .sheet[hidden]{display:none}
@@ -438,13 +438,17 @@ function ripple(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)retu
   [['soft',0],['',0],['',380]].forEach(([c,d])=>setTimeout(()=>{const r=document.createElement('span');r.className='ripple'+(c?' '+c:'');w.appendChild(r);setTimeout(()=>r.remove(),2400)},d))}
 function orbBase(){const lv=S.orbLv||'calm';return'orb guiding'+(lv==='calm'?'':' '+lv)}
 function orbText(n,l){const o=$('#orb');o.classList.add('fade');setTimeout(()=>{$('#orbN').textContent=n;const L=$('#orbL');if(typeof l==='number'){L.innerHTML=`<span class="pd" aria-label="第 ${l} 次，共 3 次">${[1,2,3].map(i=>`<i class="${i<=l?'on':''}"></i>`).join('')}</span>`}else L.textContent=l;o.classList.remove('fade')},250)}
-function startOrb(){if(!KB)return;const b=KB.ease_mode.breathing,o=$('#orb'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  B.on=true;B.round=0;ripple();Snd.start();o.className=orbBase()+' press';setTimeout(()=>o.classList.remove('press'),300);$('#orbHint').textContent='再點一下就停止';
-  const inhale=()=>{B.round++;if(B.round>3){stopOrb(true);return}o.style.setProperty('--bt',b.inhale_s+'s');Snd.swell(.17,b.inhale_s);if(!still)o.style.transform='scale(1.1)';orbText('吸氣',B.round);B.t=setTimeout(exhale,b.inhale_s*1000)};
-  const exhale=()=>{o.style.setProperty('--bt',b.exhale_s+'s');Snd.swell(.06,b.exhale_s);if(!still)o.style.transform='scale(.94)';orbText('吐氣',B.round);B.t=setTimeout(inhale,b.exhale_s*1000)};
+/* 呼吸時，底部 ＋ 跟著同一個節奏亮起，引導到唯一的記錄入口 */
+const plusGlow=(go,sec)=>{const p=$('#plusBtn .plus');if(!p)return;if(go==null){p.classList.remove('glow');return}p.style.setProperty('--gt',sec+'s');p.style.setProperty('--go',go);p.classList.add('glow')};
+function startOrb(){clearTimeout(B.after);if(!KB)return;const b=KB.ease_mode.breathing,o=$('#orb'),still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  B.on=true;B.round=0;ripple();Snd.start();o.className=orbBase()+' press';setTimeout(()=>o.classList.remove('press'),300);$('#orbHint').textContent='再點一下停止，或按下方記一筆';if(still)plusGlow(.5,.6);
+  const inhale=()=>{B.round++;if(B.round>3){stopOrb(true);return}o.style.setProperty('--bt',b.inhale_s+'s');Snd.swell(.17,b.inhale_s);if(!still)o.style.transform='scale(1.1)';orbText('吸氣',B.round);if(!still)plusGlow(.9,b.inhale_s);B.t=setTimeout(exhale,b.inhale_s*1000)};
+  const exhale=()=>{o.style.setProperty('--bt',b.exhale_s+'s');Snd.swell(.06,b.exhale_s);if(!still)o.style.transform='scale(.94)';orbText('吐氣',B.round);if(!still)plusGlow(.3,b.exhale_s);B.t=setTimeout(inhale,b.exhale_s*1000)};
   B.t=setTimeout(inhale,350)}
 function stopOrb(done){if(!B.on)return;clearTimeout(B.t);B.on=false;Snd.stop();const o=$('#orb');o.style.setProperty('--bt','1.2s');o.style.transform='';
-  orbText(String(S.orbN??0),'近 30 天頭痛天數');$('#orbHint').textContent='輕點，一起呼吸三次';
+  orbText(String(S.orbN??0),'近 30 天頭痛天數');clearTimeout(B.after);
+  if(done&&view()==='today'){$('#orbHint').textContent='好一點了嗎？還在痛，就按下方記一筆。';plusGlow(.55,1.2);B.after=setTimeout(()=>{if(B.on)return;plusGlow(0,1.6);B.after=setTimeout(()=>{if(B.on)return;plusGlow(null);$('#orbHint').textContent='輕點，一起呼吸三次'},1700)},6000)}
+  else{plusGlow(null);$('#orbHint').textContent='輕點，一起呼吸三次'}
   setTimeout(()=>{if(!B.on){o.style.removeProperty('--bt');o.className='orb'+((S.orbLv||'calm')==='calm'?'':' '+S.orbLv)}},1300);if(done)ripple()}
 function toggleOrb(){B.on?stopOrb(false):startOrb()}
 
@@ -853,7 +857,7 @@ function render(){if(!KB)return;const v=view(),m=metrics();
   document.body.classList.toggle('nobar',v==='log');
   const tab=v;$$('.tabbar a').forEach(a=>{if(a.dataset.v===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='today')renderToday(m);if(v==='ease')renderEase(m);if(v==='history')renderHistory();if(v==='report')renderReport();if(v==='learn')renderLearn()}
-function onRoute(){const v=view();if(v!=='today')stopOrb(false);if(v!=='log'&&v!==last)S.prev=v;if(v==='log'){if(last!=='log')renderForm()}
+function onRoute(){const v=view();if(v!=='today'){stopOrb(false);clearTimeout(B.after);plusGlow(null);if($('#orbHint'))$('#orbHint').textContent='輕點，一起呼吸三次'}if(v!=='log'&&v!==last)S.prev=v;if(v==='log'){if(last!=='log')renderForm()}
   if(v==='ease'&&KB)startBreath();else stopBreath();last=v;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',onRoute);
 function openLog(){S.editing=null;S.prefill=null;if(view()==='log'){renderForm()}else location.hash='#log'}
