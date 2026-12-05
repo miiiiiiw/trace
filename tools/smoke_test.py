@@ -106,6 +106,16 @@ async def run(p, width, scheme):
     await pg.wait_for_timeout(300)
     check(not await pg.is_visible("#sos"), "一般紀錄不會跳出緊急畫面")
 
+    # 6 小時內記過：提示補充那一筆
+    await pg.click("#plusBtn")
+    await pg.wait_for_timeout(300)
+    check(await pg.is_visible(".recent") and "6 分" in await pg.inner_text(".recent"), "剛記過一筆時，記一筆上方提示「補充那一筆」")
+    await pg.click(".recent button")
+    await pg.wait_for_timeout(300)
+    check("修改這一筆" in await pg.inner_text("#logTitle"), "點「補充那一筆」打開那一筆修改")
+    await pg.goto(URL + "#today")
+    await pg.wait_for_timeout(300)
+
     # 血壓危象
     await pg.click("#plusBtn")
     await pg.wait_for_timeout(300)
@@ -145,6 +155,7 @@ async def run(p, width, scheme):
         await pg.wait_for_timeout(400)
         await pg.screenshot(path=str(SHOTS / f"{tag}-{view}.png"), full_page=True)
     check("頭痛天數" in await pg.inner_text("#v-report"), "摘要頁顯示統計")
+    check("共" in await pg.inner_text("#reportOut") and "次）" in await pg.inner_text("#reportOut"), "吃藥天數補上次數（一天吃兩次時）")
 
     # 分享摘要：模擬手機的 navigator.share，確認帶出摘要文字
     await pg.goto(URL + "#report")

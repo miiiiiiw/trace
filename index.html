@@ -149,7 +149,7 @@ details.why a{color:inherit}
 .scale input:focus-visible+span{outline:2px solid var(--warm);outline-offset:2px}
 .scaleword{margin-top:10px;font-size:15px;color:var(--mute);min-height:1.8em}.scaleword b{font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:20px;color:var(--ink);margin-right:8px}
 .bands{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;margin-top:8px;font-size:12px;color:var(--mute);text-align:center}.bands span{border-top:3px solid;padding-top:3px;border-radius:2px}
-.when{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute)}.when b{font-weight:400;color:var(--ink);margin-left:10px}.when.wxr{border-top:0;margin-top:0;padding-top:0}
+.when{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:15px;color:var(--mute)}.when b{font-weight:400;color:var(--ink);margin-left:10px}.recent{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;background:var(--calmbg);border-radius:16px;padding:6px 8px 6px 16px;margin:0 0 22px;font-size:15px;color:var(--ink)}.when.wxr{border-top:0;margin-top:0;padding-top:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .bp{display:flex;align-items:center;gap:10px}.bp input{width:96px;min-height:52px;text-align:center;font-size:22px;font-family:"LXGW WenKai TC",serif;padding:6px 8px;border-radius:16px;border:1px solid var(--line);background:var(--paper)}.bp .sl{font-size:24px;color:var(--mute)}.bp .u{font-size:14px;color:var(--mute)}
 .bpnote{margin-top:8px;font-size:15px;min-height:1.6em;color:var(--mute)}.bpnote .calm{color:var(--calm)}.bpnote .care{color:var(--ink)}.bpnote .sos{color:var(--sos);font-weight:500}
@@ -482,7 +482,8 @@ function renderForm(){
   const taken=new Set((v.meds||[]).map(x=>x.id));const differ=(v.red_flags||[]).length>0||v.differs===true;
   const flags=KB.red_flags.filter(r=>r.check_at.includes('every_log'));
   const sym=['nausea_vomiting','photophobia','phonophobia','worse_with_activity','aura','autonomic','restless'];
-  $('#form').innerHTML=`
+  const rc=!e&&!S.prefill?S.entries.filter(x=>{const d=Date.now()-parseLocal(x.start_time);return d>=-36e5&&d<6*36e5}).sort((a,b)=>a.start_time<b.start_time?1:-1)[0]:null;
+  $('#form').innerHTML=`${rc?`<div class="recent"><span>剛剛記過一筆（${esc(String(rc.start_time).slice(11,16))}，${esc(rc.intensity)} 分）</span><button type="button" class="seedoc" data-edit="${esc(rc.id)}">補充那一筆</button></div>`:''}
   <div class="q"><span class="lab">痛幾分？</span>
     <div class="scale" role="radiogroup" aria-label="疼痛分數 0 到 10">${Array.from({length:11},(_,i)=>`<label><input type="radio" name="intensity" value="${i}"${+v.intensity===i&&v.intensity!==null?' checked':''} aria-label="${i} 分"><span>${i}</span></label>`).join('')}</div>
     ${bandRow()}<div class="scaleword" id="sw">${v.intensity!==null&&v.intensity!==undefined?swHtml(+v.intensity):'0 是完全不痛，10 是痛到極點'}</div>
@@ -549,7 +550,7 @@ function wxTxt(e,withPlace){const w=e.wx;if(!w)return'';const a=[];
   if(withPlace&&w.place)a.push(w.place+(w.src==='last'?'（沿用上次）':''));
   if(w.pending)return a.concat('天氣稍後帶入').join('，');
   const c=codeTxt(w.code);if(c)a.push(c);if(w.t!=null)a.push(`${Math.round(w.t)}°C`);if(w.rh!=null)a.push(`濕度 ${Math.round(w.rh)}%`);
-  if(w.dp!=null)a.push(Math.abs(w.dp)<1?'氣壓持平':`氣壓 24 小時${w.dp<0?'降':'升'} ${Math.round(Math.abs(w.dp))} hPa`);return a.join('，')}
+  if(w.dp!=null)a.push(Math.abs(w.dp)<1?'氣壓持平':`氣壓 24 小時${w.dp<0?'降':'升'} ${Math.round(Math.abs(w.dp))} hPa`);return a.map(x=>x.replace(/ /g,'\u00a0')).join('，')}
 async function fillWx(e){const w=e.wx;if(!w||!w.pending||w.lat==null)return;
   try{const d=await fetchWx(w,e.start_time);const cur=S.entries.find(x=>x.id===e.id);if(!cur||cur.start_time!==e.start_time)return;
     const ne=Object.assign({},cur,{wx:Object.assign({},w,d)});delete ne.wx.pending;await putEntry(ne);WX.base=null;if(['history','report','today'].includes(view()))render()}catch(err){}}
@@ -648,20 +649,21 @@ function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.re
   const bps=es.filter(e=>e.bp_systolic&&e.bp_diastolic);const bp=bps.length?{n:bps.length,s:Math.round(bps.reduce((t,e)=>t+ +e.bp_systolic,0)/bps.length),d:Math.round(bps.reduce((t,e)=>t+ +e.bp_diastolic,0)/bps.length),hi:Math.max(...bps.map(e=>+e.bp_systolic))}:null;
   const mx=es.length?es.reduce((m,e)=>(+e.intensity>+m.intensity||(+e.intensity===+m.intensity&&e.start_time>m.start_time))?e:m):null;
   const avgAnc=es.length?ANC(Math.round(es.reduce((s2,e)=>s2+(+e.intensity||0),0)/es.length)):'';const maxTxt=mx?`${mx.intensity} 分，${ANC(mx.intensity)}（${+String(mx.start_time).slice(5,7)}/${+String(mx.start_time).slice(8,10)}）`:'';
-  return{maxTxt,avgAnc,bp,w,es:[...es].sort((a,b)=>a.start_time<b.start_time?1:-1),avg,sym,md:Object.entries(md).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1]),rel}}
+  const mt=es.reduce((t,e)=>t+(e.meds||[]).length,0);const mdt=mt>w.any?`${w.any} 天（共 ${mt} 次）`:`${w.any} 天`;
+  return{mt,mdt,maxTxt,avgAnc,bp,w,es:[...es].sort((a,b)=>a.start_time<b.start_time?1:-1),avg,sym,md:Object.entries(md).map(([k,v])=>[k,v.size]).sort((a,b)=>b[1]-a[1]),rel}}
 function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=backupLine();
   $('#periodChips').innerHTML=[10,30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
   const has=!!r.es.length;$('#shareBox').hidden=!has;$('#shareNote').hidden=!has;
   if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML='<div class="empty">這段期間沒有紀錄。</div>';return}
   buildCard(r);
   const line=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
-  $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.w.any+' 天')}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
+  $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
     ${r.md.length?`<div class="row"><h3 class="rh">吃了哪些藥</h3>${kvRows(r.md,'天')}${Object.keys(r.rel).length?`<p class="kvnote">吃完 2 小時後：${Object.entries(r.rel).map(([k,v])=>`${esc(k)} ${v} 次`).join('，')}</p>`:''}</div>`:''}
     ${r.sym.length?`<div class="row"><h3 class="rh">伴隨症狀</h3>${kvRows([...r.sym].sort((x,y)=>y[1]-x[1]),'次')}</div>`:''}
     ${(()=>{wxObs.early=true;const o=wxObs();wxObs.early=false;return o?`<div class="row"><h3 class="rh">天氣</h3><p style="margin:6px 0 0">${esc(o)}</p><p class="kvnote">近 90 天，用頭痛當時的氣壓和 24 小時前比較</p>${why(W().copy.more,W().source_ids)}</div>`:''})()}`}
 const kvRows=(arr,u)=>`<div class="kv">${arr.map(([k,v])=>`<div><span>${esc(k)}</span><b>${v} ${u}</b></div>`).join('')}</div>`;
 function reportText(){const r=reportData(S.period),L=[];
-  L.push(`尋跡｜頭痛摘要（近 ${S.period} 天，${today()}）`,`頭痛 ${r.w.hd} 天、發作 ${r.es.length} 次、平均疼痛程度 ${r.avg}/10（約${r.avgAnc}）`,`最痛的一次：${r.maxTxt}`,`吃藥 ${r.w.any} 天（單方 ${r.w.simple}、複方 ${r.w.combination}、專用藥 ${r.w.specific}）`);
+  L.push(`尋跡｜頭痛摘要（近 ${S.period} 天，${today()}）`,`頭痛 ${r.w.hd} 天、發作 ${r.es.length} 次、平均疼痛程度 ${r.avg}/10（約${r.avgAnc}）`,`最痛的一次：${r.maxTxt}`,`吃藥 ${r.mdt}，單方 ${r.w.simple} 天、複方 ${r.w.combination} 天、專用藥 ${r.w.specific} 天`);
   if(r.bp)L.push(`頭痛時的血壓：量了 ${r.bp.n} 次，平均 ${r.bp.s}/${r.bp.d} mmHg，最高收縮壓 ${r.bp.hi}`);
   if(r.md.length)L.push('藥物：'+r.md.map(([k,v])=>`${k} ${v} 天`).join('、'));
   if(Object.keys(r.rel).length)L.push('吃藥 2 小時後：'+Object.entries(r.rel).map(([k,v])=>`${k} ${v} 次`).join('、'));
@@ -698,7 +700,7 @@ function makeSample(){const t=today(),o=[];const med=id=>{const m=medById(id);re
   const mk=(d,h,x)=>Object.assign({id:'s'+d+'_'+h,start_time:addDays(t,-d)+'T'+pad(h)+':00',sample:true,triggers:[],red_flags:[],differs:false,meds:[],note:'',duration_hours:null,saved_at:new Date().toISOString()},x);
   const mig=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:d%2?'左側':'右側',quality:'搏動/抽痛',worse_with_activity:true,nausea_vomiting:i>=7,photophobia:true,phonophobia:true,duration_hours:8,meds:ms.map(med),relief_2h:'變輕微',function_impact:'需要休息/請假',triggers:tr});
   const tth=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:'雙側',quality:'壓迫/緊箍',duration_hours:3,meds:ms.map(med),relief_2h:ms.length?'完全不痛':'',function_impact:'效率降低',triggers:tr});
-  o.push(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),tth(17,15,4,[],['screen_posture']),mig(14,7,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),tth(12,16,3,['ibuprofen'],['stress']),mig(10,10,6,['ibuprofen'],['weather']),tth(8,14,4,[],['screen_posture','dehydration']),mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),tth(4,17,5,['acetaminophen'],['stress']),mig(2,9,6,['acetaminophen'],['sleep_short']),tth(1,15,3,[],['screen_posture']));return o}
+  o.push(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),tth(17,15,4,[],['screen_posture']),mig(14,7,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),tth(12,16,3,['ibuprofen'],['stress']),mig(10,10,6,['ibuprofen'],['weather']),tth(8,14,4,[],['screen_posture','dehydration']),mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),tth(4,17,5,['acetaminophen'],['stress']),tth(3,8,3,['acetaminophen'],['sleep_short']),mig(3,18,7,['ibuprofen'],['stress','skipped_meal']),mig(2,9,6,['acetaminophen'],['sleep_short']),tth(1,15,3,[],['screen_posture']));return o}
 const sampleWx=(e,i)=>Object.assign(e,{wx:{place:'台北市',lat:25.04,lon:121.56,src:'gps',t:16+(i*7)%9,rh:65+(i*11)%25,p:1012-(i%4),dp:[-6,-1.5,-5,2,-0.5,-4.5,1][i%7],code:[3,2,61,1,3,63,0][i%7]}});
 async function loadSample(){for(const [i,e] of makeSample().entries())await putEntry(sampleWx(e,i));render();toast('已放入範例，隨時可以清除')}
 async function clearSample(){const ids=S.entries.filter(e=>e.sample).map(e=>e.id);S.entries=S.entries.filter(e=>!e.sample);if(S.mode==='db'){for(const id of ids){try{await S.col.doc(id).delete()}catch(e){}}}else lsSave();render()}
