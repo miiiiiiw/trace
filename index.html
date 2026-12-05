@@ -35,6 +35,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 body .grain,body .btn.pri,body .plus,body .call{background-image:var(--grain),var(--grain-lt),radial-gradient(120% 140% at 25% 15%,color-mix(in srgb,#fff 28%,var(--g,var(--warm))),var(--g,var(--warm)) 55%,color-mix(in srgb,#000 10%,var(--g,var(--warm))));background-size:140px 140px,140px 140px,100% 100%}
 .call{--g:var(--sos)}
 .btn.ghost{background:transparent}.btn.wide{width:100%}
+[hidden]{display:none!important}
 .view[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -665,7 +666,7 @@ function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.re
 function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=backupLine();
   $('#periodChips').innerHTML=[10,30,90].map(p=>chip('period',p,`近 ${p} 天`,S.period===p)).join('');
   const has=!!r.es.length;$('#shareBox').hidden=!has;$('#shareNote').hidden=!has;
-  if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML='<div class="empty">這段期間沒有紀錄。</div>';return}
+  if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML=`<div class="empty">這段期間沒有紀錄。${S.entries.length?'可以換成較長的期間看看。':'下次頭痛時，按下方「記一筆」就好。'}</div>`;return}
   buildCard(r);
   const line=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
   $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
