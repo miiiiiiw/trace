@@ -866,7 +866,7 @@ function renderLearn(){renderThemeChips();
   $('#flagList').innerHTML=`<div class="row" style="background:color-mix(in srgb,var(--sos) 7%,var(--paper))"><b style="color:var(--sos)">立刻就醫（撥 119）</b><ul>${fl('emergency').map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul>${why(fl('emergency').map(f=>f.label).join('；'),['snnoop10','redflags_review'])}</div>
     <div class="row"><b>近期找醫師評估</b><ul>${fl('urgent').map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul>${why(fl('urgent').map(f=>f.label).join('；'),['snnoop10','snoop_cmaj'])}</div>
     <div class="row"><b>${esc(KB.see_neuro.title)}</b><ul>${KB.see_neuro.items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${why(KB.see_neuro.why,KB.see_neuro.source_ids)}</div>`;
-  $('#careList').innerHTML=`<div class="row"><ul style="margin:0">${KB.self_care.map(s=>`<li>${esc(s.label)}${s.evidence?`<span class="small mute">（${esc(s.evidence)}）</span>`:''}</li>`).join('')}</ul></div>`;
+  $('#careList').innerHTML=`<div class="row"><ul style="margin:0">${KB.self_care.map(s=>`<li>${esc(s.label)}${s.evidence?`<span class="small mute">（${esc(s.evidence)}）</span>`:''}</li>`).join('')}</ul><a class="seedoc" id="toEase" href="#ease" style="margin-top:6px">正在頭痛？到先慢下來</a></div>`;
   $('#typeList').innerHTML=KB.headache_types.map(t=>`<div class="row"><b>${esc(t.name.replace('特徵',''))}</b><div class="small mute">${esc(t.summary)}</div>${why(t.otc_note+' 何時就醫：'+t.see_doctor_when.join('、')+'。',t.source_ids)}</div>`).join('');
   $('#srcList').innerHTML=`<p class="mute">知識庫 v${esc(KB.meta.version)}，${esc(KB.meta.last_reviewed)}。${esc(KB.meta.status)}。</p><p class="mute">紀錄存放在哪裡：${esc(S.store)}</p><p class="mute">天氣資料來自 Open-Meteo.com（CC BY 4.0）。查天氣時只會送出縣市層級的大約座標和時間，紀錄內容不會送出；不想帶入天氣，可以在「記一筆」的「地點 › 改地點」關閉。</p><ul>${KB.sources.map(s=>`<li>${/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}</li>`).join('')}</ul><p class="mute">${esc(KB.meta.disclaimer)}</p>`;
 }
@@ -966,6 +966,12 @@ $('#orb').addEventListener('click',toggleOrb);
 $('#sndBtn').addEventListener('click',()=>Snd.toggle());
 $('#orb').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();toggleOrb()}});
 $('#painBtn').addEventListener('click',()=>location.hash='#ease');
+/* 離開超過 1 小時再回來：回到今天頁（記一筆、緊急畫面、導覽進行中不跳） */
+const RESUME_MS=36e5;let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
+  if(!hiddenAt||Date.now()-hiddenAt<RESUME_MS)return;hiddenAt=0;
+  if(view()==='today'||view()==='log'||!$('#sos').hidden||$('#tour'))return;
+  location.hash='#today'});
 $('#prevM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m-2,1)).slice(0,7);render()});
 $('#nextM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m,1)).slice(0,7);render()});
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const g=b.dataset.go;

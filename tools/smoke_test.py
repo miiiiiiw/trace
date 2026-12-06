@@ -108,6 +108,21 @@ async def run(p, width, scheme):
     check([a[1] for a in acu]==["","","","","孕婦避免"], "只有合谷標「孕婦避免」")
     check(await pg.evaluate("document.querySelector('#easeAcu .acurow').scrollWidth>document.querySelector('#easeAcu .acurow').clientWidth"), "穴位小卡可以左右滑動")
     check(await pg.locator("#easeAcu details.why").count()==1, "穴位有「為什麼」與出處")
+    async def resume(hours):
+        await pg.evaluate("""h=>{let hid=false;Object.defineProperty(document,'hidden',{configurable:true,get:()=>hid});
+          hid=true;document.dispatchEvent(new Event('visibilitychange'));const real=Date.now;Date.now=()=>real()+h*36e5;
+          hid=false;document.dispatchEvent(new Event('visibilitychange'));Date.now=real;delete document.hidden}""", hours)
+        await pg.wait_for_timeout(300)
+    await pg.goto(URL + "#learn"); await pg.wait_for_timeout(500)
+    check(await pg.locator("#toEase").is_visible() and await pg.get_attribute("#toEase","href")=="#ease", "了解頁照顧自己下方有「正在頭痛？到先慢下來」")
+    await resume(0.5)
+    check(await pg.evaluate("location.hash")=="#learn", "離開不到 1 小時回來，停在原頁")
+    await resume(2)
+    check(await pg.evaluate("location.hash")=="#today", "離開超過 1 小時回來，回到今天頁")
+    await pg.goto(URL + "#log"); await pg.wait_for_timeout(400)
+    await resume(2)
+    check(await pg.evaluate("location.hash")=="#log", "記一筆時離開再回來，不跳走")
+    await pg.goto(URL + "#ease"); await pg.wait_for_timeout(400)
     imgs = await pg.evaluate("""()=>[...document.querySelectorAll('#easeAcu .acucard')].map(c=>{const v=[...c.querySelectorAll('img.art')].filter(i=>getComputedStyle(i).display!=='none');return v.length===1?[v[0].getAttribute('src').split('/').pop(),Math.round(v[0].getBoundingClientRect().width),c.querySelectorAll('img.art').length]:null})""")
     mode = "dark" if await pg.evaluate("document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)") else "light"
     check(all(x and x[1]==72 and x[2]==2 and x[0].endswith(f"-{mode}.webp") for x in imgs), f"穴位小卡各有一張 72px 插圖，跟著{mode}模式 {imgs}")
