@@ -63,6 +63,8 @@ async def run(p, width, scheme):
     await pg.click("#loadSample")
     await pg.wait_for_timeout(400)
     await pg.screenshot(path=str(SHOTS / f"{tag}-today.png"), full_page=True)
+    nts = await pg.evaluate("[...document.querySelectorAll('#notes .nt')].map(e=>e.textContent)")
+    check(nts and not any(t.endswith("。") for t in nts), f"今天頁提醒標題一律不加句號 {nts}")
 
     # 首頁呼吸圓：輕點開始三次呼吸，再點停止
     await pg.click("#orb")
@@ -214,6 +216,11 @@ async def run(p, width, scheme):
     check("出現過的警訊：" in st and "突然爆炸般劇痛" in st, "傳出的文字列出出現過的警訊")
     check(re.search(r"\d+/\d+（[日一二三四五六]）\d\d:\d\d", st) is not None and not re.search(r"\d{4}-\d{2}-\d{2} \d\d:", st), "傳出的文字日期統一成 12/3（四）14:00")
     check("出現過的警訊" in await pg.inner_text("#reportOut"), "摘要頁列出出現過的警訊")
+    check(st.rstrip().endswith("僅供參考，不能取代醫師診斷") and "僅供參考，不能取代醫師診斷" in await pg.inner_text("#reportOut"), "傳出文字與摘要頁都有聲明")
+    pills = await pg.evaluate("(()=>{const s=document.createElement('span');s.className='pill no';document.body.append(s);const c=getComputedStyle(s).color;s.remove();const t=document.createElement('span');t.style.color='var(--sos)';document.body.append(t);const r=getComputedStyle(t).color;t.remove();return [c,r]})()")
+    check(pills[0] != pills[1], f"「不建議自行使用」不用緊急紅色 {pills}")
+    whys = await pg.evaluate("[...document.querySelectorAll('details.why summary')].filter(e=>e.checkVisibility()).map(e=>e.getBoundingClientRect().height)")
+    check(all(h >= 36 for h in whys), f"「為什麼」觸控高度至少 36px {sorted(set(round(h) for h in whys))}")
     # 分享卡：10 / 30 / 90 天都能產生，「傳圖片」只帶檔案（iOS 帶文字會吃掉圖片）
     for days in (10, 90, 30):
         await pg.locator(f'label.chip:has(input[name=period][value="{days}"])').click()
