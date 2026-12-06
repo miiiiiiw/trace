@@ -288,6 +288,7 @@ body.nobar .tabbar{display:none}
 
 /* 矮螢幕：讓「正在頭痛嗎」在第一屏至少露出標題（放最後，蓋過前面的基本尺寸） */
 @media(max-height:760px){.orbwrap{margin-top:40px}.orb{width:min(52vw,196px)}.orbhint{margin:36px 0 10px}}@media(max-height:680px){.orbwrap{margin-top:28px}.orb{width:min(48vw,176px)}.orbhint{margin:28px 0 8px}.say{margin-bottom:16px}}
+.toast.ico{display:inline-flex;align-items:center;gap:8px;padding-left:14px}.toast.ico[hidden]{display:none}.toast.ico .art{flex:none;width:20px;height:20px}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -324,7 +325,7 @@ const LS='hd-diary-v1';
 const S={mode:'local',entries:[],profile:{bg:{},contra:{},customMeds:[]},col:null,prof:null,editing:null,prefill:null,month:today().slice(0,7),sel:today(),period:30,prev:'today'};
 let KB=null;
 
-function toast(t,act){const el=$('#toast');el.textContent=t;el.hidden=false;el.onclick=act?()=>{el.hidden=true;act()}:null;el.classList.toggle('act',!!act);clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,act?6000:3200)}
+function toast(t,act,icon){const el=$('#toast');if(icon)el.innerHTML=art(icon,20,20,false)+`<span>${esc(t)}</span>`;else el.textContent=t;el.classList.toggle('ico',!!icon);el.hidden=false;el.onclick=act?()=>{el.hidden=true;act()}:null;el.classList.toggle('act',!!act);clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,act?6000:3200)}
 function normProfile(p){return Object.assign({bg:{},contra:{},customMeds:[]},p?JSON.parse(JSON.stringify(p)):{})}
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LS)||'{}');S.entries=Array.isArray(o.entries)?o.entries:[];S.profile=normProfile(o.profile)}catch(e){}}
 function lsSave(){if(S.mode!=='local')return;try{localStorage.setItem(LS,JSON.stringify({entries:S.entries,profile:S.profile}))}catch(e){toast('無法儲存，請記得匯出備份')}}
@@ -622,7 +623,7 @@ async function submitForm(ev){ev.preventDefault();const e=readForm();if(!e)retur
   location.hash='#'+(S.prev==='ease'?'today':S.prev||'today');
   if(hits.some(r=>r.action.type==='block_alert')){const ems=e.red_flags.map(rfById).filter(f=>f&&f.level==='emergency');if(hits.some(r=>r.id==='r_bp_crisis')&&rfById('bp_crisis'))ems.push(rfById('bp_crisis'));$('#sosList').innerHTML=ems.map(f=>`<li>${esc(f.label)}</li>`).join('');$('#sos').hidden=false;$('#sosClose').focus()}
   else if(hits.length)toast(hits[0].action.toast||hits[0].action.message);else if(!S.profile.a2hsHinted&&realEntries().length===1&&houseCard()?.id==='a2hs'){S.profile.a2hsHinted=true;saveProfile();toast('記好了，可以加到主畫面',()=>{const go=()=>{const c=$('[data-house=a2hs]');if(c)c.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};if(view()!=='today'){location.hash='#today';setTimeout(go,120)}else go()})}
-  else toast('記好了，好好休息')}
+  else toast('記好了，好好休息',null,'saved')}
 
 /* ---------- 天氣自動帶入（Open-Meteo，只用縣市層級的大約位置） ---------- */
 const WX={base:null,loading:false};
