@@ -414,9 +414,10 @@ function level(m){const t=TH(),warn=KB.otc_selection_flow.steps.find(s=>s.order=
   if(['simple','combination','specific'].some(c=>m.w30[c]>=t[c])||(m.w30.classes>=2&&m.w30.any>=10))return'care';
   if(['simple','combination','specific'].some(c=>m.w30[c]>=warn[c])||m.w7.any>2)return'notice';return'calm'}
 function sentence(m,lv){if(!S.entries.length)return['還沒有紀錄。','下次頭痛時，按下方「記一筆」就好。'];
-  if(lv==='calm')return m.w30.any?`近 30 天吃藥 ${m.w30.any} 天，用藥天數在安心範圍內。`:'近 30 天沒有吃止痛藥。';
-  if(lv==='notice')return m.w7.any>2?`這週已經吃藥 ${m.w7.any} 天，接下來先試試不吃藥的方法。`:'這個月吃藥的天數接近上限了，可以和醫師聊聊預防的方法。';
-  return`近 30 天吃藥 ${m.w30.any} 天，已經超過建議。`}
+  const C=KB.status_copy,f=(k,n)=>C[k].replace('{n}',n);
+  if(lv==='calm')return m.w30.any?f('calm',m.w30.any):C.calm_none;
+  if(lv==='notice')return m.w7.any>2?f('week',m.w7.any):C.near;
+  return f('over',m.w30.any)}
 function renderToday(m){const h=new Date().getHours();
   $('#hi').textContent=h<5?'夜深了':h<11?'早安':h<14?'午安':h<18?'下午好':'晚安';
   const d=new Date();$('#dateLine').textContent=`${d.getMonth()+1} 月 ${d.getDate()} 日　星期${'日一二三四五六'[d.getDay()]}`;
@@ -547,7 +548,7 @@ function renderEase(m){
   const near=['simple','combination','specific'].some(c=>m.w30[c]>=warn[c]);
   const picks=st4.mild_moderate.map(medById).filter(x=>x&&!avoid.has(x.id)).slice(0,2);
   let h='';
-  if(near)h+=`<div class="medpick"><b>這個月吃藥的天數接近上限了。</b><p class="small mute" style="margin:4px 0 0">今天可以先試試上面的方法；如果還是需要，請只吃一種，並找時間和醫師聊聊。</p></div>`;
+  if(near)h+=`<div class="medpick"><b>${esc(KB.ease_mode.near_limit.title)}</b><p class="small mute" style="margin:4px 0 0">${esc(KB.ease_mode.near_limit.body)}</p></div>`;
   h+=picks.length?picks.map(x=>`<div class="medpick"><b>${esc(x.short_name)}</b>${ask.has(x.id)?' <span class="pill ask">先問醫師或藥師</span>':''}<div class="small mute">${esc(x.one_liner)}</div></div>`).join(''):'<div class="medpick">依你設定的狀況，常見成藥都不適合自行使用，請詢問醫師或藥師。</div>';
   h+=`<p class="small mute" style="margin:8px 2px 0">${esc(KB.ease_mode.med_note||'')}<a href="#learn" style="color:var(--link)">看所有選擇</a></p>`;
   $('#easeMed').innerHTML=h;
@@ -852,12 +853,12 @@ function renderLearn(){renderThemeChips();
     <details class="why"><summary>詳細說明</summary><div class="in">${r?`因為你勾選了：${esc(r)}<br>`:''}${esc(th.label)}，每月最多 ${th.threshold_days} 天。<br>常見商品：${esc(x.products.join('、'))}<ul>${x.cautions.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>${srcBlock(x.source_ids)}</div></details></div>`};
   const g1=st4.mild_moderate.map(medById).filter(Boolean),g2=st4.not_enough.map(medById).filter(Boolean),g3=KB.otc_medications.filter(x=>x.app_behavior==='not_recommended');
   $('#medList').innerHTML=`<div class="group">輕到中度時，先從這些開始</div>${g1.map(row).join('')}<div class="group">效果不夠時</div>${g2.map(row).join('')}
-    <div class="note calm" style="margin-top:10px">${esc(st4.severe_or_frequent)}。${why('偏頭痛有專用的急性藥物（例如翠普登類）和預防性治療，需要醫師處方，通常比成藥有效。',KB.otc_selection_flow.source_ids)}</div>
+    <div class="note calm" style="margin-top:10px">${esc(st4.severe_or_frequent)}。${why(KB.otc_selection_flow.specialist_note.text,KB.otc_selection_flow.specialist_note.source_ids)}</div>
     <div class="group">可以記錄，但不推薦</div>${g3.map(row).join('')}`;
   const fl=l=>KB.red_flags.filter(f=>f.level===l);
   $('#flagList').innerHTML=`<div class="row" style="background:color-mix(in srgb,var(--sos) 7%,var(--paper))"><b style="color:var(--sos)">立刻就醫（撥 119）</b><ul>${fl('emergency').map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul>${why(fl('emergency').map(f=>f.label).join('；'),['snnoop10','redflags_review'])}</div>
     <div class="row"><b>近期找醫師評估</b><ul>${fl('urgent').map(f=>`<li>${esc(f.short)}</li>`).join('')}</ul>${why(fl('urgent').map(f=>f.label).join('；'),['snnoop10','snoop_cmaj'])}</div>
-    <div class="row"><b>平常也建議看神經內科，如果</b><ul><li>每週頭痛超過 1 次</li><li>每週需要吃藥超過 2 天</li></ul>${why('台灣頭痛學會醫師的建議。',['tw_ths_limit'])}</div>`;
+    <div class="row"><b>${esc(KB.see_neuro.title)}</b><ul>${KB.see_neuro.items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>${why(KB.see_neuro.why,KB.see_neuro.source_ids)}</div>`;
   $('#careList').innerHTML=`<div class="row"><ul style="margin:0">${KB.self_care.map(s=>`<li>${esc(s.label)}${s.evidence?`<span class="small mute">（${esc(s.evidence)}）</span>`:''}</li>`).join('')}</ul></div>`;
   $('#typeList').innerHTML=KB.headache_types.map(t=>`<div class="row"><b>${esc(t.name.replace('特徵',''))}</b><div class="small mute">${esc(t.summary)}</div>${why(t.otc_note+' 何時就醫：'+t.see_doctor_when.join('、')+'。',t.source_ids)}</div>`).join('');
   $('#srcList').innerHTML=`<p class="mute">知識庫 v${esc(KB.meta.version)}，${esc(KB.meta.last_reviewed)}。${esc(KB.meta.status)}。</p><p class="mute">紀錄存放在哪裡：${esc(S.store)}</p><p class="mute">天氣資料來自 Open-Meteo.com（CC BY 4.0）。查天氣時只會送出縣市層級的大約座標和時間，紀錄內容不會送出；不想帶入天氣，可以在「記一筆」的「地點 › 改地點」關閉。</p><ul>${KB.sources.map(s=>`<li>${/^https:\/\//.test(s.url)?`<a href="${esc(s.url)}" style="color:inherit">${esc(s.title)}</a>`:esc(s.title)}</li>`).join('')}</ul><p class="mute">${esc(KB.meta.disclaimer)}</p>`;

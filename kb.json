@@ -1,12 +1,13 @@
 {
   "meta": {
     "name": "尋跡 Trace：知識庫",
-    "version": "0.9.2",
+    "version": "0.10.0",
     "last_reviewed": "2026-12-06",
     "locale": "zh-TW",
     "status": "整理自國際頭痛分類、臨床指引與台灣衛教資料，每一條都附出處",
     "disclaimer": "本工具僅協助記錄與整理，不提供診斷或處方。任何紅旗警訊請立即就醫；用藥請詳閱包裝說明並諮詢藥師或醫師。",
     "changelog": [
+      "0.10.0：新增出處 vghtpe_headache_care（臺北榮總〈頭痛之照護〉），冷敷、熱敷補上出處，冷敷改為「冷敷額頭，更痛就停」；頁面寫死的醫療文案搬進知識庫：status_copy（今天頁吃藥狀態句）、ease_mode.near_limit（「請只吃一種」改為依包裝標示）、otc_selection_flow.specialist_note（拿掉「通常比成藥有效」的比較）、see_neuro（了解頁看神經內科的兩條）；r_see_neuro 門檻 30 天 4 天改 5 天，文字回到原話「平均每週頭痛超過 1 次」",
       "0.9.2：r_see_neuro 文字改為「大約每週頭痛 1 次以上」，和門檻（30 天內 4 天）一致；門檻不變",
       "0.9.1：自我照顧 dark_quiet_rest 的 label 改為「到安靜昏暗處，躺下休息」（意思不變），先慢下來頁加上右側小圖後，一般手機維持一行、窄螢幕在逗號處自然換行，不留孤字",
       "0.9.0：「位置」與「感覺」改為可複選（type: multi），「雙側」改名「整個頭」；類型比對改用新的 op：includes（有選某項）、includes_any（有選其中任一項）、unilateral（只痛一邊：左側或右側只選一個，且沒選整個頭）。舊紀錄的單選值自動視為只選一項，「雙側」視同「整個頭」",
@@ -174,6 +175,12 @@
       "id": "tmuh_migraine_leaflet",
       "title": "北醫附醫：偏頭痛衛教單",
       "url": "https://www.tmuh.org.tw/UploadFile/files/189偏頭痛.pdf",
+      "type": "台灣醫院衛教"
+    },
+    {
+      "id": "vghtpe_headache_care",
+      "title": "臺北榮總衛教：頭痛之照護",
+      "url": "https://ihealth.vghtpe.gov.tw/media/347",
       "type": "台灣醫院衛教"
     },
     {
@@ -1289,7 +1296,14 @@
       "ahs_acute_2015",
       "moh_subtypes",
       "tw_ths_limit"
-    ]
+    ],
+    "specialist_note": {
+      "text": "偏頭痛有需要醫師處方的專用藥和預防性治療，成藥效果不夠時可以和醫師討論。",
+      "source_ids": [
+        "ahs_acute_2015",
+        "tw_ths_limit"
+      ]
+    }
   },
   "self_care": [
     {
@@ -1299,7 +1313,8 @@
         "migraine"
       ],
       "source_ids": [
-        "tmuh_migraine_leaflet"
+        "tmuh_migraine_leaflet",
+        "vghtpe_headache_care"
       ]
     },
     {
@@ -1315,12 +1330,14 @@
     },
     {
       "id": "cold_compress",
-      "label": "冷敷額頭或太陽穴",
+      "label": "冷敷額頭，更痛就停",
       "for": [
         "migraine"
       ],
       "evidence": "經驗性做法，證據有限",
-      "source_ids": []
+      "source_ids": [
+        "vghtpe_headache_care"
+      ]
     },
     {
       "id": "warm_compress",
@@ -1329,7 +1346,9 @@
         "tension_type"
       ],
       "evidence": "經驗性做法，證據有限",
-      "source_ids": []
+      "source_ids": [
+        "vghtpe_headache_care"
+      ]
     },
     {
       "id": "stretch_posture",
@@ -1349,7 +1368,8 @@
         "migraine"
       ],
       "source_ids": [
-        "efns_tth"
+        "efns_tth",
+        "vghtpe_headache_care"
       ]
     },
     {
@@ -1854,14 +1874,14 @@
           {
             "metric": "headache_days_30d",
             "op": ">=",
-            "value": 4
+            "value": 5
           }
         ]
       },
       "action": {
         "type": "nudge",
         "level": "info",
-        "message": "大約每週頭痛 1 次以上，建議找神經內科評估。"
+        "message": "平均每週頭痛超過 1 次，建議找神經內科評估。"
       },
       "source_ids": [
         "tw_ths_limit"
@@ -1919,7 +1939,16 @@
     "med_note_source_ids": [
       "ahs_acute_2015",
       "otc_migraine_review"
-    ]
+    ],
+    "near_limit": {
+      "title": "這個月吃藥的天數接近上限了。",
+      "body": "今天可以先試試上面的方法；如果還是需要，依包裝標示吃，並找時間和醫師聊聊。",
+      "source_ids": [
+        "tw_ths_limit",
+        "ichd3_moh",
+        "mohw_analgesic"
+      ]
+    }
   },
   "bp_bands": {
     "note": "單次量測僅供參考。台灣 2022 指引以居家 722 原則（連續 7 天、早晚各量、每次量 2 遍取平均）≥130/80 定義高血壓。頭痛時的血壓 ≥180/120 屬血壓危象。",
@@ -2138,6 +2167,30 @@
         "lat": 26.16,
         "lon": 119.95
       }
+    ]
+  },
+  "status_copy": {
+    "description": "今天頁呼吸圓下方的吃藥狀態句；{n} 會換成天數。門檻來自 moh_classes 與 r_weekly_soft",
+    "calm_none": "近 30 天沒有吃止痛藥。",
+    "calm": "近 30 天吃藥 {n} 天，用藥天數在安心範圍內。",
+    "week": "這週已經吃藥 {n} 天，接下來先試試不吃藥的方法。",
+    "near": "這個月吃藥的天數接近上限了，可以和醫師聊聊預防的方法。",
+    "over": "近 30 天吃藥 {n} 天，已經超過建議。",
+    "source_ids": [
+      "tw_ths_limit",
+      "ichd3_moh",
+      "moh_subtypes"
+    ]
+  },
+  "see_neuro": {
+    "title": "平常也建議看神經內科，如果",
+    "items": [
+      "每週頭痛超過 1 次",
+      "每週需要吃藥超過 2 天"
+    ],
+    "why": "台灣頭痛學會醫師的建議。",
+    "source_ids": [
+      "tw_ths_limit"
     ]
   }
 }
