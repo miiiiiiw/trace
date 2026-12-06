@@ -108,6 +108,7 @@ async def run(p, width, scheme):
     check([a[1] for a in acu]==["","","","","孕婦避免"], "只有合谷標「孕婦避免」")
     check(await pg.evaluate("document.querySelector('#easeAcu .acurow').scrollWidth>document.querySelector('#easeAcu .acurow').clientWidth"), "穴位小卡可以左右滑動")
     check(await pg.locator("#easeAcu details.why").count()==1, "穴位有「為什麼」與出處")
+    check("viewport-fit=cover" in (await pg.get_attribute('meta[name=viewport]','content')), "viewport 讓主畫面模式套用安全區（底部列避開 iPhone 底部橫條）")
     async def resume(hours):
         await pg.evaluate("""h=>{let hid=false;Object.defineProperty(document,'hidden',{configurable:true,get:()=>hid});
           hid=true;document.dispatchEvent(new Event('visibilitychange'));const real=Date.now;Date.now=()=>real()+h*36e5;

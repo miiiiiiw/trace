@@ -60,7 +60,7 @@ tools/hooks/        提交前自動跑 smoke test
 - 使用者輸入與 `kb.json` 的文字一律經過 `esc()` 再放進 HTML。
 - 顏色只用 `:root` 定義的 CSS 變數，深淺色模式都要能讀。外觀可在了解頁選「跟隨系統／淺色／深色」：存在 `localStorage` 的 `hd-theme`，`<head>` 裡的小段程式在畫面出現前就套用 `data-theme`（不閃）；新增深色樣式時，`@media(prefers-color-scheme:dark)` 與 `:root[data-theme=dark]` 兩處都要改。尊重 `prefers-reduced-motion`。
 - 天氣自動帶入：預設開啟。記一筆的時間下方有「地點　自動定位　改地點」，第一次儲存時才詢問定位（儲存前有一行說明）；關閉放在「改」的選單最後一項。只存縣市名稱與四捨五入到 0.1 度的座標；分享卡與傳出的文字**不放地點**。抓天氣不能擋住儲存：先存紀錄，再在背景補上天氣（`wx.pending`）。
-- 加到主畫面：manifest＋圖示＋meta，加上 `sw.js`。`sw.js` **只能是 network-first**（有網路一律向伺服器拿新檔並更新快取，失敗才用快取），只處理同網站的 GET；不要改成 cache-first，否則使用者會卡在舊版。在 Claude 預覽（`window.claude`）裡不註冊。
+- 加到主畫面：manifest＋圖示＋meta，加上 `sw.js`。viewport 必須有 `viewport-fit=cover`，否則 iPhone 從主畫面開啟時 `env(safe-area-inset-*)` 都是 0，底部列會貼在底部橫條上；底部固定元素（底部列、儲存列、提示泡泡）都要加 `env(safe-area-inset-bottom)`。`sw.js` **只能是 network-first**（有網路一律向伺服器拿新檔並更新快取，失敗才用快取），只處理同網站的 GET；不要改成 cache-first，否則使用者會卡在舊版。在 Claude 預覽（`window.claude`）裡不註冊。
 - 插圖：一律用兩張 `<img class="art art-light|art-dark">`，由 CSS 同時依 `prefers-color-scheme` 與 `data-theme` 切換（只用 `<picture>` 會在手動切換時選錯）；`alt=""`、`aria-hidden`、寫死寬高、`loading="lazy"`（今天頁第一屏那張與存好提示的 20px 小圖除外）。插圖不加進 `sw.js` 的 `CORE`。螢幕 ≥700px 時 16:9 大插圖放大到 364px、摘要空狀態到 260px，小圖示不放大。圖檔縮到顯示尺寸約 3 倍再壓縮。位置與狀態以 `docs/illustration-brief.md` 第 4 節表格為準。
 - 觸控目標：主要按鈕至少 44px、選項膠囊（`.chip`）38px、次要小膠囊與文字按鈕 36px，相鄰目標間距至少 8px。輸入框字級至少 16px。
 
