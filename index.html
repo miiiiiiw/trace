@@ -143,7 +143,7 @@ details.why a{color:inherit}
   <p class="mute" style="margin:0">不用急，一件一件來，會過去的。</p>
   <div class="breath"><div class="bc" id="bc"><span id="bcT">吸氣</span></div></div>
   <p class="small mute" style="text-align:center;margin:0" id="bcNote"></p>
-  <div class="step"><h2><span class="no">1</span>讓身體舒服一點</h2><ul class="soft-list" id="easeCare"></ul></div>
+  <div class="step"><h2><span class="no">1</span>讓身體舒服一點</h2><ul class="soft-list" id="easeCare"></ul><div class="acu" id="easeAcu"></div></div>
   <div class="step"><h2><span class="no">2</span>如果需要吃藥</h2><div id="easeMed"></div></div>
   <div class="step"><h2><span class="no">3</span>出現這些情況，請立刻就醫</h2><div class="sosline" id="easeSos"></div></div>
   <div class="step"><button class="btn pri wide" data-go="log">記下這次頭痛</button></div>
@@ -290,6 +290,11 @@ body.nobar .tabbar{display:none}
 @media(max-height:760px){.orbwrap{margin-top:40px}.orb{width:min(52vw,196px)}.orbhint{margin:36px 0 10px}}@media(max-height:680px){.orbwrap{margin-top:28px}.orb{width:min(48vw,176px)}.orbhint{margin:28px 0 8px}.say{margin-bottom:16px}}
 .toast.ico{display:inline-flex;align-items:center;gap:8px;padding-left:14px}.toast.ico[hidden]{display:none}.toast.ico .art{flex:none;width:20px;height:20px}
 .srcs a{padding:6px 0}#srcList li a{display:inline-block;padding:6px 0}.disc{text-align:center;margin:18px 0 0}
+.acu{margin:22px 0 0 44px}.acuhd{font-size:16px;color:var(--ink);margin:0 0 10px;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}.acuhd .lhint{margin-left:0}
+.acurow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-right:-22px;padding:0 22px 6px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}.acurow::-webkit-scrollbar{display:none}.acurow:focus-visible{outline:2px solid var(--link);outline-offset:4px;border-radius:16px}
+.acucard{flex:0 0 136px;scroll-snap-align:start;background:var(--paper);border-radius:16px;padding:14px 14px 16px;display:flex;flex-direction:column;gap:6px;min-height:118px;line-break:strict}
+.acucard b{font-weight:500;font-size:16px;color:var(--ink)}.acuwhere{font-size:14px;line-height:1.5;color:var(--mute)}.acutag{align-self:flex-start;font-size:12px;line-height:1;color:var(--mute);border:1px solid color-mix(in srgb,var(--mute) 45%,transparent);border-radius:999px;padding:4px 8px}
+.acuart{display:block;width:72px;height:72px;margin:0 auto 4px}.acu details.why{margin-top:6px}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -544,6 +549,8 @@ function stopBreath(){clearTimeout(bTimer);bTimer=null}
 function suitable(){const avoid=new Set(),ask=new Set();for(const c of KB.contraindications)if(S.profile.contra[c.id]){c.avoid.forEach(i=>avoid.add(i));c.caution.forEach(i=>ask.add(i))}return{avoid,ask}}
 function renderEase(m){
   $('#easeCare').innerHTML=KB.ease_mode.self_care_ids.map(careById).filter(Boolean).map(s=>`<li class="carei">${esc(s.label)}<span class="careart" aria-hidden="true">${art('care-'+s.id,40,40)}</span></li>`).join('');
+  {const A=KB.acupoints;$('#easeAcu').innerHTML=`<div class="acuhd">${esc(A.title)}<span class="lhint">${esc(A.hint)}</span></div>
+    <div class="acurow" role="list" tabindex="0" aria-label="${esc(A.title)}，可以左右滑動">${A.items.map(p=>`<div class="acucard" role="listitem">${p.art?`<span class="acuart" aria-hidden="true">${art('acu-'+p.id,72,72)}</span>`:''}<b>${esc(p.name)}</b>${p.tag?`<span class="acutag">${esc(p.tag)}</span>`:''}<span class="acuwhere">${esc(p.where)}</span></div>`).join('')}</div>${why(A.why,A.source_ids)}`}
   const{avoid,ask}=suitable(),st4=KB.otc_selection_flow.steps.find(s=>s.order===4),warn=KB.otc_selection_flow.steps.find(s=>s.order===2).warn_at;
   const near=['simple','combination','specific'].some(c=>m.w30[c]>=warn[c]);
   const picks=st4.mild_moderate.map(medById).filter(x=>x&&!avoid.has(x.id)).slice(0,2);

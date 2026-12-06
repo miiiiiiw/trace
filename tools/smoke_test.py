@@ -103,6 +103,11 @@ async def run(p, width, scheme):
     await pg.click("#painBtn")
     await pg.wait_for_timeout(300)
     check(await pg.is_visible("#easeSos"), "發作中頁顯示就醫警訊")
+    acu = await pg.evaluate("""()=>[...document.querySelectorAll('#easeAcu .acucard')].map(c=>[c.querySelector('b').textContent,(c.querySelector('.acutag')||{}).textContent||'',Math.round(c.getBoundingClientRect().top)])""")
+    check([a[0] for a in acu]==["攢竹穴","太陽穴","百會穴","風池穴","合谷穴"] and len({a[2] for a in acu})==1, f"穴位小卡五張、順序固定、排成一列 {acu}")
+    check([a[1] for a in acu]==["","","","","孕婦避免"], "只有合谷標「孕婦避免」")
+    check(await pg.evaluate("document.querySelector('#easeAcu .acurow').scrollWidth>document.querySelector('#easeAcu .acurow').clientWidth"), "穴位小卡可以左右滑動")
+    check(await pg.locator("#easeAcu details.why").count()==1, "穴位有「為什麼」與出處")
     await pg.screenshot(path=str(SHOTS / f"{tag}-ease.png"), full_page=True)
 
     # 記一筆：未選分數不能存
