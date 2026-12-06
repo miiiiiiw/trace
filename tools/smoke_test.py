@@ -108,6 +108,16 @@ async def run(p, width, scheme):
     check([a[1] for a in acu]==["","","","","孕婦避免"], "只有合谷標「孕婦避免」")
     check(await pg.evaluate("document.querySelector('#easeAcu .acurow').scrollWidth>document.querySelector('#easeAcu .acurow').clientWidth"), "穴位小卡可以左右滑動")
     check(await pg.locator("#easeAcu details.why").count()==1, "穴位有「為什麼」與出處")
+    await pg.goto(URL + "#history"); await pg.wait_for_timeout(400)
+    cal = await pg.evaluate("""()=>{const t=new Date(),k=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const fut=[...document.querySelectorAll('#cal button[data-day]')].filter(b=>b.dataset.day>k(t));return [fut.every(b=>b.disabled),document.getElementById('nextM').disabled]}""")
+    check(cal[0] and cal[1], f"紀錄頁未來的日期不能點、不能往未來月份 {cal}")
+    await pg.click("#prevM"); await pg.wait_for_timeout(300)
+    hd = await pg.evaluate("[document.getElementById('mTitle').textContent, document.querySelector('#cal button.sel')?.dataset.day]")
+    import datetime as _dt
+    pm = (_dt.date.today().replace(day=1) - _dt.timedelta(days=1))
+    check(hd[1] == pm.isoformat() and hd[0].startswith(str(pm.month)), f"換到上個月時，選取日期跟著換成該月最後一天 {hd}")
+    await pg.goto(URL + "#ease"); await pg.wait_for_timeout(400)
     check("viewport-fit=cover" in (await pg.get_attribute('meta[name=viewport]','content')), "viewport 讓主畫面模式套用安全區（底部列避開 iPhone 底部橫條）")
     async def resume(hours):
         await pg.evaluate("""h=>{let hid=false;Object.defineProperty(document,'hidden',{configurable:true,get:()=>hid});

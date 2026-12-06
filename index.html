@@ -296,6 +296,7 @@ body.nobar .tabbar{display:none}
 .acucard b{font-weight:500;font-size:16px;color:var(--ink)}.acuwhere{font-size:14px;line-height:1.5;color:var(--mute)}.acutag{align-self:flex-start;font-size:12px;line-height:1;color:var(--mute);border:1px solid color-mix(in srgb,var(--mute) 45%,transparent);border-radius:999px;padding:4px 8px}
 .acuart{display:block;width:72px;height:72px;margin:0 auto 4px}.acu details.why{margin-top:6px}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}.tabbar,.savebar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}.savebar{padding-left:calc(22px + env(safe-area-inset-left));padding-right:calc(22px + env(safe-area-inset-right))}
+#cal button.fut{opacity:.32;cursor:default}#nextM:disabled,#prevM:disabled{opacity:.35;cursor:default}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -782,12 +783,13 @@ function backupLine(){if(window.claude||S.mode==='db')return'';const lb=S.profil
 function markBackup(){S.profile.lastBackup=today();delete S.profile.backupUntil;saveProfile();const b=$('#bkLast');if(b)b.textContent=backupLine()}
 
 /* ---------- 紀錄 ---------- */
-function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle').textContent=`${mo} 月`;
+function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle').textContent=`${mo} 月`;$('#nextM').disabled=S.month>=today().slice(0,7);
+  if(S.sel>today()||S.sel.slice(0,7)!==S.month)S.sel=monthSel(S.month);
   const first=new Date(y,mo-1,1),days=new Date(y,mo,0).getDate(),t=today();
   let h='日一二三四五六'.split('').map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first.getDay();i++)h+='<div></div>';
   const mk=`${y}-${pad(mo)}`,inMonth=S.entries.filter(e=>ekey(e).startsWith(mk));
   for(let d=1;d<=days;d++){const k=`${mk}-${pad(d)}`,es=inMonth.filter(e=>ekey(e)===k);const mx=Math.max(0,...es.map(e=>+e.intensity||0));const lv=LV(mx);const med=es.some(e=>(e.meds||[]).length);
-    h+=`<button data-day="${k}" class="${lv?'i'+lv:''}${k===t?' today':''}${k===S.sel?' sel':''}" aria-label="${mo} 月 ${d} 日${es.length?`，最痛 ${mx} 分`:''}${med?'，有吃藥':''}"><i style="background:${lv?`var(--p${lv})`:'transparent'}"></i><b>${d}</b>${med?'<em></em>':''}</button>`}
+    h+=`<button data-day="${k}"${k>t?' disabled':''} class="${lv?'i'+lv:''}${k===t?' today':''}${k===S.sel?' sel':''}${k>t?' fut':''}" aria-label="${mo} 月 ${d} 日${es.length?`，最痛 ${mx} 分`:''}${med?'，有吃藥':''}"><i style="background:${lv?`var(--p${lv})`:'transparent'}"></i><b>${d}</b>${med?'<em></em>':''}</button>`}
   $('#cal').innerHTML=h;
   const hd=new Set(inMonth.filter(e=>+e.intensity>0).map(ekey)).size,md=new Set(inMonth.filter(e=>(e.meds||[]).length).map(ekey)).size;
   const avg=inMonth.length?(inMonth.reduce((s,e)=>s+(+e.intensity||0),0)/inMonth.length).toFixed(1):'–';
@@ -973,11 +975,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=D
   if(!hiddenAt||Date.now()-hiddenAt<RESUME_MS)return;hiddenAt=0;
   if(view()==='today'||view()==='log'||!$('#sos').hidden||$('#tour'))return;
   location.hash='#today'});
-$('#prevM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m-2,1)).slice(0,7);render()});
-$('#nextM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m,1)).slice(0,7);render()});
+/* 換月時，選取的日期跟著換：當月選今天，過去的月份選該月最後一天；不能往未來的月份 */
+const monthSel=mk=>{const t=today();if(mk===t.slice(0,7))return t;const[y,m]=mk.split('-').map(Number);return`${mk}-${pad(new Date(y,m,0).getDate())}`};
+$('#prevM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m-2,1)).slice(0,7);S.sel=monthSel(S.month);render()});
+$('#nextM').addEventListener('click',()=>{if(S.month>=today().slice(0,7))return;const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m,1)).slice(0,7);S.sel=monthSel(S.month);render()});
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const g=b.dataset.go;
   if(g){if(g==='back'){S.editing=null;location.hash='#'+(S.prev||'today')}else if(g==='log')openLog();else location.hash='#'+g;return}
-  if(b.dataset.day){S.sel=b.dataset.day;S.month=b.dataset.day.slice(0,7);if(view()!=='history')location.hash='#history';else render()}
+  if(b.dataset.day){if(b.dataset.day>today())return;S.sel=b.dataset.day;S.month=b.dataset.day.slice(0,7);if(view()!=='history')location.hash='#history';else render()}
   else if(b.dataset.edit){S.editing=b.dataset.edit;S.prefill=null;if(view()==='log')renderForm();else location.hash='#log'}
   else if(b.dataset.del){if(b.dataset.confirm){delEntry(b.dataset.del);toast('已刪除')}else{b.dataset.confirm='1';b.textContent='確定刪除？'}}
   else if(b.dataset.addday){S.editing=null;S.prefill=b.dataset.addday;location.hash='#log'}
