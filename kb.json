@@ -1,12 +1,13 @@
 {
   "meta": {
     "name": "尋跡 Trace：知識庫",
-    "version": "0.11.0",
+    "version": "0.11.1",
     "last_reviewed": "2026-12-06",
     "locale": "zh-TW",
     "status": "整理自國際頭痛分類、臨床指引與台灣衛教資料，每一條都附出處",
     "disclaimer": "本工具僅協助記錄與整理，不提供診斷或處方。任何紅旗警訊請立即就醫；用藥請詳閱包裝說明並諮詢藥師或醫師。",
     "changelog": [
+      "0.11.1：穴位小卡接上插圖（acupoints.items[].art 全部改為 true），內容不變",
       "0.11.0：新增 acupoints（攢竹、太陽、百會、風池、合谷，合谷標「孕婦避免」）與 self_care.acupressure；新增出處 everan_acupoints、tcm_hegu_pregnancy、acupressure_review_2014",
       "0.10.0：新增出處 vghtpe_headache_care（臺北榮總〈頭痛之照護〉），冷敷、熱敷補上出處，冷敷改為「冷敷額頭，更痛就停」；頁面寫死的醫療文案搬進知識庫：status_copy（今天頁吃藥狀態句）、ease_mode.near_limit（「請只吃一種」改為依包裝標示）、otc_selection_flow.specialist_note（拿掉「通常比成藥有效」的比較）、see_neuro（了解頁看神經內科的兩條）；r_see_neuro 門檻 30 天 4 天改 5 天，文字回到原話「平均每週頭痛超過 1 次」",
       "0.9.2：r_see_neuro 文字改為「大約每週頭痛 1 次以上」，和門檻（30 天內 4 天）一致；門檻不變",
@@ -2227,7 +2228,7 @@
     ]
   },
   "acupoints": {
-    "description": "「先慢下來」第 1 步下方的橫向小卡；順序固定，從臉前面到頭頂、後頸，最後是手。art 為 true 時顯示 img/acu-<id>-light|dark.webp",
+    "description": "「先慢下來」第 1 步下方的橫向小卡；順序固定，從臉前面到頭頂、後頸，最後是手。每張顯示 img/acu-<id>-light|dark.webp",
     "title": "按一按穴位",
     "hint": "輕輕揉按，覺得更痛就停",
     "why": "中醫常用來舒緩頭痛的穴位。自己按壓的研究不多，屬於經驗性做法，證據有限，不能取代就醫或需要的藥。",
@@ -2236,32 +2237,32 @@
         "id": "zanzhu",
         "name": "攢竹穴",
         "where": "眉頭內側的凹陷",
-        "art": false
+        "art": true
       },
       {
         "id": "taiyang",
         "name": "太陽穴",
         "where": "眉尾和眼尾之間，往後的凹陷",
-        "art": false
+        "art": true
       },
       {
         "id": "baihui",
         "name": "百會穴",
         "where": "頭頂正中央",
-        "art": false
+        "art": true
       },
       {
         "id": "fengchi",
         "name": "風池穴",
         "where": "後頸髮際，枕骨下方兩側的凹陷",
-        "art": false
+        "art": true
       },
       {
         "id": "hegu",
         "name": "合谷穴",
         "where": "手背虎口，拇指和食指併攏時隆起處",
         "tag": "孕婦避免",
-        "art": false
+        "art": true
       }
     ],
     "source_ids": [

@@ -108,6 +108,9 @@ async def run(p, width, scheme):
     check([a[1] for a in acu]==["","","","","孕婦避免"], "只有合谷標「孕婦避免」")
     check(await pg.evaluate("document.querySelector('#easeAcu .acurow').scrollWidth>document.querySelector('#easeAcu .acurow').clientWidth"), "穴位小卡可以左右滑動")
     check(await pg.locator("#easeAcu details.why").count()==1, "穴位有「為什麼」與出處")
+    imgs = await pg.evaluate("""()=>[...document.querySelectorAll('#easeAcu .acucard')].map(c=>{const v=[...c.querySelectorAll('img.art')].filter(i=>getComputedStyle(i).display!=='none');return v.length===1?[v[0].getAttribute('src').split('/').pop(),Math.round(v[0].getBoundingClientRect().width),c.querySelectorAll('img.art').length]:null})""")
+    mode = "dark" if await pg.evaluate("document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)") else "light"
+    check(all(x and x[1]==72 and x[2]==2 and x[0].endswith(f"-{mode}.webp") for x in imgs), f"穴位小卡各有一張 72px 插圖，跟著{mode}模式 {imgs}")
     await pg.screenshot(path=str(SHOTS / f"{tag}-ease.png"), full_page=True)
 
     # 記一筆：未選分數不能存
