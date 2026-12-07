@@ -117,6 +117,15 @@ async def run(p, width, scheme):
     import datetime as _dt
     pm = (_dt.date.today().replace(day=1) - _dt.timedelta(days=1))
     check(hd[1] == pm.isoformat() and hd[0].startswith(str(pm.month)), f"換到上個月時，選取日期跟著換成該月最後一天 {hd}")
+    check(await pg.is_visible("#toMonth"), "翻到其他月份時出現「回到本月」")
+    for _ in range(12):
+        await pg.click("#prevM")
+    await pg.wait_for_timeout(300)
+    yt = await pg.evaluate("[document.getElementById('mYear').textContent, document.querySelector('#dayList h3').textContent]")
+    check("年" in yt[0] and "年" in yt[1], f"不是今年的月份標題與日期標題顯示年份 {yt}")
+    await pg.click("#toMonth"); await pg.wait_for_timeout(300)
+    back = await pg.evaluate("[document.getElementById('mTitle').textContent, document.getElementById('mSub').hidden, document.querySelector('#cal button.sel')?.classList.contains('today')]")
+    check("年" not in back[0] and back[1] and back[2], f"按「回到本月」回到當月並選取今天，按鈕隱藏 {back}")
     await pg.goto(URL + "#ease"); await pg.wait_for_timeout(400)
     check("viewport-fit=cover" in (await pg.get_attribute('meta[name=viewport]','content')), "viewport 讓主畫面模式套用安全區（底部列避開 iPhone 底部橫條）")
     async def resume(hours):

@@ -218,6 +218,7 @@ details.more .q{margin-top:18px}
 </style>
 <section class="view" id="v-history" hidden><div class="col">
   <div class="mhd"><h1 id="mTitle"></h1><div class="nav"><button id="prevM" aria-label="上個月">‹</button><button id="nextM" aria-label="下個月">›</button></div></div>
+  <div class="msub" id="mSub" hidden><span id="mYear"></span><button id="toMonth" class="tomonth">回到本月</button></div>
   <div class="cal" id="cal"></div>
   <p class="wkey" aria-hidden="true" style="margin:12px 0 0">不痛 <i style="background:var(--line)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i><i style="background:var(--p4)"></i> 很痛<span style="margin-left:18px;display:inline-flex;align-items:center;gap:5px"><i style="width:6px;height:6px;background:var(--ink);opacity:.55"></i>有吃藥</span></p>
   <div class="trio" id="trio"></div>
@@ -297,6 +298,7 @@ body.nobar .tabbar{display:none}
 .acuart{display:block;width:72px;height:72px;margin:0 auto 4px}.acu details.why{margin-top:6px}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}.tabbar,.savebar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}.savebar{padding-left:calc(22px + env(safe-area-inset-left));padding-right:calc(22px + env(safe-area-inset-right))}
 #cal button.fut{opacity:.32;cursor:default}#nextM:disabled,#prevM:disabled{opacity:.35;cursor:default}
+.msub{display:flex;align-items:center;gap:12px;margin:-6px 0 10px}.msub[hidden]{display:none}#mYear{font-size:16px;color:var(--mute)}#mYear:empty{display:none}.tomonth{height:36px;border:0;border-radius:18px;padding:0 14px;background:var(--paper);font-size:14px;color:var(--mute);white-space:nowrap}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -783,7 +785,7 @@ function backupLine(){if(window.claude||S.mode==='db')return'';const lb=S.profil
 function markBackup(){S.profile.lastBackup=today();delete S.profile.backupUntil;saveProfile();const b=$('#bkLast');if(b)b.textContent=backupLine()}
 
 /* ---------- 紀錄 ---------- */
-function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle').textContent=`${mo} 月`;$('#nextM').disabled=S.month>=today().slice(0,7);
+function renderHistory(){const[y,mo]=S.month.split('-').map(Number),cy=+today().slice(0,4);$('#mTitle').textContent=`${mo} 月`;$('#mYear').textContent=y===cy?'':`${y} 年`;$('#mSub').hidden=S.month===today().slice(0,7);$('#nextM').disabled=S.month>=today().slice(0,7);
   if(S.sel>today()||S.sel.slice(0,7)!==S.month)S.sel=monthSel(S.month);
   const first=new Date(y,mo-1,1),days=new Date(y,mo,0).getDate(),t=today();
   let h='日一二三四五六'.split('').map(d=>`<div class="dow">${d}</div>`).join('');for(let i=0;i<first.getDay();i++)h+='<div></div>';
@@ -794,8 +796,8 @@ function renderHistory(){const[y,mo]=S.month.split('-').map(Number);$('#mTitle')
   const hd=new Set(inMonth.filter(e=>+e.intensity>0).map(ekey)).size,md=new Set(inMonth.filter(e=>(e.meds||[]).length).map(ekey)).size;
   const avg=inMonth.length?(inMonth.reduce((s,e)=>s+(+e.intensity||0),0)/inMonth.length).toFixed(1):'–';
   $('#trio').innerHTML=`<div><b>${hd}</b><span>頭痛天數</span></div><div><b>${md}</b><span>吃藥天數</span></div><div><b>${avg}${inMonth.length?'<small style="font-size:15px;color:var(--mute)"> /10</small>':''}</b><span>平均疼痛程度</span></div>`;
-  const es=S.entries.filter(e=>ekey(e)===S.sel).sort((a,b)=>a.start_time<b.start_time?-1:1);const[,sm,sd]=S.sel.split('-');
-  $('#dayList').innerHTML=`<h3 style="margin-bottom:10px">${+sm} 月 ${+sd} 日</h3>`+(es.length?es.map(entHtml).join(''):`<div class="ent none">${art('no-headache',64,64)}<div><span class="hand" style="font-size:20px">這天沒有頭痛。</span><div class="meta">如果其實有痛，可以補記。</div></div><div class="acts"><button data-addday="${S.sel}">補記一筆</button></div></div>`);
+  const es=S.entries.filter(e=>ekey(e)===S.sel).sort((a,b)=>a.start_time<b.start_time?-1:1);const[sy,sm,sd]=S.sel.split('-');
+  $('#dayList').innerHTML=`<h3 style="margin-bottom:10px">${+sy===cy?'':`${+sy} 年 `}${+sm} 月 ${+sd} 日</h3>`+(es.length?es.map(entHtml).join(''):`<div class="ent none">${art('no-headache',64,64)}<div><span class="hand" style="font-size:20px">這天沒有頭痛。</span><div class="meta">如果其實有痛，可以補記。</div></div><div class="acts"><button data-addday="${S.sel}">補記一筆</button></div></div>`);
   renderObserve();
 }
 const dTxt=st=>{st=String(st);const d=parseLocal(st);return`${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）${st.slice(11,16)}`};
@@ -977,6 +979,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=D
   location.hash='#today'});
 /* 換月時，選取的日期跟著換：當月選今天，過去的月份選該月最後一天；不能往未來的月份 */
 const monthSel=mk=>{const t=today();if(mk===t.slice(0,7))return t;const[y,m]=mk.split('-').map(Number);return`${mk}-${pad(new Date(y,m,0).getDate())}`};
+$('#toMonth').addEventListener('click',()=>{S.month=today().slice(0,7);S.sel=today();render()});
 $('#prevM').addEventListener('click',()=>{const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m-2,1)).slice(0,7);S.sel=monthSel(S.month);render()});
 $('#nextM').addEventListener('click',()=>{if(S.month>=today().slice(0,7))return;const[y,m]=S.month.split('-').map(Number);S.month=dkey(new Date(y,m,1)).slice(0,7);S.sel=monthSel(S.month);render()});
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const g=b.dataset.go;
