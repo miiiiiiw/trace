@@ -662,10 +662,29 @@ async def breath(p):
       document.querySelectorAll('#olDots g.w').length]""")
     check(st[0] == "1" and st[1] == "rotate(-16)" and st[2] == "" and st[3], f"羽毛落地後清晰地插在 ＋ 上（{st[:4]}）")
     check(st[4] > 20 and st[4] == st[5], f"軌跡的每一點都進入沖淡（{st[4]}／{st[5]}）")
+    check(await pg.evaluate("getComputedStyle(document.querySelector('.plusc .plus'),'::after').content")in("none","normal",""), "呼吸時 ＋ 沒有會擴張的外圈描邊（羽毛已經指向 ＋）")
     await pg.click("#orb", force=True)
     await pg.wait_for_timeout(800)
     check(not await pg.evaluate("document.getElementById('featherLayer').classList.contains('on')") and await pg.evaluate("document.querySelectorAll('#olDots g').length") == 0, "停止後羽毛淡出、點點清空")
     check(not errors, f"沒有 JS 錯誤 {errors}")
+    await browser.close()
+
+
+async def crossyear(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[跨年：不是今年的日期才寫年份]")
+    ctx = await browser.new_context(viewport={"width": 390, "height": 844})
+    pg = await ctx.new_page()
+    import datetime as _dt
+    await pg.clock.install(time=_dt.datetime(2027, 1, 10, 10, 0))
+    await pg.goto(URL); await pg.wait_for_timeout(800)
+    await pg.click("#loadSample"); await pg.wait_for_timeout(500)
+    await pg.goto(URL + "#report"); await pg.wait_for_timeout(600)
+    await pg.evaluate("[...document.querySelectorAll('#v-report button')].find(b=>/90/.test(b.textContent))?.click()")
+    await pg.wait_for_timeout(600)
+    txt = await pg.evaluate("document.getElementById('reportOut').innerText")
+    check("2026/" in txt and "2027/" not in txt, "近 90 天跨年時，去年的日期寫年份、今年的不寫")
     await browser.close()
 
 
@@ -745,6 +764,7 @@ async def main():
             await multiselect(p)
             await tour(p)
             await breath(p)
+            await crossyear(p)
             await theme(p)
             await firstscreen(p)
     finally:

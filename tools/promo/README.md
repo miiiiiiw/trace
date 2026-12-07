@@ -1,0 +1,28 @@
+# 宣傳片（tools/promo）
+
+63 秒直式短片（1080×1920、30fps）的原始檔。畫面是真的 App 操作（範例資料），由 Playwright 逐格截圖、ffmpeg 編碼。
+定稿是 2026-12-07 的第七版，節奏與每段的理由見 `docs/decisions.md` 同日「宣傳片」一條。
+
+## 檔案
+
+- `stage.html`：1080×1920 的舞台。手機外框裡放 App（iframe），外面是字幕、開場點點聚成卡片、手勢、紙飛機、結尾。`R(t)` 依時間（秒）畫出每一格。
+- `render.py`：控制時間與操作 App（點呼吸圓、記一筆、換頁溶接、鏡頭推近），每段輸出一個 mp4，最後串接並加上水聲。
+- `make_assets.py`：產生 `assets/`（分享卡圖、日期點位置、水聲）。`assets/`、`out/` 不進版控。
+
+## 用法
+
+```
+pip install playwright pillow numpy scipy && python -m playwright install chromium   # 另需 ffmpeg
+python3 tools/promo/make_assets.py          # 先產生素材
+python3 tools/promo/render.py keys          # 輸出關鍵格到 out/key_*.jpg，先看
+python3 tools/promo/render.py full          # 完整輸出 out/Trace-promo.mp4（約 3 分鐘）
+```
+
+可加 `CHROME=/usr/bin/google-chrome` 指定瀏覽器。時間點集中在 `render.py` 的 `act()` 與 `stage.html` 的 `CAPS`（字幕）、`R(t)`；改節奏時兩邊要一起調。
+
+## 節奏原則（不要改壞）
+
+- 每段「到 → 做 → 停」：換到新畫面先停約 1 秒，字幕比動作早出現，重點至少停 2.5 秒。
+- 換頁一律溶接 0.6–1.2 秒；一次只動一件事；手勢在點選之間平滑移動，不消失再出現。
+- 記一筆之後畫面才由暗轉亮（拉遠的同時變亮），意思是「記下來，就可以放下了」。
+- 不出現紅色的緊急畫面、不放評價或推薦、不畫醫生或特定通訊軟體。
