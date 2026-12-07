@@ -894,7 +894,7 @@ function wrapText(c,t,maxW){const out=[];let line='';for(const ch of t){if(c.mea
 async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=addDays(end,-(n-1));
   try{await Promise.all([document.fonts.load('400 34px "LXGW WenKai TC"'),document.fonts.load('400 16px "Noto Sans TC"'),document.fonts.load('500 16px "Noto Sans TC"')])}catch(e){}
   if(seq!==cardSeq)return;
-  const C={bg:'#f6f0e8',paper:'#fffcf8',ink:'#3b3330',mute:'#857770',line:'#ece2d7',p:['#ece2d7','#f4e1d4','#eebfa2','#df936f','#c36a59'],calm:'#94702c'};
+  const C={bg:'#f6f0e8',paper:'#fffcf8',ink:'#3b3330',mute:'#857770',line:'#ece2d7',p:['#ece2d7','#f4e1d4','#eebfa2','#df936f','#c36a59'],calm:'#94702c',accent:'#b0603f'};
   const SER='"LXGW WenKai TC","Noto Sans TC",serif',SAN='"Noto Sans TC",system-ui,sans-serif';
   const W=540,X=52,IW=W-X*2,cols=10,rows=Math.ceil(n/cols),cellW=IW/cols,dot=n<=10?34:n<=30?28:18,lab=n<=30,rowH=n<=30?dot+30:dot+8;
   const meas=document.createElement('canvas').getContext('2d');meas.font=`400 15px ${SAN}`;
@@ -925,7 +925,13 @@ async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=add
   nums.forEach(([v,l],i)=>{const bx=X+i*(bw+10);rr(bx,y,bw,100,18);c.fillStyle=C.bg;c.fill();c.textAlign='center';
     c.fillStyle=C.ink;c.font=`400 34px ${SER}`;c.fillText(String(v),bx+bw/2,y+44);c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(l,bx+bw/2,y+68);
     if(i===2&&r.avgAnc){c.fillStyle=C.ink;c.font=`500 13px ${SAN}`;c.fillText(`約 ${r.avgAnc}`,bx+bw/2,y+88)}});
-  c.textAlign='left';y+=124;c.fillStyle=C.ink;c.font=`400 15px ${SAN}`;for(const [t,m] of infoLines){if(m){y-=6;c.fillStyle=C.mute;c.font=`400 13px ${SAN}`}else{c.fillStyle=C.ink;c.font=`400 15px ${SAN}`}c.fillText(t,X,y);y+=m?22:26}
+  c.textAlign='left';y+=124;
+  /* 主從：冒號前的標籤用灰字，數字用強調色加粗，其餘墨色 */
+  const rich=(t,x0,y0,first)=>{let x=x0,rest=t;const k=first?t.indexOf('：'):-1;
+    if(k>=0){const lb=t.slice(0,k+1);c.fillStyle=C.mute;c.font=`400 15px ${SAN}`;c.fillText(lb,x,y0);x+=c.measureText(lb).width;rest=t.slice(k+1)}
+    for(const seg of rest.split(/(\d+(?:[.\/]\d+)*)/)){if(!seg)continue;const num=/^\d/.test(seg)&&!seg.includes('/');  /* 日期不強調 */
+      c.fillStyle=num?C.accent:C.ink;c.font=`${num?600:400} 15px ${SAN}`;c.fillText(seg,x,y0);x+=c.measureText(seg).width}};
+  for(const [t,m,i] of infoLines){if(m){y-=6;c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(t,X,y)}else rich(t,X,y,i===0);y+=m?22:26}
   y+=14;c.strokeStyle=C.line;c.lineWidth=1;c.beginPath();c.moveTo(X,y);c.lineTo(W-X,y);c.stroke();y+=26;
   c.fillStyle=C.mute;c.font=`400 12px ${SAN}`;c.fillText(`產生於 ${ed.getFullYear()}/${ed.getMonth()+1}/${ed.getDate()}　僅供參考，不能取代醫師診斷`,X,y);
   c.textAlign='right';c.fillText('尋跡 Trace',W-X,y);c.textAlign='left';
