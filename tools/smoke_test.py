@@ -49,6 +49,7 @@ async def run(p, width, scheme):
     check(await pg.is_visible("#orb"), "今天頁顯示呼吸圓")
     check(await pg.locator("#say small").count() == 1 and "記一筆" in await pg.inner_text("#say"), "沒有紀錄時，今天頁是「狀態＋下一步」兩行")
     check(await pg.locator("#todayArt img.art").count() == 2 and "today-mark" in (await pg.get_attribute("#todayArt img.art", "src") or ""), "沒有紀錄時，今天頁標題旁是和分享預覽同一張的角色圖")
+    big_w = await pg.evaluate("document.getElementById('todayArt').getBoundingClientRect().width")
     check(not await pg.is_visible("#week"), "還沒有紀錄時先不顯示空的近七天")
     if width < 500:
         vis = await pg.evaluate("Math.round(document.querySelector('.tabbar').getBoundingClientRect().top-document.getElementById('painBtn').getBoundingClientRect().bottom)")
@@ -62,6 +63,9 @@ async def run(p, width, scheme):
     check(man == "尋跡|standalone|3", f"網頁 App 設定檔可讀取（{man}）")
     await pg.click("#loadSample")
     await pg.wait_for_timeout(400)
+    await pg.wait_for_timeout(700)
+    sm_w = await pg.evaluate("document.getElementById('todayArt').getBoundingClientRect().width")
+    check(await pg.locator("#todayArt img.art").count() == 2 and 0 < sm_w < big_w, f"有紀錄後角色圖仍常駐，但縮小（{round(big_w)} → {round(sm_w)}px）")
     await pg.screenshot(path=str(SHOTS / f"{tag}-today.png"), full_page=True)
     nts = await pg.evaluate("[...document.querySelectorAll('#notes .nt')].map(e=>e.textContent)")
     check(nts and not any(t.endswith("。") for t in nts), f"今天頁提醒標題一律不加句號 {nts}")

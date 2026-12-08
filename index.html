@@ -301,6 +301,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .msub{display:flex;align-items:center;gap:12px;margin:-6px 0 10px}.msub[hidden]{display:none}#mYear{font-size:16px;color:var(--mute)}#mYear:empty{display:none}.tomonth{height:36px;border:0;border-radius:18px;padding:0 14px;background:var(--paper);font-size:14px;color:var(--mute);white-space:nowrap}
 .ent.rec{display:block}.ehd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.et{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:2px;padding-top:7px}.etime{font-variant-numeric:tabular-nums}.escore{font-size:19px;white-space:nowrap}.ehd .acts{margin:0 -8px 0 0}.ebd{margin-top:2px;line-break:strict}
 .nw{white-space:nowrap}
+#todayArt{transition:width .6s ease,top .6s ease,right .6s ease}#todayArt.sm{width:68px;top:18px;right:20px}#todayArt img{width:100%;height:auto}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -440,7 +441,8 @@ function renderToday(m){const h=new Date().getHours();
   const paused=pausedUntil();const all=notices(m),ns=all.filter(n=>!(paused&&n.pause)).slice(0,2);
   const firstP=ns.find(n=>n.pause);$('#notes').innerHTML=ns.map(n=>`<div class="note ${n.kind}"><span class="nt">${esc(n.title).replace(/(\d) (?=[\u4e00-\u9fff])/g,'$1\u00a0')}</span><div class="nact">${why(n.more,n.src)}${n===firstP?'<button class="seedoc" id="seeDoc">我已經在看醫生了</button>':''}</div></div>`).join('')+
     (paused&&all.some(n=>n.pause)?`<p class="small mute" style="text-align:center;margin:6px 0 0">就醫提醒暫停到 ${+paused.slice(5,7)} 月 ${+paused.slice(8)} 日<button class="seedoc" id="resumeDoc" style="margin-left:6px">恢復</button></p>`:'');
-  $('#todayArt').innerHTML=S.entries.length?'':art('today-mark',104,104,false);
+  /* 角色圖常駐：還沒有紀錄時大一點（歡迎），有紀錄後縮小、退到角落陪伴 */
+  {const big=!S.entries.length,ta=$('#todayArt');ta.classList.toggle('sm',!big);if(!ta.firstChild)ta.innerHTML=art('today-mark',104,104,false)}
   renderHouse();
   const hasS=S.entries.some(e=>e.sample);
   $('#sampleBox').innerHTML=hasS?'<span class="minirow">目前包含範例資料<button class="sndbtn" id="clearSample">清除範例</button></span>':(!S.entries.length?'<button class="sndbtn" id="loadSample">先看看範例</button>':'');
