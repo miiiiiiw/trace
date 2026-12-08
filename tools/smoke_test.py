@@ -113,8 +113,9 @@ async def run(p, width, scheme):
     check(await pg.evaluate("document.querySelector('#easeAcu .acurow').scrollWidth>document.querySelector('#easeAcu .acurow').clientWidth"), "穴位小卡可以左右滑動")
     check(await pg.locator("#easeAcu details.why").count()==1, "穴位有「為什麼」與出處")
     await pg.goto(URL + "#history"); await pg.wait_for_timeout(300)
-    lay = await pg.evaluate("""()=>{const e=document.querySelector('#dayList .ent.rec');if(!e)return null;const a=e.querySelector('.acts').getBoundingClientRect(),b=e.querySelector('.ebd').getBoundingClientRect(),c=e.getBoundingClientRect();return [b.top>=a.bottom-2, b.width>c.width*0.8]}""")
-    check(lay is None or (lay[0] and lay[1]), f"紀錄卡片：修改／刪除只佔第一列，細節用整張寬度 {lay}")
+    lay = await pg.evaluate("""()=>{const e=document.querySelector('#dayList .ent.sw');if(!e)return null;const a=e.querySelector('.swa').getBoundingClientRect(),b=e.querySelector('.swb'),c=e.getBoundingClientRect();
+      return [b.getBoundingClientRect().width>c.width-2, getComputedStyle(b).transform==='none'||getComputedStyle(b).transform.includes('1, 0, 0, 1, 0'), e.querySelector('.ebd').getBoundingClientRect().width>c.width*0.8]}""")
+    check(lay is None or all(lay), f"紀錄卡片平常不顯示修改／刪除，細節用整張寬度 {lay}")
     await pg.goto(URL + "#ease"); await pg.wait_for_timeout(300)
     await pg.goto(URL + "#history"); await pg.wait_for_timeout(400)
     cal = await pg.evaluate("""()=>{const t=new Date(),k=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -504,7 +505,7 @@ async def weather(p):
     await pg.wait_for_timeout(300)
     await pg.click("#cal button.today")
     await pg.wait_for_timeout(300)
-    await pg.locator("#dayList [data-edit]").first.click()
+    await pg.locator("#dayList .swb").first.click()
     await pg.wait_for_timeout(300)
     await pg.click("#whenBtn")
     yd = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
@@ -572,7 +573,7 @@ async def multiselect(p):
     check("整個頭、壓迫/緊箍" in await pg.inner_text("#dayList"), "舊紀錄的「雙側」顯示為「整個頭」")
     obs = await pg.text_content("#observe")
     check("緊縮型頭痛特徵　100%" in obs or "緊縮型頭痛特徵 100%" in obs, f"舊紀錄仍能比對頭痛類型")
-    await pg.click("#dayList [data-edit]")
+    await pg.locator("#dayList .swb").first.click()
     await pg.wait_for_timeout(300)
     check(await pg.is_checked('input[name=side][value="整個頭"]'), "修改舊紀錄時「整個頭」已勾選")
     await pg.click('[data-go="back"]')
@@ -678,6 +679,35 @@ async def breath(p):
     await browser.close()
 
 
+async def swipe(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[紀錄卡片：點一下修改、向左滑露出修改／刪除]")
+    pg = await (await browser.new_context(viewport={"width": 390, "height": 844})).new_page()
+    await pg.goto(URL); await pg.wait_for_timeout(600)
+    await pg.click("#loadSample"); await pg.wait_for_timeout(400)
+    await pg.goto(URL + "#history"); await pg.wait_for_timeout(500)
+    await pg.locator("#cal button.i1, #cal button.i2, #cal button.i3, #cal button.i4").first.click(); await pg.wait_for_timeout(400)
+    lay = await pg.evaluate("""()=>{const e=document.querySelector('#dayList .ent.sw');if(!e)return null;const c=e.getBoundingClientRect();
+      return [e.querySelector('.swb').getBoundingClientRect().width>c.width-2, e.querySelector('.ebd').getBoundingClientRect().width>c.width*0.8]}""")
+    check(lay is not None and all(lay), f"紀錄卡片平常不顯示修改／刪除，細節用整張寬度 {lay}")
+    await pg.wait_for_timeout(2600)
+    if lay:
+        bb = await pg.locator("#dayList .swb").first.bounding_box()
+        await pg.mouse.move(bb["x"] + bb["width"] - 30, bb["y"] + 30); await pg.mouse.down()
+        for k in range(1, 9):
+            await pg.mouse.move(bb["x"] + bb["width"] - 30 - k * 18, bb["y"] + 32)
+        await pg.mouse.up(); await pg.wait_for_timeout(450)
+        op = await pg.evaluate("[document.querySelector('#dayList .ent.sw').classList.contains('open'), location.hash]")
+        check(op[0] and op[1] == "#history", f"向左滑露出修改／刪除，不會誤開修改頁 {op}")
+        await pg.mouse.click(10, 10); await pg.wait_for_timeout(450)
+        check(not await pg.evaluate("document.querySelector('#dayList .ent.sw').classList.contains('open')"), "點別處收回")
+        check(await pg.evaluate("JSON.parse(localStorage.getItem('hd-diary-v1')).profile.swipeHinted===true"), "第一次看到紀錄時示範滑動，並記住")
+        await pg.locator("#dayList .swb").first.click(); await pg.wait_for_timeout(400)
+        check(await pg.evaluate("location.hash") == "#log", "點一下卡片直接打開修改")
+    await browser.close()
+
+
 async def crossyear(p):
     launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
     browser = await p.chromium.launch(**launch)
@@ -773,6 +803,7 @@ async def main():
             await tour(p)
             await breath(p)
             await crossyear(p)
+            await swipe(p)
             await theme(p)
             await firstscreen(p)
     finally:

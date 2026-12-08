@@ -299,9 +299,19 @@ body.nobar .tabbar{display:none}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}.tabbar,.savebar{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}.savebar{padding-left:calc(22px + env(safe-area-inset-left));padding-right:calc(22px + env(safe-area-inset-right))}
 #cal button.fut{opacity:.32;cursor:default}#nextM:disabled,#prevM:disabled{opacity:.35;cursor:default}
 .msub{display:flex;align-items:center;gap:12px;margin:-6px 0 10px}.msub[hidden]{display:none}#mYear{font-size:16px;color:var(--mute)}#mYear:empty{display:none}.tomonth{height:36px;border:0;border-radius:18px;padding:0 14px;background:var(--paper);font-size:14px;color:var(--mute);white-space:nowrap}
-.ent.rec{display:block}.ehd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.et{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:2px;padding-top:7px}.etime{font-variant-numeric:tabular-nums}.escore{font-size:19px;white-space:nowrap}.ehd .acts{margin:0 -8px 0 0}.ebd{margin-top:2px;line-break:strict}
+.ent.rec{display:block}.ehd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.et{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:12px;row-gap:2px}.etime{font-variant-numeric:tabular-nums}.escore{font-size:19px;white-space:nowrap}.ehd .acts{margin:0 -8px 0 0}.ebd{margin-top:2px;line-break:strict}
 .nw{white-space:nowrap}
 #todayArt{transition:width .6s ease,top .6s ease,right .6s ease}#todayArt.sm{width:68px;top:18px;right:20px}#todayArt img{width:100%;height:auto}
+.ent.sw{position:relative;padding:0;overflow:hidden;background:var(--paper)}
+.swa{position:absolute;top:0;right:0;bottom:0;width:152px;display:flex}
+.swa button{flex:1;border:0;font:inherit;font-size:15px;color:#fff;min-height:44px}
+.swa [data-edit]{background:var(--warm);color:#3b2a22}.swa [data-del]{background:#8f7d72;color:#fff}
+.swb{position:relative;background:var(--paper);padding:14px 18px;border-radius:18px;touch-action:pan-y;cursor:pointer;
+  box-shadow:inset -3px 0 0 color-mix(in srgb,var(--warm) 38%,transparent);-webkit-user-select:none;user-select:none}
+.swb:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
+.ent.sw.open .swb{box-shadow:none}
+.swtip{margin:-4px 0 10px 4px}
+@media(prefers-reduced-motion:reduce){.swb{transition:none!important}}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -802,7 +812,7 @@ function renderHistory(){const[y,mo]=S.month.split('-').map(Number),cy=+today().
   $('#trio').innerHTML=`<div><b>${hd}</b><span>頭痛天數</span></div><div><b>${md}</b><span>吃藥天數</span></div><div><b>${avg}${inMonth.length?'<small style="font-size:15px;color:var(--mute)"> /10</small>':''}</b><span>平均疼痛程度</span></div>`;
   const es=S.entries.filter(e=>ekey(e)===S.sel).sort((a,b)=>a.start_time<b.start_time?-1:1);const[sy,sm,sd]=S.sel.split('-');
   $('#dayList').innerHTML=`<h3 style="margin-bottom:10px">${+sy===cy?'':`${+sy} 年 `}${+sm} 月 ${+sd} 日</h3>`+(es.length?es.map(entHtml).join(''):`<div class="ent none">${art('no-headache',64,64)}<div><span class="hand" style="font-size:20px">這天沒有頭痛。</span><div class="meta">如果其實有痛，可以補記。</div></div><div class="acts"><button data-addday="${S.sel}">補記一筆</button></div></div>`);
-  renderObserve();
+  renderObserve();swipeHint();
 }
 const mdY=st=>{const d=parseLocal(String(st));return`${d.getFullYear()===+today().slice(0,4)?'':d.getFullYear()+'/'}${d.getMonth()+1}/${d.getDate()}`};
 const dTxt=st=>{st=String(st);const d=parseLocal(st);return`${mdY(st)}（${'日一二三四五六'[d.getDay()]}）${st.slice(11,16)}`};
@@ -814,7 +824,8 @@ const medLine=e=>{const m=(e.meds||[]).map(x=>x.name).join('、');if(!m)return'�
 /* 換行只發生在逗號、頓號後，不把「氣壓持平」這種詞拆開 */
 const nw=t=>String(t).split(/(?<=[，、])/).map(x=>`<span class="nw">${esc(x)}</span>`).join('');
 function entHtml(e){
-  return`<div class="ent rec"><div class="ehd"><div class="et"><span class="etime">${esc(String(e.start_time).slice(11,16))}</span><span class="hand escore">${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</span>${e.sample?'<span class="pill off">範例</span>':''}</div><div class="acts"><button data-edit="${esc(e.id)}">修改</button><button data-del="${esc(e.id)}">刪除</button></div></div><div class="ebd">${flagHtml(e,'meta')}${where(e)?`<div class="meta">${nw(where(e))}</div>`:''}<div class="meta">${nw(medLine(e))}</div>${bpTxt(e)?`<div class="meta">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,true)?`<div class="meta">${nw(wxTxt(e,true))}</div>`:''}${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div></div>`}
+  const id=esc(e.id),t=esc(String(e.start_time).slice(11,16));
+  return`<div class="ent rec sw"><div class="swa"><button data-del="${id}" tabindex="-1">刪除</button><button data-edit="${id}" tabindex="-1">修改</button></div><div class="swb" data-open="${id}" role="button" tabindex="0" aria-label="${t}，${esc(e.intensity)} 分。點一下修改，向左滑可以刪除"><div class="ehd"><div class="et"><span class="etime">${t}</span><span class="hand escore">${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</span>${e.sample?'<span class="pill off">範例</span>':''}</div></div><div class="ebd">${flagHtml(e,'meta')}${where(e)?`<div class="meta">${nw(where(e))}</div>`:''}<div class="meta">${nw(medLine(e))}</div>${bpTxt(e)?`<div class="meta">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,true)?`<div class="meta">${nw(wxTxt(e,true))}</div>`:''}${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div></div></div>`}
 function subHtml(e){const st=String(e.start_time);
   return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</b></div>${flagHtml(e,'sx')}${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="sx">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,false)?`<div class="sx">${esc(wxTxt(e,false))}</div>`:''}</div></div>`}
 function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observe').innerHTML='<div class="empty" style="padding:14px 6px"><b>還沒有可以整理的規律。</b><span>累積幾筆紀錄後，這裡會自動整理。</span></div>';return}
@@ -966,6 +977,31 @@ async function importJson(file){try{const o=JSON.parse(await file.text());const 
   const ok=arr.filter(e=>e&&typeof e.id==='string'&&/^\d{4}-\d{2}-\d{2}/.test(String(e.start_time)));for(const e of ok)await putEntry(Object.assign({},e,{intensity:+e.intensity||0}));render();$('#ioMsg').textContent=`已匯入 ${ok.length} 筆。`}
   catch(e){$('#ioMsg').textContent='這個檔案看起來不是本工具匯出的。'}}
 
+/* ---------- 紀錄卡片：點一下修改，向左滑露出「修改／刪除」 ---------- */
+const SWW=152;let swOpen=null;
+const swSet=(b,x,anim=true)=>{b.style.transition=anim?'transform .32s cubic-bezier(.2,.8,.2,1)':'none';b.style.transform=x?`translateX(${x}px)`:'';b.closest('.sw').classList.toggle('open',x<0);
+  b.closest('.sw').querySelectorAll('.swa button').forEach(x2=>x2.tabIndex=x<0?0:-1)};
+const swClose=()=>{if(swOpen){const d=swOpen.closest('.sw').querySelector('[data-del]');if(d&&d.dataset.confirm){delete d.dataset.confirm;d.textContent='刪除'}swSet(swOpen,0);swOpen=null}};
+let swDrag=null;
+document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('.swb');if(!b){if(!ev.target.closest('.swa'))swClose();return}
+  if(swOpen&&swOpen!==b)swClose();swDrag={b,x0:ev.clientX,y0:ev.clientY,base:b===swOpen?-SWW:0,dir:null,moved:false}});
+document.addEventListener('pointermove',ev=>{const d=swDrag;if(!d)return;const dx=ev.clientX-d.x0,dy=ev.clientY-d.y0;
+  if(!d.dir){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;d.dir=Math.abs(dx)>Math.abs(dy)?'h':'v'}
+  if(d.dir!=='h')return;d.moved=true;const x=Math.max(-SWW-24,Math.min(0,d.base+dx));swSet(d.b,x,false)});
+const swEnd=ev=>{const d=swDrag;swDrag=null;if(!d||d.dir!=='h')return;const dx=ev.clientX-d.x0,x=d.base+dx;
+  if(x<-SWW/2){swSet(d.b,-SWW);swOpen=d.b}else{swSet(d.b,0);if(swOpen===d.b)swOpen=null}d.b.dataset.dragged='1';setTimeout(()=>delete d.b.dataset.dragged,50)};
+document.addEventListener('pointerup',swEnd);document.addEventListener('pointercancel',ev=>{if(swDrag){swSet(swDrag.b,swDrag.base);swDrag=null}});
+document.addEventListener('click',ev=>{const b=ev.target.closest('.swb');if(!b)return;if(b.dataset.dragged)return;
+  if(swOpen===b){swClose();return}S.editing=b.dataset.open;S.prefill=null;if(view()==='log')renderForm();else location.hash='#log'});
+document.addEventListener('keydown',ev=>{const b=ev.target.closest&&ev.target.closest('.swb');if(!b)return;
+  if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();b.click()}else if(ev.key==='ArrowLeft'){swClose();swSet(b,-SWW);swOpen=b}else if(ev.key==='ArrowRight'||ev.key==='Escape')swClose()});
+/* 第一次看到紀錄時，示範一次：最上面那張輕輕滑開一點再收回；減少動態時改成一行小字 */
+function swipeHint(){if(S.profile.swipeHinted)return;const b=$('#dayList .swb');if(!b||view()!=='history')return;
+  S.profile.swipeHinted=true;saveProfile();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){b.closest('.sw').insertAdjacentHTML('afterend','<p class="small mute swtip">向左滑可以修改或刪除</p>');return}
+  setTimeout(()=>{if(!b.isConnected||swOpen)return;b.style.transition='transform .55s cubic-bezier(.3,.7,.2,1)';b.style.transform='translateX(-44px)';
+    setTimeout(()=>{if(!b.isConnected||swOpen===b)return;b.style.transition='transform .6s cubic-bezier(.4,0,.2,1)';b.style.transform=''},1050)},900)}
+
 /* ---------- routing ---------- */
 const VIEWS=['today','ease','log','history','report','learn'];
 const view=()=>{const h=location.hash.slice(1);return VIEWS.includes(h)?h:'today'};
@@ -975,7 +1011,7 @@ function render(){if(!KB)return;const v=view(),m=metrics();
   document.body.classList.toggle('nobar',v==='log');
   const tab=v;$$('.tabbar a').forEach(a=>{if(a.dataset.v===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='today')renderToday(m);if(v==='ease')renderEase(m);if(v==='history')renderHistory();if(v==='report')renderReport();if(v==='learn')renderLearn()}
-function onRoute(){const v=view();if(v!=='today'){stopOrb(false);clearTimeout(B.after);plusGlow(null);if($('#orbHint'))$('#orbHint').textContent='輕點，一起呼吸三次'}if(v!=='log'&&v!==last)S.prev=v;if(v==='log'){if(last!=='log')renderForm()}
+function onRoute(){const v=view();swOpen=null;if(v!=='today'){stopOrb(false);clearTimeout(B.after);plusGlow(null);if($('#orbHint'))$('#orbHint').textContent='輕點，一起呼吸三次'}if(v!=='log'&&v!==last)S.prev=v;if(v==='log'){if(last!=='log')renderForm()}
   if(v==='ease'&&KB)startBreath();else stopBreath();last=v;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',onRoute);
 function openLog(){S.editing=null;S.prefill=null;if(view()==='log'){renderForm()}else location.hash='#log'}
