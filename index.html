@@ -223,7 +223,7 @@ details.more .q{margin-top:18px}
   <p class="wkey" aria-hidden="true" style="margin:12px 0 0">不痛 <i style="background:var(--line)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i><i style="background:var(--p4)"></i> 很痛<span style="margin-left:18px;display:inline-flex;align-items:center;gap:5px"><i style="width:6px;height:6px;background:var(--ink);opacity:.55"></i>有吃藥</span></p>
   <div class="trio" id="trio"></div>
   <div id="dayList"></div>
-  <details class="more" style="margin-top:22px"><summary>這段時間的觀察</summary><div id="observe" style="padding-top:8px"></div></details>
+  <details class="more" open style="margin-top:22px"><summary>這段時間的觀察</summary><div id="observe" style="padding-top:8px"></div></details>
 </div></section>
 
 <!-- ============ 就醫摘要 ============ -->
@@ -314,6 +314,11 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 @media(prefers-reduced-motion:reduce){.swb{transition:none!important}}
 .wdrow{display:flex;justify-content:space-between;margin:6px 0 2px}.wdrow>div{display:flex;flex-direction:column;align-items:center;gap:3px;width:34px}
 .wdrow i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warm) 45%,transparent)}.wdrow span{font-size:13px;color:var(--mute)}.wdrow em{font-style:normal;font-size:12px;color:var(--mute)}
+.obh{font-size:16px;font-weight:700;letter-spacing:.02em;color:var(--ink);margin:22px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+.obs-l{font-size:15px;color:var(--ink);margin:0 0 10px;line-height:1.6}
+.hrs{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:64px;margin:12px 0 4px;padding-bottom:1px;border-bottom:1px solid var(--line)}
+.hrs i{display:block;background:var(--warm);border-radius:4px 4px 1px 1px;min-height:0}
+.hrx{position:relative;height:18px;font-size:12px;color:var(--mute);margin:0 0 14px}.hrx span{position:absolute;top:0;transform:translateX(-50%)}.hrx span:first-child{transform:none}.hrx span:last-child{transform:translateX(-100%)}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -832,20 +837,24 @@ function subHtml(e){const st=String(e.start_time);
   return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</b></div>${flagHtml(e,'sx')}${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="sx">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,false)?`<div class="sx">${esc(wxTxt(e,false))}</div>`:''}</div></div>`}
 function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observe').innerHTML='<div class="empty" style="padding:14px 6px"><b>還沒有可以整理的規律。</b><span>累積幾筆紀錄後，這裡會自動整理。</span></div>';return}
   const tc={};for(const e of es)for(const t of e.triggers||[])tc[t]=(tc[t]||0)+1;const top=Object.entries(tc).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  $('#observe').innerHTML=`<p class="small mute" style="margin:0 0 10px">近 90 天 ${es.length} 筆。這些只是規律，不是診斷。</p>
+  $('#observe').innerHTML=`<p class="small mute" style="margin:0 0 4px">近 90 天 ${es.length} 筆。這些只是規律，不是診斷。</p>
+    <h4 class="obh">比較像哪一種頭痛</h4>
     ${m.tm.res.map(r=>`<div class="small">${esc(r.t.name)}　${Math.round(r.ratio*100)}%</div><div class="bar"><i style="width:${r.ratio*100}%"></i></div>`).join('')}
-    ${top.length?`<p class="small" style="margin:14px 0 0">常一起出現的：${top.map(([id,n])=>`${esc(KB.triggers.find(x=>x.id===id)?.label||id)}（${n}）`).join('、')}</p>`:''}
     ${why(m.tm.total<5?'至少 5 筆以後，類型的比例才比較有參考價值。':'比例是用國際頭痛分類的特徵比對每一次紀錄算出來的。',['ichd3_migraine','ichd3_tth','ichd3_cluster'])}
+    ${top.length?`<h4 class="obh">常一起出現的</h4><p class="obs-l">${top.map(([id,n])=>`${esc(KB.triggers.find(x=>x.id===id)?.label||id)}（${n}）`).join('、')}</p>`:''}
     ${tpHtml(es,90)}
-    ${(o=>o?`<p class="small" style="margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line)">${esc(o)}</p>${why(W().copy.more,W().source_ids)}`:'')(wxObs(90))}`}
+    ${(o=>o?`<h4 class="obh">和天氣的關係</h4><p class="obs-l">${esc(o)}</p>${why(W().copy.more,W().source_ids)}`:'')(wxObs(90))}`}
 
 /* ---------- 發作時段與星期 ---------- */
 function timePat(es,days){const T=KB.time_patterns,C=T.copy,hr=e=>+String(e.start_time).slice(11,13),n=es.length;
   const bands=T.bands.map(b=>{const c=es.filter(e=>hr(e)>=b.from&&hr(e)<b.to).length;return{label:b.label,c,share:n?c/n:0}});
   const wd=[0,0,0,0,0,0,0];for(const e of es)wd[parseLocal(e.start_time).getDay()]++;
   const out={n,bands,wd,enough:n>=T.min_entries,lines:[],card:''};if(!out.enough)return out;
-  const top=[...bands].sort((a,b)=>b.c-a.c)[0];
-  if(top.share>=T.band_share&&top.c>=T.band_min){out.lines.push((top.share>=.95?C.band_all:C.band).replace('{days}',days).replace('{pct}',Math.round(top.share*10)).replace('{band}',top.label));out.card=C.card_band.replace('{band}',top.label)}
+  const H=Array(24).fill(0);for(const e of es)H[hr(e)]++;out.bins=Array.from({length:12},(_,i)=>H[2*i]+H[2*i+1]);
+  const L=T.window_hours,wins=Array.from({length:24},(_,h)=>{let c=0;for(let k=0;k<L;k++)c+=H[(h+k)%24];return{from:h,to:(h+L)%24||24,c,share:c/n}}),pk=wins.reduce((a,b)=>b.c>a.c?b:a);
+  const top=[...bands].sort((a,b)=>b.c-a.c)[0],fill=(x,lab)=>x.replace('{days}',days).replace('{pct}',Math.round(lab.share*10)).replace('{band}',lab.label);
+  if(pk.share>=T.band_share&&pk.c>=T.band_min){const w={label:`${pk.from}–${pk.to} 點`,share:pk.share};out.lines.push(fill(pk.share>=.95?C.window_all:C.window,w));out.card=C.card_band.replace('{band}',w.label)}
+  else if(top.share>=T.band_share&&top.c>=T.band_min){const b=T.bands.find(x=>x.label===top.label),w={label:`${top.label}（${b.from}–${b.to} 點）`,share:top.share};out.lines.push(fill(top.share>=.95?C.band_all:C.band,w));out.card=C.card_band.replace('{band}',`${top.label} ${b.from}–${b.to} 點`)}
   const we=wd[0]+wd[6],wk=n-we;
   if(we>=T.weekend_min&&we/2>=T.weekend_ratio*(wk/5)){out.lines.push(C.weekend);out.card=out.card?out.card+'，'+C.card_weekend:C.card_weekend}
   else{const mi=wd.indexOf(Math.max(...wd));if(wd[mi]>=T.weekday_min&&wd[mi]/n>=T.weekday_share){const d='日一二三四五六'[mi];out.lines.push(C.weekday.replace('{day}',d));if(!out.card)out.card=C.card_weekday.replace('{day}',d)}}
@@ -853,12 +862,14 @@ function timePat(es,days){const T=KB.time_patterns,C=T.copy,hr=e=>+String(e.star
   for(let i=0;i<nh.length;i++){if(nh.filter(h=>h>=nh[i]&&h<=nh[i]+2).length>=T.night_cluster_min){out.lines.push(C.night);break}}
   return out}
 function tpHtml(es,days){const T=KB.time_patterns,t=timePat(es,days);
-  const head=`<p class="small" style="margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line)"><b style="font-weight:500">${esc(T.copy.title)}</b></p>`;
+  const head=`<h4 class="obh">${esc(T.copy.title)}</h4>`;
   if(!t.enough)return head+`<p class="small mute" style="margin:0">累積 ${T.min_entries} 筆以後，會整理出常發作的時段和星期。</p>`;
-  const mx=Math.max(...t.wd,1);
-  return head+t.bands.map(b=>`<div class="small">${esc(b.label)}　${Math.round(b.share*100)}%</div><div class="bar"><i style="width:${b.share*100}%"></i></div>`).join('')
+  const bm=Math.max(...t.bins,1),mx=Math.max(...t.wd,1);
+  return head+t.lines.map(l=>`<p class="obs-l">${esc(l)}</p>`).join('')
+    +`<div class="hrs" role="img" aria-label="一天中的發作時間：${t.bins.map((c,i)=>c?`${2*i}–${2*i+2} 點 ${c} 次`:'').filter(Boolean).join('，')}">${t.bins.map(c=>`<i style="height:${c?Math.max(8,Math.round(100*c/bm)):0}%"></i>`).join('')}</div>`
+    +`<div class="hrx" aria-hidden="true"><span style="left:0">0 點</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></div>`
     +`<div class="wdrow" aria-label="星期分布">${t.wd.map((c,i)=>`<div><i style="background:color-mix(in srgb,var(--warm) ${c?Math.round(25+75*c/mx):0}%,transparent)"></i><span>${'日一二三四五六'[i]}</span><em>${c}</em></div>`).join('')}</div>`
-    +t.lines.map(l=>`<p class="small" style="margin:10px 0 0">${esc(l)}</p>`).join('')+why(T.why,T.source_ids)}
+    +why(T.why,T.source_ids)}
 
 /* ---------- 摘要 ---------- */
 function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.reduce((s,e)=>s+(+e.intensity||0),0)/es.length).toFixed(1):'–';
