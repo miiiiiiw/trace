@@ -108,6 +108,10 @@ async def run(p, width, scheme):
     check([a[1] for a in acu]==["","","","","孕婦避免"], "只有合谷標「孕婦避免」")
     check(await pg.evaluate("document.querySelector('#easeAcu .acurow').scrollWidth>document.querySelector('#easeAcu .acurow').clientWidth"), "穴位小卡可以左右滑動")
     check(await pg.locator("#easeAcu details.why").count()==1, "穴位有「為什麼」與出處")
+    await pg.goto(URL + "#history"); await pg.wait_for_timeout(300)
+    lay = await pg.evaluate("""()=>{const e=document.querySelector('#dayList .ent.rec');if(!e)return null;const a=e.querySelector('.acts').getBoundingClientRect(),b=e.querySelector('.ebd').getBoundingClientRect(),c=e.getBoundingClientRect();return [b.top>=a.bottom-2, b.width>c.width*0.8]}""")
+    check(lay is None or (lay[0] and lay[1]), f"紀錄卡片：修改／刪除只佔第一列，細節用整張寬度 {lay}")
+    await pg.goto(URL + "#ease"); await pg.wait_for_timeout(300)
     await pg.goto(URL + "#history"); await pg.wait_for_timeout(400)
     cal = await pg.evaluate("""()=>{const t=new Date(),k=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       const fut=[...document.querySelectorAll('#cal button[data-day]')].filter(b=>b.dataset.day>k(t));return [fut.every(b=>b.disabled),document.getElementById('nextM').disabled]}""")
