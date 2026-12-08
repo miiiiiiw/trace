@@ -265,6 +265,7 @@ details.more .q{margin-top:18px}
   <div class="sec"><h2>可以吃的藥</h2><p class="small mute">劑量一律依包裝標示，不確定時問藥師。</p><div id="medList"></div></div>
   <div class="sec"><h2>什麼時候要看醫生</h2><div id="flagList"></div></div>
   <div class="sec"><h2>照顧自己</h2><div id="careList"></div></div>
+  <div class="sec"><h2>量血壓</h2><div id="bpLearn"></div></div>
   <div class="sec"><h2>認識頭痛</h2><div id="typeList"></div></div>
   <div class="sec"><h2>外觀</h2><div class="chips" id="themeChips" role="radiogroup" aria-label="外觀"></div><p class="small mute" style="margin:8px 0 0">晚上怕光時可以單獨把這裡調暗。分享卡固定是淺色。</p></div>
   <div class="sec"><details class="more"><summary>資料來源與版本</summary><div id="srcList" class="small"></div></details></div>
@@ -329,6 +330,20 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .obcard{background:var(--paper);border-radius:18px;padding:16px 18px 6px;margin-bottom:10px}
 .obcard>.obh:first-of-type{margin-top:14px}
 .obcard>.empty{padding:6px 0 12px!important}
+.bphow{color:var(--ink);font-size:15px}
+.bpsteps{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:6px}
+.bpsteps li{position:relative;padding-left:16px;line-height:1.6;color:color-mix(in srgb,var(--ink) 82%,var(--bg))}
+.bpsteps li::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--warm)}
+.bprow{margin-bottom:8px}
+.bpcard{flex:0 0 148px;scroll-snap-align:start;margin:0;background:var(--paper);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.bpcard img{display:block;width:148px;height:197px;object-fit:cover;background:var(--line)}
+.bpcard figcaption{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;line-break:strict}
+.bpcard b{font-size:15px;font-weight:600;color:var(--ink)}.bpcard span{font-size:14px;color:var(--mute);line-height:1.5}
+.bp722{font-size:14px;color:var(--mute);line-height:1.7;margin:4px 0 0}
+.sec .bpcard{background:color-mix(in srgb,var(--paper) 70%,var(--bg))}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bpcard img{filter:brightness(.82) saturate(.95)}}
+:root[data-theme=dark] .bpcard img{filter:brightness(.82) saturate(.95)}
+@media(min-width:700px){.bpcard{flex-basis:200px}.bpcard img{width:200px;height:267px}}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -446,6 +461,9 @@ function notices(m){const out=[];
   return out.filter(n=>!(n.id==='pattern_change'&&ruleIds.has('r_pattern_change'))).sort((a,b)=>b.pr-a.pr)}
 const pausedUntil=()=>{const u=S.profile.seeDocUntil;return u&&u>=today()?u:null};
 const srcBlock=ids=>ids&&ids.length?`<div class="srcs"><span>依據</span>${(ids||[]).map(id=>KB.sources.find(x=>x.id===id)).filter(Boolean).map(x=>/^https:\/\//.test(x.url)?`<a href="${esc(x.url)}">${esc(x.title)}</a>`:`<span>${esc(x.title)}</span>`).join('')}</div>`:'';
+const bpHowHtml=()=>{const B=KB.bp_howto;return`<div class="bphow"><ul class="bpsteps">${B.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <div class="acurow bprow" role="list" tabindex="0" aria-label="量血壓的姿勢，可以左右滑動">${B.pics.map(p=>`<figure class="bpcard" role="listitem"><img src="img/${p.id}.webp" alt="${esc(p.label+'：'+p.cap)}" width="148" height="197" loading="lazy" decoding="async"><figcaption><b>${esc(p.label)}</b><span>${esc(p.cap)}</span></figcaption></figure>`).join('')}</div>
+  <p class="bp722">${esc(B.note)}</p>${why(B.why,B.source_ids)}</div>`};
 const why=(more,src)=>(more||(src&&src.length))?`<details class="why"><summary>為什麼</summary><div class="in">${more?esc(more):''}${srcBlock(src)}</div></details>`:'';
 
 /* ---------- 今天 ---------- */
@@ -636,7 +654,8 @@ function renderForm(){
     <div id="reliefBox" style="margin-top:14px"${taken.size?'':' hidden'}><span class="small mute">吃完 2 小時後（之後再補也可以）</span><div class="chips" style="margin-top:6px">${F('relief_2h').options.map(o=>chip('relief_2h',o,esc(o),v.relief_2h===o)).join('')}</div></div></div>
   <div class="q"><span class="lab">血壓${hint('有量再填')}</span>
     <div class="bp"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" name="bp_systolic" id="bpS" placeholder="收縮" aria-label="收縮壓，上面的數字" value="${esc(v.bp_systolic??'')}"><span class="sl">/</span><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" name="bp_diastolic" id="bpD" placeholder="舒張" aria-label="舒張壓，下面的數字" value="${esc(v.bp_diastolic??'')}"><span class="u">mmHg</span></div>
-    <div class="bpnote" id="bpNote">${bpNoteHtml(v.bp_systolic,v.bp_diastolic)}</div></div>
+    <div class="bpnote" id="bpNote">${bpNoteHtml(v.bp_systolic,v.bp_diastolic)}</div>
+    <details class="why bpd"><summary>${esc(KB.bp_howto.title)}</summary><div class="in">${bpHowHtml()}</div></details></div>
   <div class="q"><span class="lab">和平常的頭痛一樣嗎？</span><div class="chips">${chip('differs','no','和平常一樣',v.differs===false&&!differ)}${chip('differs','yes','不太一樣',differ)}</div>
     <div id="flagBox" style="margin-top:14px"${differ?'':' hidden'}><span class="small mute">有以下任何一種嗎？</span><div class="chips" style="margin-top:6px">${flags.map(r=>chip('flags',r.id,esc(r.short),(v.red_flags||[]).includes(r.id),'checkbox',r.level==='emergency'?'flag':'')).join('')}</div></div></div>
   <details class="more"${e&&(e.triggers?.length||e.note||sym.some(s=>e[s]))?' open':''}><summary>多記一點（可略過）</summary>
@@ -919,7 +938,7 @@ function reportText(){const r=reportData(S.period),L=[];
   return L.join('\n')}
 
 /* ---------- 了解 ---------- */
-function renderLearn(){renderThemeChips();
+function renderLearn(){renderThemeChips();$('#bpLearn').innerHTML=bpHowHtml();
   $('#contraChips').innerHTML=KB.contraindications.map(c=>chip('contra',c.id,esc(c.label),!!S.profile.contra[c.id],'checkbox')).join('');
   $('#bgChips').innerHTML=KB.red_flags.filter(f=>f.check_at.includes('onboarding')).map(f=>chip('bg',f.id,esc(f.short),!!S.profile.bg[f.id],'checkbox')).join('');
   const{avoid,ask}=suitable(),st4=KB.otc_selection_flow.steps.find(s=>s.order===4);const reason=id=>KB.contraindications.filter(c=>S.profile.contra[c.id]&&(c.avoid.includes(id)||c.caution.includes(id))).map(c=>c.label).join('、');

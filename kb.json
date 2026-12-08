@@ -1,12 +1,13 @@
 {
   "meta": {
     "name": "尋跡 Trace：知識庫",
-    "version": "0.12.1",
+    "version": "0.13.0",
     "last_reviewed": "2026-12-06",
     "locale": "zh-TW",
     "status": "整理自國際頭痛分類、臨床指引與台灣衛教資料，每一條都附出處",
     "disclaimer": "本工具僅協助記錄與整理，不提供診斷或處方。任何紅旗警訊請立即就醫；用藥請詳閱包裝說明並諮詢藥師或醫師。",
     "changelog": [
+      "0.13.0：新增量血壓衛教 bp_howto（步驟、三張姿勢示意圖、722 原則）與出處",
       "0.12.1：發作時段改成標出幾點到幾點（最集中的 3 小時，或時段附上小時）",
       "0.12.0：新增 time_patterns（發作時段與星期的觀察、門檻與文案）；新增出處 circadian_review_2023、weekend_headache_dmkg、nhf_weekend",
       "0.11.1：穴位小卡接上插圖（acupoints.items[].art 全部改為 true），內容不變",
@@ -276,6 +277,30 @@
       "title": "Open-Meteo 天氣資料（CC BY 4.0）",
       "url": "https://open-meteo.com/",
       "type": "資料來源"
+    },
+    {
+      "id": "mohw_722_2025",
+      "title": "衛福部國健署：居家「722」量血壓 相揪親友保健康（2025）",
+      "url": "https://mohw.gov.tw/cp-7181-81625-1.html",
+      "type": "台灣政府"
+    },
+    {
+      "id": "aha_bp_rules_2024",
+      "title": "American Heart Association News：The rules for measuring blood pressure – and why they exist（2024）",
+      "url": "https://www.heart.org/en/news/2024/06/25/the-rules-for-measuring-blood-pressure-and-why-they-exist",
+      "type": "衛教"
+    },
+    {
+      "id": "aha_bp_2005",
+      "title": "AHA 量血壓建議摘要（Pickering 2005，American Family Physician）",
+      "url": "https://www.aafp.org/afp/2005/1001/p1391.html",
+      "type": "指引"
+    },
+    {
+      "id": "netea_2003",
+      "title": "Netea 2003：身體與手臂姿勢都會影響血壓數值（J Hum Hypertens）",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/12821952/",
+      "type": "研究"
     }
   ],
   "diary_fields": [
@@ -2349,5 +2374,42 @@
       "nhf_weekend"
     ],
     "window_hours": 3
+  },
+  "bp_howto": {
+    "title": "怎麼量比較準",
+    "steps": [
+      "先上廁所，坐下靜靜休息 5 分鐘",
+      "量之前半小時不喝咖啡、茶或酒，不抽菸",
+      "背靠椅背，雙腳平放，不交叉",
+      "手臂放在桌上，壓脈帶和心臟同高",
+      "綁在上臂，鬆緊約可放入兩指",
+      "量的時候不說話、不動"
+    ],
+    "pics": [
+      {
+        "id": "bp-right",
+        "label": "這樣量",
+        "cap": "坐穩，手臂放桌上"
+      },
+      {
+        "id": "bp-bed",
+        "label": "起不了身時",
+        "cap": "手臂墊到心臟高度"
+      },
+      {
+        "id": "bp-wrong",
+        "label": "避免這樣",
+        "cap": "手臂垂下會偏高"
+      }
+    ],
+    "note": "想知道平常的血壓，可以用 722 原則：連續 7 天，早晚各量一次，每次量兩遍取平均。",
+    "why": "手臂低於心臟或沒有撐住，數字會偏高；躺著或坐著量，數字也不太一樣，所以盡量每次用同樣的姿勢。沒照這些步驟，血壓可能多出 5 到 20 mmHg。頭痛時量到的數字只是當下的參考。",
+    "source_ids": [
+      "mohw_722_2025",
+      "mohw_722",
+      "aha_bp_rules_2024",
+      "aha_bp_2005",
+      "netea_2003"
+    ]
   }
 }

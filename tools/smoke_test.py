@@ -708,6 +708,26 @@ async def swipe(p):
     await browser.close()
 
 
+async def bphow(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[量血壓衛教]")
+    pg = await (await browser.new_context(viewport={"width": 390, "height": 844})).new_page()
+    await pg.goto(URL + "#log"); await pg.wait_for_timeout(600)
+    d = pg.locator("details.bpd")
+    check(await d.count() == 1 and not await d.evaluate("e=>e.open"), "記一筆的血壓欄下有「怎麼量比較準」，預設收起")
+    await d.locator("> summary").click(); await pg.wait_for_timeout(300)
+    check(await d.locator(".bpsteps li").count() == 6, "量血壓步驟六條")
+    imgs = d.locator(".bpcard img")
+    check(await imgs.count() == 3, "三張姿勢示意圖")
+    await d.locator(".bprow").evaluate("e=>e.scrollLeft=9999"); await pg.wait_for_timeout(800)
+    ok = await imgs.evaluate_all("a=>a.every(i=>i.complete&&i.naturalWidth>0&&i.alt)")
+    check(ok, "示意圖都載得到並有替代文字")
+    w = await pg.evaluate("[document.querySelector('details.bpd .bprow').scrollWidth,document.querySelector('details.bpd .bprow').clientWidth]")
+    await pg.goto(URL + "#learn"); await pg.wait_for_timeout(600)
+    check(await pg.locator("#bpLearn .bpcard").count() == 3 and "722" in (await pg.locator("#bpLearn").text_content()), "了解頁有量血壓一節與 722 原則")
+    await browser.close()
+
 async def timepat(p):
     launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
     browser = await p.chromium.launch(**launch)
@@ -835,6 +855,7 @@ async def main():
             await crossyear(p)
             await swipe(p)
             await timepat(p)
+            await bphow(p)
             await theme(p)
             await firstscreen(p)
     finally:
