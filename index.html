@@ -319,6 +319,13 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .hrs{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:64px;margin:12px 0 4px;padding-bottom:1px;border-bottom:1px solid var(--line)}
 .hrs i{display:block;background:var(--warm);border-radius:4px 4px 1px 1px;min-height:0}
 .hrx{position:relative;height:18px;font-size:12px;color:var(--mute);margin:0 0 14px}.hrx span{position:absolute;top:0;transform:translateX(-50%)}.hrx span:first-child{transform:none}.hrx span:last-child{transform:translateX(-100%)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
+.tag{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 6px 0 14px;border-radius:999px;font-size:15px;color:var(--ink);background:color-mix(in srgb,var(--warm) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warm) 35%,transparent)}
+.tag b{min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;background:var(--warm);color:#3b2a22}
+.hrs{height:84px}.hrs>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%}
+.hrs em{font-style:normal;font-size:11px;color:var(--mute);text-align:center;line-height:1;margin-bottom:3px}.hrs>div>i{display:block;background:var(--warm);border-radius:4px 4px 1px 1px}
+.hrs>div:has(i[style*="height:0%"]) em{display:none}
+.hrx{margin-bottom:2px}.hrx span{font-size:11px}.hrn{font-size:12px;color:var(--mute);margin:0 0 14px}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -841,7 +848,7 @@ function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observ
     <h4 class="obh">比較像哪一種頭痛</h4>
     ${m.tm.res.map(r=>`<div class="small">${esc(r.t.name)}　${Math.round(r.ratio*100)}%</div><div class="bar"><i style="width:${r.ratio*100}%"></i></div>`).join('')}
     ${why(m.tm.total<5?'至少 5 筆以後，類型的比例才比較有參考價值。':'比例是用國際頭痛分類的特徵比對每一次紀錄算出來的。',['ichd3_migraine','ichd3_tth','ichd3_cluster'])}
-    ${top.length?`<h4 class="obh">常一起出現的</h4><p class="obs-l">${top.map(([id,n])=>`${esc(KB.triggers.find(x=>x.id===id)?.label||id)}（${n}）`).join('、')}</p>`:''}
+    ${top.length?`<h4 class="obh">常一起出現的</h4><div class="tags">${top.map(([id,n])=>`<span class="tag">${esc(KB.triggers.find(x=>x.id===id)?.label||id)}<b>${n}</b></span>`).join('')}</div>`:''}
     ${tpHtml(es,90)}
     ${(o=>o?`<h4 class="obh">和天氣的關係</h4><p class="obs-l">${esc(o)}</p>${why(W().copy.more,W().source_ids)}`:'')(wxObs(90))}`}
 
@@ -866,8 +873,8 @@ function tpHtml(es,days){const T=KB.time_patterns,t=timePat(es,days);
   if(!t.enough)return head+`<p class="small mute" style="margin:0">累積 ${T.min_entries} 筆以後，會整理出常發作的時段和星期。</p>`;
   const bm=Math.max(...t.bins,1),mx=Math.max(...t.wd,1);
   return head+t.lines.map(l=>`<p class="obs-l">${esc(l)}</p>`).join('')
-    +`<div class="hrs" role="img" aria-label="一天中的發作時間：${t.bins.map((c,i)=>c?`${2*i}–${2*i+2} 點 ${c} 次`:'').filter(Boolean).join('，')}">${t.bins.map(c=>`<i style="height:${c?Math.max(8,Math.round(100*c/bm)):0}%"></i>`).join('')}</div>`
-    +`<div class="hrx" aria-hidden="true"><span style="left:0">0 點</span><span style="left:25%">6</span><span style="left:50%">12</span><span style="left:75%">18</span><span style="left:100%">24</span></div>`
+    +`<div class="hrs" role="img" aria-label="一天中的發作時間：${t.bins.map((c,i)=>c?`${2*i}–${2*i+2} 點 ${c} 次`:'').filter(Boolean).join('，')}">${t.bins.map(c=>`<div><em>${c||''}</em><i style="height:${c?Math.max(8,Math.round(80*c/bm)):0}%"></i></div>`).join('')}</div>`
+    +`<div class="hrx" aria-hidden="true">${Array.from({length:13},(_,i)=>`<span style="left:${(i/12*100).toFixed(3)}%">${2*i}</span>`).join('')}</div><div class="hrn" aria-hidden="true">點（每格 2 小時，柱上數字是次數）</div>`
     +`<div class="wdrow" aria-label="星期分布">${t.wd.map((c,i)=>`<div><i style="background:color-mix(in srgb,var(--warm) ${c?Math.round(25+75*c/mx):0}%,transparent)"></i><span>${'日一二三四五六'[i]}</span><em>${c}</em></div>`).join('')}</div>`
     +why(T.why,T.source_ids)}
 

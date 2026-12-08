@@ -727,7 +727,7 @@ async def timepat(p):
     obs = await pg.evaluate("document.getElementById('observe').textContent")
     check("什麼時候發作" in obs and "7–10 點之間發作" in obs and "10 成" not in obs and "週六、日的頭痛比平日多" in obs, "有明顯規律時，觀察裡說出常發作的時段與週末")
     check(await pg.locator("#observe .wdrow > div").count() == 7, "星期分布顯示七天")
-    check(await pg.locator("#observe .hrs > i").count() == 12 and "0 點" in obs, "一天的發作時間用每 2 小時一格的長條，標出 0–24 點")
+    check(await pg.locator("#observe .hrs > div").count() == 12 and await pg.locator("#observe .hrx span").count() == 13, "一天的發作時間每 2 小時一格，x 軸每 2 小時標一個數字")
     check(await pg.evaluate("document.querySelector('#v-history details.more').open"), "這段時間的觀察預設展開")
     check(await pg.locator("#observe h4.obh").count() >= 2, "觀察分段有小標題")
     await pg.goto(URL + "#log"); await pg.wait_for_timeout(400)
