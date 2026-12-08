@@ -708,6 +708,33 @@ async def swipe(p):
     await browser.close()
 
 
+async def timepat(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[發作時段與星期]")
+    pg = await (await browser.new_context(viewport={"width": 390, "height": 844})).new_page()
+    await pg.goto(URL + "#log"); await pg.wait_for_timeout(600)
+    check("從什麼時候開始痛" in await pg.inner_text("#form"), "第一次記錄時，時間旁提示可以改成開始痛的時間")
+    import datetime as _dt
+    es = []
+    for k in range(10):
+        d = _dt.date.today() - _dt.timedelta(days=k * 3)
+        while d.weekday() < 5:
+            d -= _dt.timedelta(days=1)
+        es.append({"id": f"t{k}", "start_time": f"{d.isoformat()}T{7 + k % 3:02d}:10", "intensity": 5, "triggers": [], "red_flags": [], "meds": [], "saved_at": "x"})
+    await pg.evaluate("x=>localStorage.setItem('hd-diary-v1',JSON.stringify({entries:x,profile:{tourDone:true,swipeHinted:true}}))", es)
+    await pg.goto(URL + "#history"); await pg.reload(); await pg.wait_for_timeout(700)
+    obs = await pg.evaluate("document.getElementById('observe').textContent")
+    check("什麼時候發作" in obs and "上午發作" in obs and "10 成" not in obs and "週六、日的頭痛比平日多" in obs, "有明顯規律時，觀察裡說出常發作的時段與週末")
+    check(await pg.locator("#observe .wdrow > div").count() == 7, "星期分布顯示七天")
+    await pg.goto(URL + "#log"); await pg.wait_for_timeout(400)
+    check("從什麼時候開始痛" not in await pg.inner_text("#form"), "已經有紀錄後不再提示改時間")
+    await pg.goto(URL + "#report"); await pg.wait_for_timeout(600)
+    await pg.evaluate("[...document.querySelectorAll('#v-report label')].find(b=>/90/.test(b.textContent))?.click()"); await pg.wait_for_timeout(600)
+    check("時間規律" in await pg.inner_text("#reportOut"), "摘要列出時間規律")
+    await browser.close()
+
+
 async def crossyear(p):
     launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
     browser = await p.chromium.launch(**launch)
@@ -804,6 +831,7 @@ async def main():
             await breath(p)
             await crossyear(p)
             await swipe(p)
+            await timepat(p)
             await theme(p)
             await firstscreen(p)
     finally:
