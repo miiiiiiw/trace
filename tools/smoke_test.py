@@ -757,6 +757,24 @@ async def textscale(p):
     check(r["one"] and r["below"] and r["fit"], "「這天沒有頭痛」在 360px＋字放大 130% 時一行排完，補記一筆在文字下方")
     await browser.close()
 
+async def bpdot(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[日曆血壓高標記]")
+    pg = await (await browser.new_context(viewport={"width": 390, "height": 844})).new_page()
+    await pg.goto(URL + "#today"); await pg.wait_for_timeout(400)
+    await pg.evaluate("""()=>{const t=new Date(),k=d=>{const x=new Date(t);x.setDate(1+d);return x.toISOString().slice(0,10)};
+      const e=(id,d,o)=>Object.assign({id,start_time:k(d)+'T09:00',intensity:5,triggers:[],red_flags:[],meds:[]},o);
+      localStorage.setItem('hd-diary-v1',JSON.stringify({entries:[e('a',0,{bp_systolic:146,bp_diastolic:92,meds:['acetaminophen']}),e('b',0,{}),e('c',1 ,{bp_systolic:118,bp_diastolic:76})],profile:{tourDone:true,swipeHinted:true}}))}""")
+    await pg.goto(URL + "#history"); await pg.reload(); await pg.wait_for_timeout(800)
+    r = await pg.evaluate("""()=>{const b=[...document.querySelectorAll('#cal button')];const d1=b.find(x=>x.querySelector('b').textContent==='1'),d2=b.find(x=>x.querySelector('b').textContent==='2');
+      return{both:d1.querySelectorAll('.dts em').length===2&&d1.querySelector('.dts em:last-child').classList.contains('bp'),aria:d1.getAttribute('aria-label').includes('血壓偏高'),normal:!d2.querySelector('em.bp'),
+        key:[...document.querySelectorAll('.wkey')].some(x=>x.textContent.includes('血壓高')),why:document.getElementById('calWhy').textContent.includes('130/80')}}""")
+    check(r["both"] and r["aria"], "吃藥與血壓高兩個點並排，血壓點在右，讀屏念「血壓偏高」")
+    check(r["normal"], "血壓正常的日子沒有藍點")
+    check(r["key"] and r["why"], "圖例有「血壓高」，有藍點的月份附「為什麼」")
+    await browser.close()
+
 async def timepat(p):
     launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
     browser = await p.chromium.launch(**launch)
@@ -886,6 +904,7 @@ async def main():
             await timepat(p)
             await bphow(p)
             await textscale(p)
+            await bpdot(p)
             await theme(p)
             await firstscreen(p)
     finally:
