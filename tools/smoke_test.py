@@ -728,6 +728,21 @@ async def bphow(p):
     check(await pg.locator("#bpLearn .bpcard").count() == 3 and "722" in (await pg.locator("#bpLearn").text_content()), "了解頁有量血壓一節與 722 原則")
     await browser.close()
 
+async def textscale(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[系統字放大 130%]")
+    pg = await (await browser.new_context(viewport={"width": 360, "height": 800})).new_page()
+    await pg.goto(URL + "#today"); await pg.wait_for_timeout(400)
+    await pg.evaluate("()=>localStorage.setItem('hd-diary-v1',JSON.stringify({entries:[],profile:{tourDone:true,swipeHinted:true}}))")
+    await pg.goto(URL + "#history"); await pg.reload(); await pg.wait_for_timeout(800)
+    await pg.evaluate("""()=>{const els=[...document.querySelectorAll('body *')];const fs=els.map(e=>parseFloat(getComputedStyle(e).fontSize));els.forEach((e,i)=>e.style.fontSize=(fs[i]*1.3)+'px')}""")
+    await pg.wait_for_timeout(300)
+    r = await pg.evaluate("""()=>{const c=document.querySelector('.ent.none'),h=c.querySelector('.hand'),b=c.querySelector('.addday'),m=c.querySelector('.meta');
+      const lh=parseFloat(getComputedStyle(h).fontSize)*1.9;return{one:h.getBoundingClientRect().height<lh,below:b.getBoundingClientRect().top>=m.getBoundingClientRect().bottom-1,fit:c.scrollWidth<=c.clientWidth+1}}""")
+    check(r["one"] and r["below"] and r["fit"], "「這天沒有頭痛」在 360px＋字放大 130% 時一行排完，補記一筆在文字下方")
+    await browser.close()
+
 async def timepat(p):
     launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
     browser = await p.chromium.launch(**launch)
@@ -856,6 +871,7 @@ async def main():
             await swipe(p)
             await timepat(p)
             await bphow(p)
+            await textscale(p)
             await theme(p)
             await firstscreen(p)
     finally:
