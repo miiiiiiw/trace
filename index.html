@@ -1080,7 +1080,7 @@ function render(){if(!KB)return;const v=view(),m=metrics();
   document.body.classList.toggle('nobar',v==='log');
   const tab=v;$$('.tabbar a').forEach(a=>{if(a.dataset.v===tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   if(v==='today')renderToday(m);if(v==='ease')renderEase(m);if(v==='history')renderHistory();if(v==='report')renderReport();if(v==='learn')renderLearn()}
-function onRoute(){const v=view();swOpen=null;if(v!=='today'){stopOrb(false);clearTimeout(B.after);plusGlow(null);if($('#orbHint'))$('#orbHint').textContent='輕點，一起呼吸三次'}if(v!=='log'&&v!==last)S.prev=v;if(v==='log'){if(last!=='log')renderForm()}
+function onRoute(){const v=view();swOpen=null;if(UPD.pending)setTimeout(offerUpdate,600);if(v!=='today'){stopOrb(false);clearTimeout(B.after);plusGlow(null);if($('#orbHint'))$('#orbHint').textContent='輕點，一起呼吸三次'}if(v!=='log'&&v!==last)S.prev=v;if(v==='log'){if(last!=='log')renderForm()}
   if(v==='ease'&&KB)startBreath();else stopBreath();last=v;render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',onRoute);
 function openLog(){S.editing=null;S.prefill=null;if(view()==='log'){renderForm()}else location.hash='#log'}
@@ -1092,9 +1092,19 @@ $('#painBtn').addEventListener('click',()=>location.hash='#ease');
 /* 離開超過 1 小時再回來：回到今天頁（記一筆、緊急畫面、導覽進行中不跳） */
 const RESUME_MS=36e5;let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenAt=Date.now();return}
-  if(!hiddenAt||Date.now()-hiddenAt<RESUME_MS)return;hiddenAt=0;
+  const away=hiddenAt?Date.now()-hiddenAt:0;hiddenAt=0;UPD.offered=false;checkUpdate(away>=RESUME_MS);
+  if(away<RESUME_MS)return;
   if(view()==='today'||view()==='log'||!$('#sos').hidden||$('#tour'))return;
   location.hash='#today'});
+/* 新版提醒：PWA 從背景回來時不會重新載入，所以回到前景時問一次伺服器 index.html 有沒有變（ETag／Last-Modified，不用另外維護版本號）。
+   離開超過 1 小時且不在記一筆、緊急畫面、導覽：直接重新載入（本來就會回到今天頁）。短時間回來：底部提示，點一下更新；記一筆等情況不打斷，離開那頁再提示。 */
+const UPD={sig:null,pending:false,offered:false};
+const verSig=async()=>{try{const r=await fetch('index.html',{method:'HEAD',cache:'no-store'});return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||null):null}catch(e){return null}};
+const updBusy=()=>view()==='log'||!$('#sos').hidden||!!$('#tour');
+function offerUpdate(){if(!UPD.pending||UPD.offered||updBusy())return;UPD.offered=true;toast('有新版本，點一下更新',()=>location.reload())}
+async function checkUpdate(long){if(window.claude||!UPD.sig)return;if(!UPD.pending){const g=await verSig();if(!g||g===UPD.sig)return;UPD.pending=true}
+  if(long&&!updBusy()){location.hash='#today';location.reload();return}offerUpdate()}
+if(!window.claude)verSig().then(g=>UPD.sig=g);
 /* 換月時，選取的日期跟著換：當月選今天，過去的月份選該月最後一天；不能往未來的月份 */
 const monthSel=mk=>{const t=today();if(mk===t.slice(0,7))return t;const[y,m]=mk.split('-').map(Number);return`${mk}-${pad(new Date(y,m,0).getDate())}`};
 $('#toMonth').addEventListener('click',()=>{S.month=today().slice(0,7);S.sel=today();render()});
