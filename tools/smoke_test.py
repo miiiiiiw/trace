@@ -775,6 +775,30 @@ async def bpdot(p):
     check(r["key"] and r["why"], "圖例有「血壓高」，有藍點的月份附「為什麼」")
     await browser.close()
 
+async def bptrend(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[頭痛時的血壓與脈搏]")
+    pg = await (await browser.new_context(viewport={"width": 390, "height": 844})).new_page()
+    await pg.goto(URL + "#today"); await pg.wait_for_timeout(400)
+    await pg.evaluate("""()=>{const t=new Date(),k=d=>{const x=new Date(t);x.setDate(x.getDate()-d);const p=n=>String(n).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())};
+      const e=(id,d,h,s,di,pu)=>({id,start_time:k(d)+'T'+h,intensity:5,triggers:[],red_flags:[],meds:[],bp_systolic:s,bp_diastolic:di,pulse:pu});
+      localStorage.setItem('hd-diary-v1',JSON.stringify({entries:[e('a',1,'09:10',146,92,88),e('b',1,'15:00',132,84,80),e('c',4,'21:00',151,97,null),e('d',12,'10:00',121,78,74),e('g',50,'10:00',142,90,86)],profile:{tourDone:true,swipeHinted:true}}))}""")
+    await pg.goto(URL + "#history"); await pg.reload(); await pg.wait_for_timeout(800)
+    obs = await pg.locator("#observe").text_content()
+    check("近 30 天在 3 天量了 4 次" in obs and "脈搏 81" in obs and "最高一次 151/97" in obs and "有 3 次在 130/80 以上" in obs, "結論句：天數、次數、平均脈搏、最高一次、偏高次數（30 天）")
+    check(await pg.locator("#observe .bpch .bps").count() == 3 and await pg.locator("#observe .bpch .bpr").count() == 1 and "×2" in obs, "一天一條（同一天取平均），量兩次的那天有範圍線與 ×2")
+    lab = await pg.locator("#observe .bpch").get_attribute("aria-label")
+    check("09:10 146/92，脈搏 88" in lab and "15:00 132/84" in lab, "讀屏念出同一天每一次的數字與時間")
+    await pg.click("[data-bpdays='90']"); await pg.wait_for_timeout(300)
+    obs = await pg.locator("#observe").text_content()
+    check("近 90 天在 4 天量了 5 次" in obs and "×2" not in obs, "切到 90 天：結論跟著變、不顯示 ×n")
+    await pg.reload(); await pg.wait_for_timeout(600)
+    check(await pg.locator("[data-bpdays='90'][aria-pressed='true']").count() == 1, "期間選擇會記住")
+    await pg.goto(URL + "#log"); await pg.wait_for_timeout(500)
+    check(await pg.locator("#bpP").count() == 1, "記一筆有脈搏欄")
+    await browser.close()
+
 async def timepat(p):
     launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
     browser = await p.chromium.launch(**launch)
@@ -905,6 +929,7 @@ async def main():
             await bphow(p)
             await textscale(p)
             await bpdot(p)
+            await bptrend(p)
             await theme(p)
             await firstscreen(p)
     finally:
