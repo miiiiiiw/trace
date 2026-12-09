@@ -365,6 +365,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .obhrow .obh{white-space:nowrap}.seg button{white-space:nowrap}
 .bpstat{flex-wrap:wrap}.bpstat>div{flex:1 1 0;min-width:max-content;padding-left:6px;padding-right:6px}.bpstat b{font-size:clamp(17px,5.6vw,21px);letter-spacing:-.01em}
 .bpsteps li,.bpcard span{line-break:strict}
+@media(max-width:359px){.hrx span.o{display:none}}.tpcap{font-size:13px;color:var(--mute);margin:12px 0 0}.tpnote{margin:6px 0 4px}.hrs{margin-top:6px!important}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -952,10 +953,10 @@ function tpHtml(es,days){const T=KB.time_patterns,t=timePat(es,days);
   if(!t.enough)return head+`<p class="small mute" style="margin:0">累積 ${T.min_entries} 筆以後，會整理出常發作的時段和星期。</p>`;
   const bm=Math.max(...t.bins,1),mx=Math.max(...t.wd,1);
   return head+t.lines.map(l=>`<p class="obs-l">${esc(l)}</p>`).join('')
-    +`<div class="hrs" role="img" aria-label="一天中的發作時間：${t.bins.map((c,i)=>c?`${2*i}–${2*i+2} 點 ${c} 次`:'').filter(Boolean).join('，')}">${t.bins.map(c=>`<div><em>${c||''}</em><i style="height:${c?Math.max(8,Math.round(80*c/bm)):0}%"></i></div>`).join('')}</div>`
-    +`<div class="hrx" aria-hidden="true">${Array.from({length:13},(_,i)=>`<span style="left:${(i/12*100).toFixed(3)}%">${2*i}</span>`).join('')}</div><div class="hrn" aria-hidden="true">點（每格 2 小時，柱上數字是次數）</div>`
-    +`<div class="wdrow" aria-label="星期分布">${t.wd.map((c,i)=>`<div><i style="background:color-mix(in srgb,var(--warm) ${c?Math.round(25+75*c/mx):0}%,transparent)"></i><span>${'日一二三四五六'[i]}</span><em>${c}</em></div>`).join('')}</div>`
-    +why(T.why,T.source_ids)}
+    +`<p class="tpcap">一天中的時段（點，每格 2 小時）</p><div class="hrs" role="img" aria-label="一天中的發作時間：${t.bins.map((c,i)=>c?`${2*i}–${2*i+2} 點 ${c} 次`:'').filter(Boolean).join('，')}">${t.bins.map(c=>`<div><em>${c||''}</em><i style="height:${c?Math.max(8,Math.round(80*c/bm)):0}%"></i></div>`).join('')}</div>`
+    +`<div class="hrx" aria-hidden="true">${Array.from({length:13},(_,i)=>`<span${i%2?' class="o"':''} style="left:${(i/12*100).toFixed(3)}%">${2*i}</span>`).join('')}</div>`
+    +`<p class="tpcap">星期幾</p><div class="wdrow" aria-label="星期分布">${t.wd.map((c,i)=>`<div><i style="background:color-mix(in srgb,var(--warm) ${c?Math.round(25+75*c/mx):0}%,transparent)"></i><span>${'日一二三四五六'[i]}</span><em>${c}</em></div>`).join('')}</div>`
+    +`<p class="tpcap tpnote">數字是發作次數。</p>`+why(T.why,T.source_ids)}
 
 /* ---------- 摘要 ---------- */
 function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.reduce((s,e)=>s+(+e.intensity||0),0)/es.length).toFixed(1):'–';

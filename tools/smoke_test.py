@@ -775,7 +775,7 @@ async def bpdot(p):
     print("[日曆血壓高標記]")
     pg = await (await browser.new_context(viewport={"width": 390, "height": 844})).new_page()
     await pg.goto(URL + "#today"); await pg.wait_for_timeout(400)
-    await pg.evaluate("""()=>{const t=new Date(),k=d=>{const x=new Date(t);x.setDate(1+d);return x.toISOString().slice(0,10)};
+    await pg.evaluate("""()=>{const t=new Date(),k=d=>{const x=new Date(t.getFullYear(),t.getMonth(),1+d),p=n=>String(n).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())};
       const e=(id,d,o)=>Object.assign({id,start_time:k(d)+'T09:00',intensity:5,triggers:[],red_flags:[],meds:[]},o);
       localStorage.setItem('hd-diary-v1',JSON.stringify({entries:[e('a',0,{bp_systolic:146,bp_diastolic:92,meds:['acetaminophen']}),e('b',0,{}),e('c',1 ,{bp_systolic:118,bp_diastolic:76})],profile:{tourDone:true,swipeHinted:true}}))}""")
     await pg.goto(URL + "#history"); await pg.reload(); await pg.wait_for_timeout(800)
@@ -831,6 +831,7 @@ async def timepat(p):
     obs = await pg.evaluate("document.getElementById('observe').textContent")
     check("什麼時候發作" in obs and "7–10 點之間發作" in obs and "10 成" not in obs and "週六、日的頭痛比平日多" in obs, "有明顯規律時，觀察裡說出常發作的時段與週末")
     check(await pg.locator("#observe .wdrow > div").count() == 7, "星期分布顯示七天")
+    check("一天中的時段" in obs and "星期幾" in obs and "數字是發作次數。" in obs, "時段與星期各有小標，最後一句說明數字是發作次數")
     check(await pg.locator("#observe .hrs > div").count() == 12 and await pg.locator("#observe .hrx span").count() == 13, "一天的發作時間每 2 小時一格，x 軸每 2 小時標一個數字")
     check(await pg.evaluate("!document.querySelector('#v-history details.more') && getComputedStyle(document.getElementById('observe')).display!=='none' && document.getElementById('observe').classList.contains('obcard')"), "這段時間的觀察是一般段落（標題＋卡片），不再收合")
     check(await pg.locator("#observe h4.obh").count() >= 2, "觀察分段有小標題")
