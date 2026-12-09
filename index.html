@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="尋跡"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f6f0e8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#1d1917" media="(prefers-color-scheme: dark)">
-<script>try{var t=localStorage.getItem("hd-theme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=t==="dark"?"#1d1917":"#f6f0e8"})}}catch(e){}</script>
+<script>try{var t=localStorage.getItem("hd-theme")||"light";if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=t==="dark"?"#1d1917":"#f6f0e8"})}}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -220,7 +220,7 @@ details.more .q{margin-top:18px}
   <div class="mhd"><h1 id="mTitle"></h1><div class="nav"><button id="prevM" aria-label="上個月">‹</button><button id="nextM" aria-label="下個月">›</button></div></div>
   <div class="msub" id="mSub" hidden><span id="mYear"></span><button id="toMonth" class="tomonth">回到本月</button></div>
   <div class="cal" id="cal"></div>
-  <p class="wkey" aria-hidden="true" style="margin:12px 0 0">不痛 <i style="background:var(--line)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i><i style="background:var(--p4)"></i> 很痛<span style="margin-left:18px;display:inline-flex;align-items:center;gap:5px"><i style="width:6px;height:6px;background:var(--ink);opacity:.55"></i>有吃藥</span><span style="margin-left:14px;display:inline-flex;align-items:center;gap:5px"><i style="width:6px;height:6px;background:var(--bpdot)"></i>血壓高</span></p><div id="calWhy"></div>
+  <p class="wkey" aria-hidden="true" style="margin:12px 0 0">不痛 <i style="background:var(--line)"></i><i style="background:var(--p1)"></i><i style="background:var(--p2)"></i><i style="background:var(--p3)"></i><i style="background:var(--p4)"></i> 很痛<span style="margin-left:18px;display:inline-flex;align-items:center;gap:5px"><i style="width:6px;height:6px;background:var(--ink);opacity:.55"></i>有吃藥</span><span id="bpKey" hidden style="margin-left:14px;display:inline-flex;align-items:center;gap:5px"><i style="width:6px;height:6px;background:var(--bpdot)"></i>血壓高</span></p><div id="calWhy"></div>
   <div class="trio" id="trio"></div>
   <div id="dayList"></div>
   <h3 style="margin:28px 0 10px">這段時間的觀察</h3><div id="observe" class="obcard"></div>
@@ -350,7 +350,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .cal button .dts{display:flex;gap:4px;margin-top:6px}.cal button .dts em{margin-top:0}.cal button em.bp{background:var(--bpdot);opacity:1}
 :root{--bpdot:#4f6f8f}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bpdot:#9cb5cc}}:root[data-theme=dark]{--bpdot:#9cb5cc}
 .bp.pls{margin-top:10px}
-.obhrow{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:22px 0 8px;padding-top:16px;border-top:1px solid var(--line)}.obhrow .obh{margin:0;padding:0;border:0}
+.obhrow{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px;margin:22px 0 8px;padding-top:16px;border-top:1px solid var(--line)}.obhrow .obh{margin:0;padding:0;border:0}
 .seg{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--line) 70%,transparent)}
 .seg button{min-height:36px;min-width:56px;padding:0 12px;border:0;border-radius:999px;background:none;font:inherit;font-size:14px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 12%,transparent)}
@@ -358,11 +358,13 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .bpch .bpg{stroke:var(--mute);stroke-dasharray:3 4;opacity:.55}.bpch .bpt{font-size:11px;fill:var(--mute)}.bpch .bpx{font-size:8px;fill:var(--mute);opacity:.85}
 .bpch .bpl{stroke:var(--bpdot);opacity:.5;stroke-linecap:round}.bpch .bpr{stroke:var(--bpdot);opacity:.4;stroke-width:1.5;stroke-linecap:round}.bpch .bpc{stroke:var(--bpdot);stroke-width:2;stroke-linecap:round;opacity:.85}
 .bpch .bps{fill:var(--bpdot)}.bpch .bpd{fill:var(--paper);stroke:var(--bpdot);stroke-width:2}
-.row .bpch .bpd{fill:var(--bg)}
 .bpkey{font-size:13px;color:var(--mute);margin:0 0 4px;line-height:1.6}
 .bpstat{display:flex;gap:8px;margin:2px 0 8px}.bpstat>div{flex:1;min-width:0;background:var(--bg);border-radius:14px;padding:10px 8px 9px;text-align:center}
 .bpstat b{display:block;font-family:"LXGW WenKai TC",serif;font-weight:400;font-size:21px;white-space:nowrap;line-height:1.2;color:var(--ink)}.bpstat span{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 .bpsub{font-size:14px;color:var(--mute);margin:0 0 4px}@media(max-width:359px){.bpstat b{font-size:18px}.bpstat>div{padding:9px 4px 8px}}
+.obhrow .obh{white-space:nowrap}.seg button{white-space:nowrap}
+.bpstat{flex-wrap:wrap}.bpstat>div{flex:1 1 0;min-width:max-content;padding-left:6px;padding-right:6px}.bpstat b{font-size:clamp(17px,5.6vw,21px);letter-spacing:-.01em}
+.bpsteps li,.bpcard span{line-break:strict}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
 <svg id="featherLayer" aria-hidden="true"><g id="feather" opacity="0"><g id="featherR"><path class="fv" d="M0.5 -18 C5.5 -14 7 -4 5 4 C4 8 2.5 11 1 13 L0 12 L-1 13 C-3 10 -5.5 5 -5.5 -2 C-5.5 -10 -3 -15 0.5 -18 Z M5 -1 L7.5 0.5 L4.6 1.5 Z M-5.4 3 L-7.6 4.6 L-5 5.6 Z"/><path class="fs" d="M0.5 -16 C0.3 -4 0.1 6 0 21 M0.4 -10 L3.8 -12.5 M0.3 -5 L4.6 -7.8 M0.2 0 L4.8 -2.6 M0.1 5 L4.2 2.6 M0.4 -8 L-3.6 -10.4 M0.3 -3 L-4.6 -5.6 M0.2 2 L-4.8 -0.4 M0.1 7 L-3.8 4.8"/></g></g></svg>
@@ -480,8 +482,8 @@ function notices(m){const out=[];
   return out.filter(n=>!(n.id==='pattern_change'&&ruleIds.has('r_pattern_change'))).sort((a,b)=>b.pr-a.pr)}
 const pausedUntil=()=>{const u=S.profile.seeDocUntil;return u&&u>=today()?u:null};
 const srcBlock=ids=>ids&&ids.length?`<div class="srcs"><span>依據</span>${(ids||[]).map(id=>KB.sources.find(x=>x.id===id)).filter(Boolean).map(x=>/^https:\/\//.test(x.url)?`<a href="${esc(x.url)}">${esc(x.title)}</a>`:`<span>${esc(x.title)}</span>`).join('')}</div>`:'';
-const bpHowHtml=()=>{const B=KB.bp_howto;return`<div class="bphow"><ul class="bpsteps">${B.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-  <div class="acurow bprow" role="list" tabindex="0" aria-label="量血壓的姿勢，可以左右滑動">${B.pics.map(p=>`<figure class="bpcard" role="listitem"><img src="img/${p.id}.webp" alt="${esc(p.label+'：'+p.cap)}" width="148" height="197" loading="lazy" decoding="async"><figcaption><b>${esc(p.label)}</b><span>${esc(p.cap)}</span></figcaption></figure>`).join('')}</div>
+const bpHowHtml=()=>{const B=KB.bp_howto;return`<div class="bphow"><ul class="bpsteps">${B.steps.map(x=>`<li>${nw(x)}</li>`).join('')}</ul>
+  <div class="acurow bprow" role="list" tabindex="0" aria-label="量血壓的姿勢，可以左右滑動">${B.pics.map(p=>`<figure class="bpcard" role="listitem"><img src="img/${p.id}.webp" alt="${esc(p.label+'：'+p.cap)}" width="148" height="197" loading="lazy" decoding="async"><figcaption><b>${esc(p.label)}</b><span>${nw(p.cap)}</span></figcaption></figure>`).join('')}</div>
   <p class="bp722">${esc(B.note)}</p>${why(B.why,B.source_ids)}</div>`};
 const why=(more,src)=>(more||(src&&src.length))?`<details class="why"><summary>為什麼</summary><div class="in">${more?esc(more):''}${srcBlock(src)}</div></details>`:'';
 
@@ -779,10 +781,10 @@ function wxCardLines(days){const st=wxStat(days);if(!st||st.stage==='waiting')re
 
 /* ---------- 外觀：跟隨系統／淺色／深色 ---------- */
 const THEMES=[['system','跟隨系統'],['light','淺色'],['dark','深色']];
-function curTheme(){try{const t=localStorage.getItem('hd-theme');return t==='light'||t==='dark'?t:'system'}catch(e){return 'system'}}
+function curTheme(){try{const t=localStorage.getItem('hd-theme');return t==='dark'||t==='system'?t:'light'}catch(e){return 'light'}}
 function applyTheme(t){const r=document.documentElement;if(t==='light'||t==='dark')r.dataset.theme=t;else delete r.dataset.theme;
   const ms=document.querySelectorAll('meta[name="theme-color"]');ms[0].content=t==='dark'?'#1d1917':'#f6f0e8';ms[1].content=t==='light'?'#f6f0e8':'#1d1917';
-  try{t==='system'?localStorage.removeItem('hd-theme'):localStorage.setItem('hd-theme',t)}catch(e){}}
+  try{localStorage.setItem('hd-theme',t)}catch(e){}}
 function renderThemeChips(){const box=$('#themeChips');if(!box)return;const c=curTheme();box.innerHTML=THEMES.map(([v,l])=>chip('theme',v,l,c===v)).join('')}
 
 /* ---------- 使用導覽：只在使用者按「帶我看看」或從了解頁開啟時出現 ---------- */
@@ -864,6 +866,7 @@ function renderHistory(){const[y,mo]=S.month.split('-').map(Number),cy=+today().
   for(let d=1;d<=days;d++){const k=`${mk}-${pad(d)}`,es=inMonth.filter(e=>ekey(e)===k);const mx=Math.max(0,...es.map(e=>+e.intensity||0));const lv=LV(mx);const med=es.some(e=>(e.meds||[]).length),bh=bpHi(es);if(bh)anyBh=true;
     h+=`<button data-day="${k}"${k>t?' disabled':''} class="${lv?'i'+lv:''}${k===t?' today':''}${k===S.sel?' sel':''}${k>t?' fut':''}" aria-label="${mo} 月 ${d} 日${es.length?`，最痛 ${mx} 分`:''}${med?'，有吃藥':''}${bh?'，血壓偏高':''}"><i style="background:${lv?`var(--p${lv})`:'transparent'}"></i><b>${d}</b>${med||bh?`<span class="dts">${med?'<em></em>':''}${bh?'<em class="bp"></em>':''}</span>`:''}</button>`}
   $('#cal').innerHTML=h;
+  $('#bpKey').hidden=!S.entries.some(e=>e.bp_systolic&&e.bp_diastolic);
   {const B=KB.bp_bands;$('#calWhy').innerHTML=anyBh?why(B.calendar_note,B.source_ids):''}
   const hd=new Set(inMonth.filter(e=>+e.intensity>0).map(ekey)).size,md=new Set(inMonth.filter(e=>(e.meds||[]).length).map(ekey)).size;
   const avg=inMonth.length?(inMonth.reduce((s,e)=>s+(+e.intensity||0),0)/inMonth.length).toFixed(1):'–';
@@ -970,7 +973,7 @@ function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=ba
   if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML=`<div class="empty">${art('empty-first',200,200)}<b>這段期間還沒有紀錄。</b><span>${S.entries.length?'換成較長的期間看看。':'下次頭痛時，按下方「記一筆」就好。'}</span></div>`;return}
   buildCard(r);
   const line=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
-  $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${r.bp?line(`頭痛時的血壓（${r.bp.n} 次）`,`平均 ${r.bp.s}/${r.bp.d}`):''}${(t=>t.card?line('時間規律',esc(t.card)):'')(timePat(r.es,S.period))}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
+  $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${(t=>t.card?line('時間規律',esc(t.card)):'')(timePat(r.es,S.period))}</div><details class="more inl"><summary>每一次的紀錄（${r.es.length}）</summary><div class="sub">${r.es.map(subHtml).join('')}</div></details></div>
     ${(fe=>fe.length?`<div class="row"><h3 class="rh">出現過的警訊</h3><div class="kv">${[...fe].reverse().map(e=>`<div><span class="flg${flagEm(e)?' em':''}">${esc(flagTxt(e))}</span><b>${esc(dTxt(e.start_time))}</b></div>`).join('')}</div><p class="kvnote">看診時記得告訴醫師這幾次</p></div>`:'')(r.es.filter(e=>flagTxt(e)))}
     ${r.md.length?`<div class="row"><h3 class="rh">吃了哪些藥</h3>${kvRows(r.md,'天')}${Object.keys(r.rel).length?`<p class="kvnote">吃完 2 小時後：${Object.entries(r.rel).map(([k,v])=>`${esc(k)} ${v} 次`).join('，')}</p>`:''}</div>`:''}
     ${r.bp?`<div class="row"><h3 class="rh">${esc(KB.bp_trend.title)}</h3>${bpTrendBody(r.es,S.period)}</div>`:''}
@@ -1049,7 +1052,8 @@ async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=add
   c.fillText(`近 ${n} 天的頭痛紀錄　${mdY(start)} – ${mdY(end)}`,X,116);
   let y=150;const byDay={};for(const e of r.w.es){(byDay[ekey(e)]=byDay[ekey(e)]||[]).push(e)}
   c.textAlign='center';
-  for(let i=0;i<n;i++){const k=addDays(start,i),es=byDay[k]||[],mx=Math.max(0,...es.map(e=>+e.intensity||0)),lv=LV(mx),med=es.some(e=>(e.meds||[]).length),bh=bpHi(es);
+  let anyBhCard=false;
+  for(let i=0;i<n;i++){const k=addDays(start,i),es=byDay[k]||[],mx=Math.max(0,...es.map(e=>+e.intensity||0)),lv=LV(mx),med=es.some(e=>(e.meds||[]).length),bh=bpHi(es);if(bh)anyBhCard=true;
     const cx=X+cellW*(i%cols+.5),cy=y+Math.floor(i/cols)*rowH+dot/2;
     c.beginPath();c.arc(cx,cy,dot/2,0,Math.PI*2);c.fillStyle=C.p[lv];c.fill();
     if(lab){c.fillStyle=lv>=3?'#fff':C.ink;c.font=`400 ${n<=10?14:12}px ${SAN}`;c.fillText(String(parseLocal(k).getDate()),cx,cy+5)}
@@ -1059,7 +1063,7 @@ async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=add
   for(const col of C.p){c.beginPath();c.arc(lx+5,y,5,0,Math.PI*2);c.fillStyle=col;c.fill();lx+=14}
   c.fillStyle=C.mute;c.fillText('很痛',lx+4,y+4);lx+=c.measureText('很痛').width+26;
   c.beginPath();c.arc(lx,y,3,0,Math.PI*2);c.fillStyle=C.med;c.fill();c.fillStyle=C.mute;c.fillText('有吃藥',lx+8,y+4);lx+=8+c.measureText('有吃藥').width+18;
-  c.beginPath();c.arc(lx,y,3,0,Math.PI*2);c.fillStyle=C.bp;c.fill();c.fillStyle=C.mute;c.fillText('血壓高',lx+8,y+4);
+  if(anyBhCard){c.beginPath();c.arc(lx,y,3,0,Math.PI*2);c.fillStyle=C.bp;c.fill();c.fillStyle=C.mute;c.fillText('血壓高',lx+8,y+4)}
   y+=30;const bw=(IW-20)/3,nums=[[r.w.hd,'頭痛天數'],[r.w.any,'吃藥天數'],[r.avg,'平均疼痛程度']];
   nums.forEach(([v,l],i)=>{const bx=X+i*(bw+10);rr(bx,y,bw,100,18);c.fillStyle=C.bg;c.fill();c.textAlign='center';
     c.fillStyle=C.ink;c.font=`400 34px ${SER}`;c.fillText(String(v),bx+bw/2,y+44);c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(l,bx+bw/2,y+68);

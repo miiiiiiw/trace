@@ -38,6 +38,8 @@ async def run(p, width, scheme):
     launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
     browser = await p.chromium.launch(**launch)
     ctx = await browser.new_context(viewport={"width": width, "height": 860}, color_scheme=scheme, reduced_motion="reduce")
+    if scheme == "dark":
+        await ctx.add_init_script("try{if(!localStorage.getItem('hd-theme'))localStorage.setItem('hd-theme','system')}catch(e){}")
     pg = await ctx.new_page()
     errors = []
     pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -755,6 +757,16 @@ async def textscale(p):
     r = await pg.evaluate("""()=>{const c=document.querySelector('.ent.none'),h=c.querySelector('.hand'),b=c.querySelector('.addday'),m=c.querySelector('.meta');
       const lh=parseFloat(getComputedStyle(h).fontSize)*1.9;return{one:h.getBoundingClientRect().height<lh,below:b.getBoundingClientRect().top>=m.getBoundingClientRect().bottom-1,fit:c.scrollWidth<=c.clientWidth+1}}""")
     check(r["one"] and r["below"] and r["fit"], "「這天沒有頭痛」在 360px＋字放大 130% 時一行排完，補記一筆在文字下方")
+    await pg.evaluate("""()=>{const t=new Date(),k=d=>{const x=new Date(t);x.setDate(x.getDate()-d);const p=n=>String(n).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())};
+      const e=(id,d,s,di,pu)=>({id,start_time:k(d)+'T09:00',intensity:5,triggers:[],red_flags:[],meds:[],bp_systolic:s,bp_diastolic:di,pulse:pu});
+      localStorage.setItem('hd-diary-v1',JSON.stringify({entries:[e('a',1,158,103,88),e('b',3,146,92,80),e('c',5,132,84,77)],profile:{tourDone:true,swipeHinted:true}}))}""")
+    await pg.reload(); await pg.wait_for_timeout(800)
+    await pg.evaluate("""()=>{const els=[...document.querySelectorAll('body *')];const fs=els.map(e=>parseFloat(getComputedStyle(e).fontSize));els.forEach((e,i)=>e.style.fontSize=(fs[i]*1.3)+'px')}""")
+    await pg.wait_for_timeout(300)
+    r = await pg.evaluate("""()=>{const h=document.querySelector('.obhrow .obh'),lh=parseFloat(getComputedStyle(h).fontSize)*1.9,bs=[...document.querySelectorAll('.obhrow .seg button')],ts=[...document.querySelectorAll('.bpstat>div')];
+      return{h:h.getBoundingClientRect().height<lh,seg:bs.every(b=>b.getBoundingClientRect().height<parseFloat(getComputedStyle(b).fontSize)*2.6),tiles:ts.every(d=>d.scrollWidth<=d.clientWidth+1)}}""")
+    check(r["h"] and r["seg"], "字放大 130%：血壓小標題與 30／90 天切換不被擠成兩行")
+    check(r["tiles"], "字放大 130%：三格數字不超出格子")
     await browser.close()
 
 async def bpdot(p):
@@ -858,7 +870,7 @@ async def theme(p):
     pg.on("pageerror", lambda e: errors.append(str(e)))
     await pg.goto(URL + "#learn")
     await pg.wait_for_timeout(500)
-    check(await pg.is_checked('input[name=theme][value="system"]'), "預設是「跟隨系統」")
+    check(await pg.is_checked('input[name=theme][value="light"]') and await pg.evaluate("document.documentElement.dataset.theme") == "light", "預設是「淺色」")
     bg = "getComputedStyle(document.body).backgroundColor"
     light = await pg.evaluate(bg)
     await pg.locator('label.chip:has(input[name=theme][value="dark"])').click()
@@ -872,7 +884,7 @@ async def theme(p):
     check(await pg.evaluate(vis) == ["img/learn-reading-dark.webp"], "手動選深色時，插圖換成深色版")
     await pg.locator('label.chip:has(input[name=theme][value="system"])').click()
     await pg.wait_for_timeout(900)
-    check(await pg.evaluate("document.documentElement.dataset.theme") is None and await pg.evaluate(bg) == light, "改回「跟隨系統」恢復淺色")
+    check(await pg.evaluate("document.documentElement.dataset.theme") is None and await pg.evaluate(bg) == light and await pg.evaluate("localStorage.getItem('hd-theme')") == "system", "改成「跟隨系統」（系統淺色）時是淺色，並記住選擇")
     check(await pg.evaluate(vis) == ["img/learn-reading-light.webp"], "跟隨系統（淺色）時顯示淺色版插圖")
     og = await pg.evaluate("document.querySelector('meta[property=\"og:image\"]')?.content||''")
     check(og.endswith("/img/og-image.jpg") and og.startswith("https://"), "有分享連結預覽圖（完整網址）")
