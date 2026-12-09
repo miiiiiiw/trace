@@ -903,7 +903,7 @@ function bpTrend(es,days){const T=KB.bp_trend,end=today(),start=addDays(end,-(da
   for(const f of [0,1/3,2/3,1]){const i=Math.round(f*(days-1));g+=`<text x="${X(i).toFixed(1)}" y="${H-4}" text-anchor="${f===0?'start':f===1?'end':'middle'}" class="bpt">${mdY(addDays(start,i))}</text>`}
   const aria=[];
   for(const [k,a] of Object.entries(by).sort()){const i=Math.round((parseLocal(k)-parseLocal(start))/864e5),x=X(i).toFixed(1),as=avg(a.map(r=>r.s)),ad=avg(a.map(r=>r.d)),r0=dense?3:4;
-    if(a.length>1){const ys=Y(Math.max(...a.map(r=>r.s))).toFixed(1),yd=Y(Math.min(...a.map(r=>r.d))).toFixed(1),cw=dense?3:5;
+    if(a.length>1){const ys=Y(Math.max(...a.map(r=>r.s))).toFixed(1),yd=Y(Math.min(...a.map(r=>r.d))).toFixed(1),cw=dense?2:3;
       g+=`<line x1="${x}" x2="${x}" y1="${ys}" y2="${yd}" class="bpr"/><line x1="${(x-cw).toFixed(1)}" x2="${(+x+cw).toFixed(1)}" y1="${ys}" y2="${ys}" class="bpc"/><line x1="${(x-cw).toFixed(1)}" x2="${(+x+cw).toFixed(1)}" y1="${yd}" y2="${yd}" class="bpc"/>`}
     g+=`<line x1="${x}" x2="${x}" y1="${Y(as).toFixed(1)}" y2="${Y(ad).toFixed(1)}" class="bpl" stroke-width="${dense?2:3}"/><circle cx="${x}" cy="${Y(as).toFixed(1)}" r="${r0}" class="bps"/><circle cx="${x}" cy="${Y(ad).toFixed(1)}" r="${r0-.5}" class="bpd"/>`;
     if(a.length>1&&!dense)g+=`<text x="${x}" y="${(Y(Math.max(...a.map(r=>r.s)))-7).toFixed(1)}" text-anchor="middle" class="bpx">×${a.length}</text>`;
