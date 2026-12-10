@@ -852,6 +852,28 @@ async def bponly(p):
     if txt: check("每一次的紀錄：" in txt and "只記血壓" in txt, "傳出文字列出全部紀錄，0 分寫「只記血壓」")
     await browser.close()
 
+async def card2parts(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[第 2 張卡只有一種資料]")
+    for kind in ("hm", "bp"):
+        pg = await (await browser.new_context(viewport={"width": 390, "height": 844})).new_page()
+        await pg.goto(URL + "#today"); await pg.wait_for_timeout(300)
+        await pg.evaluate("""k=>{const t=new Date(),d0=d=>{const x=new Date(t);x.setDate(x.getDate()-d);const p=n=>String(n).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())};
+          const e=(id,d,i,s,di)=>({id,start_time:d0(d)+'T09:00',intensity:i,triggers:[],red_flags:[],meds:[],bp_systolic:s,bp_diastolic:di});
+          const es=k==='hm'?[e('a',1,5,null,null),e('b',2,4,null,null)]:[e('a',1,0,128,82),e('b',2,0,132,84),e('c',3,0,124,80)];
+          localStorage.setItem('hd-diary-v1',JSON.stringify({entries:es,profile:{tourDone:true,swipeHinted:true}}))}""", kind)
+        await pg.goto(URL + "#report"); await pg.reload()
+        await pg.wait_for_function("(document.getElementById('card2Img').src||'').startsWith('data:image/png')", timeout=8000)
+        alt = await pg.get_attribute("#card2Img", "alt") or ""
+        name = await pg.evaluate("1")
+        if kind == "hm":
+            check("發作時間分享卡" in alt and "血壓" not in alt, "只有頭痛紀錄：第 2 張只有發作時間")
+        else:
+            check("血壓分享卡" in alt and "發作時間" not in alt, "只有血壓：第 2 張只有血壓")
+        await pg.close()
+    await browser.close()
+
 async def timepat(p):
     launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
     browser = await p.chromium.launch(**launch)
@@ -987,6 +1009,7 @@ async def main():
             await bpdot(p)
             await bptrend(p)
             await bponly(p)
+            await card2parts(p)
             await theme(p)
             await firstscreen(p)
     finally:

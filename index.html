@@ -231,7 +231,7 @@ details.more .q{margin-top:18px}
   <h1>給醫生看的摘要</h1>
   <p class="mute small" style="margin:6px 0 16px">看診時打開這頁，或直接傳給醫生和家人。</p>
   <div class="chips" id="periodChips" style="margin-bottom:18px"></div>
-  <div class="cards" id="cardBox" hidden><figure class="card"><img id="cardImg" alt="頭痛紀錄分享卡預覽"><label class="pick"><input type="checkbox" id="pick1" checked> 傳這張</label></figure><figure class="card" id="card2Box" hidden><img id="card2Img" alt="發作時間與血壓分享卡預覽"><label class="pick"><input type="checkbox" id="pick2" checked> 傳這張</label></figure></div>
+  <div class="cards" id="cardBox" hidden><figure class="card"><img id="cardImg" alt="頭痛紀錄分享卡預覽"><label class="pick"><input type="checkbox" id="pick1" checked aria-label="傳摘要卡"> 傳這張</label></figure><figure class="card" id="card2Box" hidden><img id="card2Img" alt="發作時間與血壓分享卡預覽"><label class="pick"><input type="checkbox" id="pick2" checked aria-label="傳細節卡"> 傳這張</label></figure></div>
   <div id="shareBox" style="display:grid;gap:10px;margin:0 0 6px"><button class="btn pri" id="shareImg">傳圖片</button><button class="btn" id="shareRep">傳文字</button></div>
   <p class="small mute" id="shareNote" style="margin:4px 2px 22px">會打開手機的分享選單，可以選 LINE、訊息或其他 App。卡片上有你的頭痛紀錄，傳到群組前想一下。</p>
   <div id="reportOut"></div>
@@ -363,9 +363,9 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .hm .hc{display:block;height:22px;border-radius:5px;background:var(--hm0);font-style:normal;font-size:12px;line-height:22px;text-align:center;color:var(--ink)}.hm .hc.dk{color:var(--paper);font-weight:600}
 :root{--hm0:color-mix(in srgb,var(--line) 55%,transparent)}
 body{text-wrap:pretty}.bpstat.q{display:grid;grid-template-columns:1fr 1fr}h1,h2,h3,h4,.obh{text-wrap:balance}
-.bpch .nh,.lg .nh{--bpc:var(--bpdot)}.bpch .ha,.lg .ha{--bpc:var(--bpha)}
+.bpch .nh,.lg .nh{--bpc:var(--bpna)}.bpch .ha,.lg .ha{--bpc:var(--bpha)}
 .bpstat .lg{margin-right:5px;vertical-align:1px}.lg{display:inline-flex;align-items:center;gap:5px;margin-right:12px;white-space:nowrap}.lg i{width:7px;height:7px;border-radius:50%;background:var(--bpc)}
-:root{--bpha:#d07a55}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bpha:#e9a07f}}:root[data-theme=dark]{--bpha:#e9a07f}
+:root{--bpha:#d07a55;--bpna:#8b8079}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bpha:#e9a07f;--bpna:#b3a89f}}:root[data-theme=dark]{--bpha:#e9a07f;--bpna:#b3a89f}
 .cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -4px 16px;padding:0 4px 4px;scrollbar-width:none}.cards::-webkit-scrollbar{display:none}
 .cards .card{flex:0 0 100%;margin:0;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
 .cards:has(#card2Box:not([hidden])){gap:10px}.cards:has(#card2Box:not([hidden])) .card{flex-basis:min(74%,320px);scroll-snap-align:start}.cards:has(#card2Box:not([hidden])) .card img{width:100%;max-width:none}
@@ -1101,7 +1101,7 @@ async function buildCard2(r){const seq=++card2Seq,n=S.period,end=today(),start=a
   if(!tp&&!bt){S.card2=null;$('#card2Box').hidden=true;return}
   try{await Promise.all([document.fonts.load('400 34px "LXGW WenKai TC"'),document.fonts.load('400 16px "Noto Sans TC"'),document.fonts.load('500 16px "Noto Sans TC"')])}catch(e){}
   if(seq!==card2Seq)return;
-  const C={bg:'#f6f0e8',paper:'#fffcf8',ink:'#3b3330',mute:'#857770',line:'#ece2d7',bp:'#4f6f8f',bpha:'#d07a55',cell:'#f1e9e0'};
+  const C={bg:'#f6f0e8',paper:'#fffcf8',ink:'#3b3330',mute:'#857770',line:'#ece2d7',bp:'#4f6f8f',bpha:'#d07a55',bpna:'#8b8079',cell:'#f1e9e0'};
   const SER='"LXGW WenKai TC","Noto Sans TC",serif',SAN='"Noto Sans TC",system-ui,sans-serif',W=540,X=52,IW=W-X*2;
   const meas=document.createElement('canvas').getContext('2d');meas.font=`400 15px ${SAN}`;
   const tpl=tp?(tp.enough?tp.lines:[]).flatMap(t=>wrapText(meas,t,IW)):[];
@@ -1131,7 +1131,7 @@ async function buildCard2(r){const seq=++card2Seq,n=S.period,end=today(),start=a
     c.textAlign='left';c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(T.copy.note,X,y+14);y+=34}
   if(tp&&bt){c.strokeStyle=C.line;c.lineWidth=1;c.beginPath();c.moveTo(X,y+10);c.lineTo(W-X,y+10);c.stroke();y+=34}
   if(bt){head(B.title);const tw=(IW-10*(tiles.length-1))/tiles.length;
-    tiles.forEach(([v,l],k)=>{const bx=X+k*(tw+10);rr(bx,y,tw,72,16);c.fillStyle=C.bg;c.fill();c.textAlign='center';c.fillStyle=C.ink;c.font=`400 ${tiles.length>3?22:26}px ${SER}`;c.fillText(v,bx+tw/2,y+36);c.fillStyle=C.mute;c.font=`400 12px ${SAN}`;{const dc=l===B.copy.st_ha?C.bpha:l===B.copy.st_na?C.bp:null,lw=c.measureText(l).width;if(dc){c.beginPath();c.arc(bx+tw/2-lw/2-4,y+54,3.5,0,Math.PI*2);c.fillStyle=dc;c.fill();c.fillStyle=C.mute;c.fillText(l,bx+tw/2+5,y+58)}else c.fillText(l,bx+tw/2,y+58)}});
+    tiles.forEach(([v,l],k)=>{const bx=X+k*(tw+10);rr(bx,y,tw,72,16);c.fillStyle=C.bg;c.fill();c.textAlign='center';c.fillStyle=C.ink;c.font=`400 ${tiles.length>3?22:26}px ${SER}`;c.fillText(v,bx+tw/2,y+36);c.fillStyle=C.mute;c.font=`400 12px ${SAN}`;{const dc=l===B.copy.st_ha?C.bpha:l===B.copy.st_na?C.bpna:null,lw=c.measureText(l).width;if(dc){c.beginPath();c.arc(bx+tw/2-lw/2-4,y+54,3.5,0,Math.PI*2);c.fillStyle=dc;c.fill();c.fillStyle=C.mute;c.fillText(l,bx+tw/2+5,y+58)}else c.fillText(l,bx+tw/2,y+58)}});
     y+=86;c.textAlign='left';c.fillStyle=C.mute;c.font=`400 14px ${SAN}`;c.fillText(bsub,X,y+14);y+=30;
     alt.push(tiles.map(([v,l])=>`${l} ${v}`).join('，'),bsub);
     if(bt.enough){const Ht=170,L=34,top=y+8,Yv=v=>top+(bt.hi2-v)/(bt.hi2-bt.lo)*(Ht-30),Xi=i=>X+L+(i+.5)*(IW-L)/n;
@@ -1139,19 +1139,19 @@ async function buildCard2(r){const seq=++card2Seq,n=S.period,end=today(),start=a
       c.fillStyle=C.mute;c.font=`400 11px ${SAN}`;c.textAlign='right';for(const v of [130,80])c.fillText(String(v),X+L-6,Yv(v)+4);
       c.textAlign='center';for(const f of [0,1/3,2/3,1]){const i=Math.round(f*(n-1));c.textAlign=f===0?'left':f===1?'right':'center';c.fillText(mdY(addDays(start,i)),f===0?X+L:f===1?X+IW:Xi(i),top+Ht-4)}
       const r0=n>45?3:4;
-      for(const q of bt.pts||[]){const x=Xi(q.i),col=q.lt?C.bp:C.bpha;c.globalAlpha=1;c.strokeStyle=col;
+      for(const q of bt.pts||[]){const x=Xi(q.i),col=q.lt?C.bpna:C.bpha;c.globalAlpha=1;c.strokeStyle=col;
         if(q.n>1){c.globalAlpha*=.6;c.lineWidth=1.5;c.beginPath();c.moveTo(x,Yv(q.mx));c.lineTo(x,Yv(q.mn));c.stroke();const cwd=n>45?2:3;for(const v of [q.mx,q.mn]){c.lineWidth=2;c.beginPath();c.moveTo(x-cwd,Yv(v));c.lineTo(x+cwd,Yv(v));c.stroke()}c.globalAlpha=1}
         c.globalAlpha*=.6;c.lineWidth=n>45?2:3;c.lineCap='round';c.beginPath();c.moveTo(x,Yv(q.as));c.lineTo(x,Yv(q.ad));c.stroke();c.globalAlpha=1;
         c.beginPath();c.arc(x,Yv(q.as),r0,0,Math.PI*2);c.fillStyle=col;c.fill();c.beginPath();c.arc(x,Yv(q.ad),r0-.5,0,Math.PI*2);c.fillStyle=C.paper;c.fill();c.lineWidth=2;c.stroke();c.globalAlpha=1}
-      c.lineCap='butt';y+=200;c.textAlign='left';c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(B.copy.legend,X,y+6);{let lx=X+c.measureText(B.copy.legend).width+16;for(const [on,col,lab] of [[bt.ha,C.bpha,B.copy.st_ha],[bt.na,C.bp,B.copy.st_na]]){if(!on)continue;c.beginPath();c.arc(lx+4,y+1,4,0,Math.PI*2);c.fillStyle=col;c.fill();c.fillStyle=C.mute;c.fillText(lab,lx+12,y+6);lx+=12+c.measureText(lab).width+14}}y+=26}
+      c.lineCap='butt';y+=200;c.textAlign='left';c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(B.copy.legend,X,y+6);{let lx=X+c.measureText(B.copy.legend).width+16;for(const [on,col,lab] of [[bt.ha,C.bpha,B.copy.st_ha],[bt.na,C.bpna,B.copy.st_na]]){if(!on)continue;c.beginPath();c.arc(lx+4,y+1,4,0,Math.PI*2);c.fillStyle=col;c.fill();c.fillStyle=C.mute;c.fillText(lab,lx+12,y+6);lx+=12+c.measureText(lab).width+14}}y+=26}
     else{c.textAlign='left';c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(B.copy.few.replace('{min}',B.min_readings),X,y+6);y+=26}}
   y=H-58;c.strokeStyle=C.line;c.lineWidth=1;c.beginPath();c.moveTo(X,y-22);c.lineTo(W-X,y-22);c.stroke();
   const ed=parseLocal(end);c.textAlign='left';c.fillStyle=C.mute;c.font=`400 12px ${SAN}`;c.fillText(`產生於 ${ed.getFullYear()}/${ed.getMonth()+1}/${ed.getDate()}　僅供參考，不能取代醫師診斷`,X,y);
   c.textAlign='right';c.fillText('尋跡 Trace',W-X,y);c.textAlign='left';
   const url=cv.toDataURL('image/png');const blob=await new Promise(res=>cv.toBlob(res,'image/png'));if(seq!==card2Seq)return;
-  const name=`尋跡-發作時間與血壓-近${n}天-${end}.png`;S.card2={blob,name,file:blob?new File([blob],name,{type:'image/png'}):null};
+  const name=`尋跡-${[tp&&'發作時間',bt&&'血壓'].filter(Boolean).join('與')}-近${n}天-${end}.png`;S.card2={blob,name,file:blob?new File([blob],name,{type:'image/png'}):null};
   $('#card2Img').src=url;$('#card2Img').alt=`近 ${n} 天的${[tp&&'發作時間',bt&&'血壓'].filter(Boolean).join('與')}分享卡。${alt.join('。')}`;$('#card2Box').hidden=false}
-function dlCard(ks){ks=ks||[S.card];ks.forEach((k,i)=>{if(!k||!k.blob)return;setTimeout(()=>{const u=URL.createObjectURL(k.blob);const a=document.createElement('a');a.href=u;a.download=k.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1000)},i*400)});toast('已下載圖片')}
+function dlCard(ks){ks=ks||[S.card];ks.forEach((k,i)=>{if(!k||!k.blob)return;setTimeout(()=>{const u=URL.createObjectURL(k.blob);const a=document.createElement('a');a.href=u;a.download=k.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1000)},i*400)});toast(ks.filter(k=>k&&k.blob).length>1?`已下載 ${ks.filter(k=>k&&k.blob).length} 張圖片`:'已下載圖片')}
 const pickedCards=()=>[[S.card,'#pick1',''],[S.card2,'#pick2','#card2Box']].filter(([k,p,b])=>k&&$(p).checked&&(!b||!$(b).hidden)).map(([k])=>k);
 async function shareCard(){const ks=pickedCards();if(!ks.length){toast(S.card?'先勾選要傳的圖片':'圖片準備中，稍等一下');return}if(ks.some(k=>!k.file)){toast('圖片準備中，稍等一下');return}
   const files=ks.map(k=>k.file);let ok=false;try{ok=!!(navigator.share&&navigator.canShare&&navigator.canShare({files}))}catch(e){}
