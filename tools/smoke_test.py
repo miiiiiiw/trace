@@ -784,6 +784,8 @@ async def bpdot(p):
         key:[...document.querySelectorAll('.wkey')].some(x=>x.textContent.includes('血壓高')),why:document.getElementById('calWhy').textContent.includes('130/80')}}""")
     check(r["both"] and r["aria"], "吃藥與血壓高兩個點並排，血壓點在右，讀屏念「血壓偏高」")
     check(r["normal"], "血壓正常的日子沒有藍點")
+    obs = await pg.locator("#observe").text_content()
+    check(await pg.locator("#observe .hm .hc").count() == 84 and "累積 8 筆以後" in obs, "紀錄不到 8 筆也顯示熱力圖，結論句等 8 筆")
     check(r["key"] and r["why"], "圖例有「血壓高」，有藍點的月份附「為什麼」")
     await browser.close()
 

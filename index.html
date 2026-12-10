@@ -931,8 +931,9 @@ function renderObserve(){const m=metrics(),es=m.w90.es;if(!es.length){$('#observ
 function timePat(es,days){const T=KB.time_patterns,C=T.copy,hr=e=>+String(e.start_time).slice(11,13),n=es.length;
   const bands=T.bands.map(b=>{const c=es.filter(e=>hr(e)>=b.from&&hr(e)<b.to).length;return{label:b.label,c,share:n?c/n:0}});
   const wd=[0,0,0,0,0,0,0];for(const e of es)wd[parseLocal(e.start_time).getDay()]++;
-  const out={n,bands,wd,enough:n>=T.min_entries,lines:[],card:''};if(!out.enough)return out;
-  const H=Array(24).fill(0);for(const e of es)H[hr(e)]++;out.grid=Array.from({length:12},()=>Array(7).fill(0));for(const e of es)out.grid[hr(e)>>1][(parseLocal(e.start_time).getDay()+6)%7]++;out.bins=Array.from({length:12},(_,i)=>H[2*i]+H[2*i+1]);
+  const out={n,bands,wd,enough:n>=T.min_entries,lines:[],card:''};
+  out.grid=Array.from({length:12},()=>Array(7).fill(0));for(const e of es)out.grid[hr(e)>>1][(parseLocal(e.start_time).getDay()+6)%7]++;if(!out.enough)return out;
+  const H=Array(24).fill(0);for(const e of es)H[hr(e)]++;out.bins=Array.from({length:12},(_,i)=>H[2*i]+H[2*i+1]);
   const L=T.window_hours,wins=Array.from({length:24},(_,h)=>{let c=0;for(let k=0;k<L;k++)c+=H[(h+k)%24];return{from:h,to:(h+L)%24||24,c,share:c/n}}),pk=wins.reduce((a,b)=>b.c>a.c?b:a);
   const top=[...bands].sort((a,b)=>b.c-a.c)[0],fill=(x,lab)=>x.replace('{days}',days).replace('{pct}',Math.round(lab.share*10)).replace('{band}',lab.label);
   if(pk.share>=T.band_share&&pk.c>=T.band_min){const w={label:`${pk.from}–${pk.to} 點`,share:pk.share};out.lines.push(fill(pk.share>=.95?C.window_all:C.window,w));out.card=C.card_band.replace('{band}',' '+w.label)}
@@ -945,11 +946,11 @@ function timePat(es,days){const T=KB.time_patterns,C=T.copy,hr=e=>+String(e.star
   return out}
 function tpHtml(es,days){const T=KB.time_patterns,t=timePat(es,days);
   const head=`<h4 class="obh">${esc(T.copy.title)}</h4>`;
-  if(!t.enough)return head+`<p class="small mute" style="margin:0">累積 ${T.min_entries} 筆以後，會整理出常發作的時段和星期。</p>`;
+  if(!t.n)return head+`<p class="small mute" style="margin:0">${esc(T.copy.empty)}</p>`;
   const G=t.grid,mx=Math.max(1,...G.flat()),W='一二三四五六日',cs=W.split('').map((_,d)=>G.reduce((a,r)=>a+r[d],0)),rs=G.map(r=>r.reduce((a,b)=>a+b,0));
   const cell=c=>{const x=c?Math.round(30+70*c/mx):0;return`<i class="hc${x>60?' dk':''}"${c?` style="background:color-mix(in srgb,var(--warm) ${x}%,var(--hm0))"`:''}>${c||''}</i>`};
   const aria=G.flatMap((r,h)=>r.map((c,d)=>c?`星期${W[d]} ${2*h}–${2*h+2} 點 ${c} 次`:'')).filter(Boolean).join('，');
-  return head+t.lines.map(l=>`<p class="obs-l">${esc(l)}</p>`).join('')
+  return head+(t.enough?t.lines.map(l=>`<p class="obs-l">${esc(l)}</p>`).join(''):`<p class="small mute" style="margin:0">${esc(T.copy.few.replace('{min}',T.min_entries))}</p>`)
     +`<div class="hm" role="img" aria-label="${esc('發作時間分布：'+aria)}"><b></b>${W.split('').map(d=>`<b>${d}</b>`).join('')}<b class="ht">合計</b>`
     +G.map((r,h)=>`<b class="hh">${2*h}–${2*h+2}</b>${r.map(cell).join('')}<b class="ht">${rs[h]||''}</b>`).join('')
     +`<b class="hh">合計</b>${cs.map(c=>`<b class="ht">${c||''}</b>`).join('')}<b class="ht"></b></div>`
