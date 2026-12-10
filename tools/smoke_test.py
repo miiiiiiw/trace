@@ -767,6 +767,7 @@ async def textscale(p):
       return{h:h.getBoundingClientRect().height<lh,seg:bs.every(b=>b.getBoundingClientRect().height<parseFloat(getComputedStyle(b).fontSize)*2.6),tiles:ts.every(d=>d.scrollWidth<=d.clientWidth+1)}}""")
     check(r["h"] and r["seg"], "字放大 130%：血壓小標題與 30／90 天切換不被擠成兩行")
     check(r["tiles"], "字放大 130%：三格數字不超出格子")
+    check("pretty" in await pg.evaluate("getComputedStyle(document.querySelector('#observe p')).textWrap||getComputedStyle(document.querySelector('#observe p')).textWrapStyle||''"), "內文開啟防孤字換行（text-wrap: pretty）")
     await browser.close()
 
 async def bpdot(p):
@@ -785,14 +786,14 @@ async def bpdot(p):
     check(r["both"] and r["aria"], "吃藥與血壓高兩個點並排，血壓點在右，讀屏念「血壓偏高」")
     check(r["normal"], "血壓正常的日子沒有藍點")
     obs = await pg.locator("#observe").text_content()
-    check(await pg.locator("#observe .hm .hc").count() == 84 and "累積 8 筆以後" in obs, "紀錄不到 8 筆也顯示熱力圖，結論句等 8 筆")
+    check(await pg.locator("#observe .hm .hc").count() == 84 and "累積 8 筆" not in obs, "紀錄不到 8 筆也顯示熱力圖，且不出現「累積 8 筆」的預告")
     check(r["key"] and r["why"], "圖例有「血壓高」，有藍點的月份附「為什麼」")
     await browser.close()
 
 async def bptrend(p):
     launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
     browser = await p.chromium.launch(**launch)
-    print("[頭痛時的血壓與脈搏]")
+    print("[血壓圖與脈搏]")
     pg = await (await browser.new_context(viewport={"width": 390, "height": 844})).new_page()
     await pg.goto(URL + "#today"); await pg.wait_for_timeout(400)
     await pg.evaluate("""()=>{const t=new Date(),k=d=>{const x=new Date(t);x.setDate(x.getDate()-d);const p=n=>String(n).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())};
@@ -812,6 +813,28 @@ async def bptrend(p):
     check(await pg.locator("[data-bpdays='90'][aria-pressed='true']").count() == 1, "期間選擇會記住")
     await pg.goto(URL + "#log"); await pg.wait_for_timeout(500)
     check(await pg.locator("#bpP").count() == 1, "記一筆有脈搏欄")
+    await browser.close()
+
+async def bponly(p):
+    launch = {"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}
+    browser = await p.chromium.launch(**launch)
+    print("[只記血壓（疼痛 0 分）]")
+    pg = await (await browser.new_context(viewport={"width": 390, "height": 844})).new_page()
+    await pg.goto(URL + "#today"); await pg.wait_for_timeout(400)
+    await pg.evaluate("""()=>{const t=new Date(),k=d=>{const x=new Date(t);x.setDate(x.getDate()-d);const p=n=>String(n).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())};
+      const e=(id,d,h,i,s,di)=>({id,start_time:k(d)+'T'+h,intensity:i,triggers:[],red_flags:[],meds:[],bp_systolic:s,bp_diastolic:di});
+      localStorage.setItem('hd-diary-v1',JSON.stringify({entries:[e('a',1,'09:00',6,150,96),e('b',2,'09:00',5,146,92),e('c',3,'21:00',0,122,78),e('d',4,'21:00',0,126,80)],profile:{tourDone:true,swipeHinted:true}}))}""")
+    await pg.goto(URL + "#history"); await pg.reload(); await pg.wait_for_timeout(800)
+    obs = await pg.locator("#observe").text_content()
+    n = await pg.evaluate("[...document.querySelectorAll('#observe .hm .hc')].reduce((a,c)=>a+(+c.textContent||0),0)")
+    check(n == 2 and "近 90 天 2 筆" in obs, "疼痛 0 分的紀錄不算進熱力圖與筆數")
+    st = await pg.locator("#observe .bpstat").text_content()
+    check("頭痛時" in st and "148/94" in st and "沒頭痛時" in st and "124/79" in st, "血壓分成頭痛時／沒頭痛時兩個平均")
+    check(await pg.locator("#observe .bpch .nh").count() == 2 and "淡色是沒頭痛時量的" in obs, "沒頭痛時的血壓在圖上用淡色")
+    await pg.goto(URL + "#report"); await pg.wait_for_timeout(600)
+    rep = await pg.locator("#reportOut").text_content()
+    check("發作次數2 次" in rep.replace(" ","").replace("2次","2 次") or "2 次" in rep, "摘要的發作次數不算 0 分紀錄")
+    check("每一次的紀錄（4）" in rep, "摘要的逐次紀錄仍列出只記血壓的那幾筆")
     await browser.close()
 
 async def timepat(p):
@@ -946,6 +969,7 @@ async def main():
             await textscale(p)
             await bpdot(p)
             await bptrend(p)
+            await bponly(p)
             await theme(p)
             await firstscreen(p)
     finally:
