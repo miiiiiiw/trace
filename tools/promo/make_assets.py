@@ -1,7 +1,7 @@
 """產生宣傳片素材到 assets/（不進版控）：
 - card_paper.png：用範例資料從 App 摘要頁取出的分享卡（去掉外框、圓角透明）
 - dots.json：分享卡 30 個日期點的位置與顏色，開場「點點聚成卡片」用
-- water.wav：63 秒的水聲（棕噪音濾波＋緩慢起伏，呼吸與紙飛機段各一次輕微起伏）
+- water.wav：70 秒的水聲（棕噪音濾波＋緩慢起伏，呼吸與紙飛機段各一次輕微起伏）
 需要：playwright、Pillow、numpy、scipy。用法：python3 tools/promo/make_assets.py"""
 import asyncio, base64, datetime, io, json, os, subprocess, sys, time, wave
 from PIL import Image, ImageDraw
@@ -66,7 +66,7 @@ def card_assets(im):
     json.dump(dots, open(os.path.join(OUT, "dots.json"), "w"))
 
 
-def water(T=63, sr=48000):
+def water(T=70, sr=48000):
     n = sr * T; rng = np.random.default_rng(7); t = np.arange(n) / sr; ch = []
     def brown(n):
         b = np.cumsum(rng.standard_normal(n)); b -= np.convolve(b, np.ones(4801) / 4801, "same"); return b / np.abs(b).max()
@@ -75,7 +75,7 @@ def water(T=63, sr=48000):
         hiss = sosfilt(butter(2, [1800, 5000], "bandpass", fs=sr, output="sos"), rng.standard_normal(n)) * 0.04
         sw = 0.65 + 0.35 * np.sin(2 * np.pi * t / 11 + c * 0.6) ** 2
         br = 0.16 * np.where((t > 7.8) & (t < 17.8), np.sin(np.clip((t - 7.8) / 10, 0, 1) * np.pi), 0)
-        fl = 0.10 * np.where((t > 51.4) & (t < 55.4), np.sin(np.clip((t - 51.4) / 4, 0, 1) * np.pi), 0)
+        fl = 0.10 * np.where((t > 58.4) & (t < 62.4), np.sin(np.clip((t - 58.4) / 4, 0, 1) * np.pi), 0)
         env = np.clip(t / 2.5, 0, 1) * np.clip((T - t) / 3.5, 0, 1)
         ch.append((x / np.abs(x).max() * 0.9 + hiss) * (sw + br + fl) * env)
     a = np.stack(ch, 1); a *= 10 ** (-24 / 20) / np.sqrt((a ** 2).mean()); a = np.clip(a, -0.95, 0.95)

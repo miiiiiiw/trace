@@ -86,7 +86,7 @@ const lerp=(a,b,k)=>a+(b-a)*k;
 const mix=(c1,c2,k)=>`rgb(${c1.map((v,i)=>Math.round(lerp(v,c2[i],k))).join(',')})`;
 const $=s=>document.querySelector(s);
 
-const CAPS=[['一個月的頭痛<br>一張卡說清楚',.4,4.1],['怎麼做到的？',4.4,7.0],['痛的時候<br>先陪你慢下來',7.0,22.2],['點一下<br>選痛幾分',22.5,28.6],['其他想記再點<br>都是選填',28.8,32.9],['記下來',33.2,35.5],['就可以放下了',36.4,40.0],['慢慢看出規律',40.3,47.5],['看診時<br>替你說清楚',47.7,49.6],['輕輕一傳',50.9,54.7],['看診時<br>替你說清楚',54.9,58.4],['加到主畫面<br>就能用',58.9,99]];
+const CAPS=[['一個月的頭痛<br>一張卡說清楚',.4,4.1],['怎麼做到的？',4.4,7.0],['痛的時候<br>先陪你慢下來',7.0,22.2],['點一下<br>選痛幾分',22.5,28.6],['其他想記再點<br>都是選填',28.8,32.9],['記下來',33.2,35.5],['就可以放下了',36.4,40.0],['慢慢看出規律',40.3,48.0],['看診時<br>替你說清楚',47.7,49.6],['輕輕一傳',50.9,54.7],['看診時<br>替你說清楚',54.9,58.4],['加到主畫面<br>就能用',58.9,99]];
 $('#cap').innerHTML=CAPS.map((c,i)=>`<span id="c${i}">${c[0]}</span>`).join('');
 
 let DOTS=[];
@@ -105,7 +105,8 @@ function camAt(t){let s=1,dx=0,dy=0;
     s=lerp(1,S,k);dx=lerp(0,tx,k);dy=lerp(0,ty,k)}
   return{s,dx,dy}}
 
-function R(t){
+/* t：原本的時間軸（字幕、背景、開場、紙飛機）；tn：實際影片時間（鏡頭、溶接、手指）。第十一版在中間插了兩段，原時間軸在插入段停住 */
+function R(t,tn){const T2=tn??t;
   const bl=prog(t,35.2,36.8);
   $('#bg').style.background=mix(DARK,LIGHT,bl);
   const textC=mix([239,230,221],[59,51,48],bl);
@@ -126,7 +127,7 @@ function R(t){
 
   card.style.opacity=co;card.style.top=(cy-660)+'px';card.style.left=(cx-492)+'px';card.style.transform=`scale(${cs})`;
   /* phone: fade in, camera, dim for card, fade out */
-  const ph=$('#phone');const cam=camAt(t);
+  const ph=$('#phone');const cam=camAt(T2);
   const dim=prog(t,49.4,50.8);
   const po=prog(t,5.0,6.3)*(1-prog(t,58.0,58.8))*lerp(1,.22,dim);
   const rise=(1-prog(t,5.0,6.6))*60+dim*70;
@@ -134,8 +135,9 @@ function R(t){
   ph.style.opacity=po;
   ph.style.transform=`translate(${cam.dx+(1-ds)*336}px,${cam.dy+rise}px) scale(${cam.s*ds})`;
   /* crossfade overlay inside the screen */
-  const x=window.XF;$('#xf').style.opacity=x?1-prog(t,x.t,x.t+x.d):0;
+  const x=window.XF;$('#xf').style.opacity=x?1-prog(T2,x.t,x.t+x.d):0;
   /* finger guide: window.FING = [{k:'tap',t,x,y} | {k:'swipe',t0,t1,x0,x1,y}] in zoom-1 stage coords */
+  {const t=T2;
   const map=(x,y)=>[PL+cam.dx+cam.s*(x-PL),PT+cam.dy+cam.s*(y-PT)];
   const ev=(window.FING||[]).map(e=>e.k==='tap'?{a:e.t-.2,b:e.t+.3,x0:e.x,y0:e.y,x1:e.x,y1:e.y,m0:e.t,m1:e.t,e}:{a:e.t0-.2,b:e.t1+.2,x0:e.x0,y0:e.y,x1:e.x1,y1:e.y,m0:e.t0,m1:e.t1,e});
   let fx=null,fy,fo=0,press=0;const LINK=3.2;
@@ -151,7 +153,7 @@ function R(t){
   fg.style.opacity=fo;
   const tp=$('#tap');let to=0;
   for(const e of window.FING||[]){if(e.k!=='tap')continue;const d=t-e.t;if(d>=0&&d<.7){to=1-d/.7;const[mx,my]=map(e.x,e.y);tp.style.left=mx+'px';tp.style.top=my+'px';tp.style.transform=`scale(${lerp(.6,1.35,d/.7)})`}}
-  tp.style.opacity=clamp(to)*.7;
+  tp.style.opacity=clamp(to)*.7;}
   /* end */
   const en=$('#end');en.style.opacity=prog(t,58.6,59.9);en.style.transform=`translateY(${(1-prog(t,58.6,60.3))*24}px)`;
   fly(t);

@@ -7,15 +7,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_assets import route_fonts, ensure_fonts
 
 FPS = 30
-DUR = 63.0
+DUR = 70.0
+# 第十一版插入兩段：I1 血壓圖（原 47.3 起 4 秒）、I2 滑到第 2 張卡（原 48.9 起 3 秒）。N：原時間→影片時間；W：影片時間→原時間（插入段停住）
+I1, D1, I2, D2 = 47.3, 4.0, 48.9, 3.0
+def N(o): return o if o < I1 else (o + D1 if o < I2 else o + D1 + D2)
+def W(T):
+    if T < I1: return T
+    if T < I1 + D1: return I1
+    if T < I2 + D1: return T - D1
+    if T < I2 + D1 + D2: return I2
+    return T - D1 - D2
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PORT = 8766
 BASE = f"http://localhost:{PORT}"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 os.makedirs(OUT, exist_ok=True)
 # scene boundaries (seconds) -> one mp4 per scene
-SCENES = [(0, 7), (7, 15.8), (15.8, 22.4), (22.4, 33.0), (33.0, 40.2), (40.2, 47.6), (47.6, 52.0), (52.0, 58.4), (58.4, 63)]
-KEYS = [3.5, 10.0, 19.0, 26.0, 31.5, 34.5, 39.0, 41.0, 42.6, 45.5, 49.0, 52.5, 57.0, 61.0]
+SCENES = [(0, 7), (7, 15.8), (15.8, 22.4), (22.4, 33.0), (33.0, 40.2), (40.2, 51.6), (51.6, 59.0), (59.0, 65.4), (65.4, 70)]
+KEYS = [45.5, 48.0, 50.0, 52.0, 53.6, 55.0, 56.5, 59.5, 64.0, 68.0]
 
 SCALE, PX, PY = 1.62, 224, 460
 
@@ -73,7 +82,7 @@ async def main(mode):
         async def mark(t, sel):
             r = await rect(sel)
             if r:
-                await pg.evaluate("k=>{window.FING.push(k);window.FING.sort((a,b)=>(a.t??a.t0)-(b.t??b.t0))}", {"k": "tap", "t": t, "x": PX + r[0] * SCALE, "y": PY + r[1] * SCALE})
+                await pg.evaluate("k=>{window.FING.push(k);window.FING.sort((a,b)=>(a.t??a.t0)-(b.t??b.t0))}", {"k": "tap", "t": N(t), "x": PX + r[0] * SCALE, "y": PY + r[1] * SCALE})
 
         async def scroll_to(sel, frac=0.45):
             return await app.evaluate("""([s,f])=>{const e=document.querySelector(s);const b=e.getBoundingClientRect();return Math.max(0,scrollY+b.top+b.height/2-innerHeight*f)}""", [sel, frac])
@@ -88,12 +97,12 @@ async def main(mode):
             buf = await pg.locator("#screen").screenshot(type="jpeg", quality=92)
             import base64
             await pg.evaluate("""async ([u,t,d])=>{const i=document.getElementById('xf');i.src=u;await i.decode();window.XF={t,d}}""",
-                              ["data:image/jpeg;base64," + base64.b64encode(buf).decode(), t, d])
+                              ["data:image/jpeg;base64," + base64.b64encode(buf).decode(), N(t), d])
 
         async def cam(sel, a, b, c, d, s, ty, fx=None):
             r = await rect(sel)
             x = PX + r[0] * SCALE if fx is None else fx
-            await pg.evaluate("k=>window.CAM.push(k)", {"a": a, "b": b, "c": c, "d": d, "s": s, "ty": ty, "f": [x, PY + r[1] * SCALE]})
+            await pg.evaluate("k=>window.CAM.push(k)", {"a": N(a), "b": N(b), "c": N(c), "d": N(d), "s": s, "ty": ty, "f": [x, PY + r[1] * SCALE]})
 
         async def act(t):
             async def once(name, at, fn):
@@ -156,13 +165,13 @@ async def main(mode):
             async def hist():
                 await xfade(40.3, 1.0); await app.evaluate("location.hash='#history';scrollTo(0,0)")
             await once("hist", 40.3, hist)
-            if "hist" in st and t < 47.7:
+            if "hist" in st and t < 47.7 and "bp_y" not in st:   # 血壓那段開始後就不再把畫面拉回熱力圖
                 if st.get("hm_y") is None and t >= 40.35:
                     st["hm_y"] = await scroll_to("#observe .hm", 0.5)
                 k = ease((t - 41.4) / 1.6)
                 if st.get("hm_y") is not None:
                     await app.evaluate(f"scrollTo(0,{k * st['hm_y']:.1f})")
-            await once("hcam", 43.05, lambda: cam("#observe .hm", 43.2, 44.4, 46.8, 47.6, 1.32, 1130))
+            await once("hcam", 43.05, lambda: cam("#observe .hm", 43.2, 44.4, 46.5, 47.25, 1.32, 1130))
             # share card
             async def top():
                 await xfade(47.7, 1.0); await app.evaluate("location.hash='#report';scrollTo(0,0)")
@@ -172,6 +181,35 @@ async def main(mode):
                 r = await app.evaluate("()=>{const b=document.getElementById('cardImg').getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2,b.width]}")
                 await pg.evaluate("f=>window.CARDFLY=f", {"x": PX + r[0] * SCALE, "y": PY + r[1] * SCALE, "s": r[2] * SCALE / 984})
             await once("fly", 49.2, fly)
+
+        async def ins(T):
+            # I1：熱力圖之後往下到血壓圖，鏡頭推近、停
+            if I1 <= T < I1 + D1:
+                if "bp_y" not in st:
+                    st["bp_y0"] = await app.evaluate("scrollY")
+                    st["bp_y"] = await scroll_to("#observe .bpch", 0.42)
+                k = ease((T - (I1 + .1)) / 1.0)
+                await app.evaluate(f"scrollTo(0,{st['bp_y0'] + k * (st['bp_y'] - st['bp_y0']):.1f})")
+                if T >= I1 + 1.15 and "bcam" not in st:
+                    st["bcam"] = True
+                    r = await rect("#observe .bpch")
+                    await pg.evaluate("k=>window.CAM.push(k)", {"a": I1 + 1.2, "b": I1 + 2.0, "c": I1 + 3.25, "d": I1 + 3.9, "s": 1.3, "ty": 1060, "f": [PX + r[0] * SCALE, PY + r[1] * SCALE]})
+            # I2：摘要頁把卡片往左滑，露出第 2 張，停一下再滑回來
+            s2 = I2 + D1
+            if s2 <= T < s2 + D2:
+                if "row" not in st:
+                    r = await rect("#cardBox")
+                    st["row_w"] = await app.evaluate("(()=>{const e=document.getElementById('cardBox');return e.scrollWidth-e.clientWidth})()")
+                    y = PY + r[1] * SCALE; x0 = PX + (r[0] + 90) * SCALE; x1 = PX + (r[0] - 110) * SCALE
+                    await pg.evaluate("k=>{window.FING.push(...k);window.FING.sort((a,b)=>(a.t??a.t0)-(b.t??b.t0))}", [
+                        {"k": "swipe", "t0": s2 + .3, "t1": s2 + 1.1, "x0": x0, "x1": x1, "y": y},
+                        {"k": "swipe", "t0": s2 + 2.0, "t1": s2 + 2.6, "x0": x1, "x1": x0, "y": y}])
+                    st["row"] = True
+                k = ease((T - (s2 + .3)) / .8) - ease((T - (s2 + 2.0)) / .6)
+                await app.evaluate(f"(()=>{{const e=document.getElementById('cardBox');e.style.scrollSnapType='none';e.scrollLeft={k * st['row_w']:.1f}}})()")
+            if T >= s2 + D2 and st.get("row") and "row_end" not in st:
+                st["row_end"] = True
+                await app.evaluate("(()=>{const e=document.getElementById('cardBox');e.scrollLeft=0;e.style.scrollSnapType=''})()")
 
         total = int(DUR * FPS)
         dt = 1000 / FPS
@@ -189,10 +227,12 @@ async def main(mode):
             if f > 0:
                 await pg.clock.run_for(round(f * 1000 / FPS) - round((f - 1) * 1000 / FPS))
                 await pg.evaluate(STEP_JS, dt)
+            T = t; t = W(T)
             await act(t)
-            await pg.evaluate(f"R({t})")
+            await ins(T)
+            await pg.evaluate(f"R({t},{T})")
             if mode == "full":
-                if proc is None or t >= SCENES[scene_i][1] - 1e-9:
+                if proc is None or T >= SCENES[scene_i][1] - 1e-9:
                     if proc is not None:
                         proc[0].stdin.close(); proc[0].wait()
                         assert proc[0].returncode == 0
@@ -200,11 +240,11 @@ async def main(mode):
                     proc = open_scene(scene_i)
                 img = await pg.screenshot(type="jpeg", quality=92)
                 proc[0].stdin.write(img)
-            elif keys and t >= keys[0] - 1e-9:
+            elif keys and T >= keys[0] - 1e-9:
                 await pg.screenshot(path=f"{OUT}/key_{keys[0]:05.2f}.jpg", type="jpeg", quality=88)
                 keys.pop(0)
             if f % 90 == 0:
-                print(f"t={t:.1f}", flush=True)
+                print(f"t={T:.1f}", flush=True)
         if proc is not None:
             proc[0].stdin.close(); proc[0].wait(); assert proc[0].returncode == 0
             os.replace(proc[1], proc[1].replace(".tmp", ""))
