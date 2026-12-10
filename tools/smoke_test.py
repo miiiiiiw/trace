@@ -301,6 +301,13 @@ async def run(p, width, scheme):
     await pg.wait_for_timeout(200)
     shared = await pg.evaluate("window.__shared")
     check(bool(shared) and "files" in shared and not shared.get("text"), "「傳圖片」只傳檔案、不帶文字")
+    nf = await pg.evaluate("(window.__shared&&window.__shared.files||[]).length")
+    has2 = await pg.evaluate("!document.getElementById('card2Box').hidden")
+    check(nf == (2 if has2 else 1), f"勾選的圖片一起傳出（{nf} 張）")
+    if has2:
+        await pg.uncheck("#pick2"); await pg.evaluate("window.__shared=null"); await pg.click("#shareImg"); await pg.wait_for_timeout(200)
+        check(await pg.evaluate("(window.__shared&&window.__shared.files||[]).length") == 1, "取消勾選第 2 張就只傳第 1 張")
+        await pg.check("#pick2")
     await pg.locator("details.more:has(#exportJson) > summary").click()
     await pg.click("#exportJson")
     await pg.wait_for_timeout(200)
@@ -838,7 +845,9 @@ async def bponly(p):
     check("發作次數2 次" in rep.replace(" ","").replace("2次","2 次") or "2 次" in rep, "摘要的發作次數不算 0 分紀錄")
     check("每一次的紀錄（4）" in rep, "摘要的逐次紀錄仍列出只記血壓的那幾筆")
     check("只記血壓" in rep and "0 分" not in rep, "0 分的紀錄顯示「只記血壓」")
-    check(await pg.locator("#reportOut .hm").count() == 1, "摘要頁也有熱力圖")
+    await pg.wait_for_function("(document.getElementById('card2Img').src||'').startsWith('data:image/png')", timeout=8000)
+    alt2 = await pg.get_attribute("#card2Img", "alt") or ""
+    check(await pg.is_visible("#card2Img") and "發作時間與血壓" in alt2 and "頭痛時 148/94" in alt2 and await pg.locator("#reportOut .hm, #reportOut .bpch").count() == 0, "第 2 張分享卡：發作時間＋血壓；摘要頁不再重複放熱力圖與血壓圖")
     txt = await pg.evaluate("reportText()") if await pg.evaluate("typeof reportText==='function'") else ""
     if txt: check("每一次的紀錄：" in txt and "只記血壓" in txt, "傳出文字列出全部紀錄，0 分寫「只記血壓」")
     await browser.close()
@@ -871,7 +880,8 @@ async def timepat(p):
     await pg.goto(URL + "#report"); await pg.wait_for_timeout(600)
     await pg.evaluate("[...document.querySelectorAll('#v-report label')].find(b=>/90/.test(b.textContent))?.click()"); await pg.wait_for_timeout(600)
     rep_t = await pg.inner_text("#reportOut")
-    check("什麼時候發作" in rep_t and "7–10 點之間發作" in rep_t and await pg.locator("#reportOut .hm").count() == 1, "摘要有「什麼時候發作」：結論句與熱力圖")
+    await pg.wait_for_function("(document.getElementById('card2Img').src||'').startsWith('data:image/png')", timeout=8000)
+    check("7–10 點之間發作" in (await pg.get_attribute("#card2Img", "alt") or ""), "第 2 張分享卡寫出時段結論")
     await browser.close()
 
 
