@@ -845,6 +845,8 @@ async def bponly(p):
     check("發作次數2 次" in rep.replace(" ","").replace("2次","2 次") or "2 次" in rep, "摘要的發作次數不算 0 分紀錄")
     check("每一次的紀錄（4）" in rep, "摘要的逐次紀錄仍列出只記血壓的那幾筆")
     check("只記血壓" in rep and "0 分" not in rep, "0 分的紀錄顯示「只記血壓」")
+    alt1 = await pg.get_attribute("#cardImg", "alt") or ""
+    check("時間規律" not in alt1 or "21" not in alt1, "第 1 張卡的時間規律不算只記血壓的紀錄")
     await pg.wait_for_function("(document.getElementById('card2Img').src||'').startsWith('data:image/png')", timeout=8000)
     alt2 = await pg.get_attribute("#card2Img", "alt") or ""
     check(await pg.is_visible("#card2Img") and "發作時間與血壓" in alt2 and "頭痛時 148/94" in alt2 and await pg.locator("#reportOut .hm, #reportOut .bpch").count() == 0, "第 2 張分享卡：發作時間＋血壓；摘要頁不再重複放熱力圖與血壓圖")

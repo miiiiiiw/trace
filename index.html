@@ -1038,7 +1038,9 @@ function makeSample(){const t=today(),o=[];const med=id=>{const m=medById(id);re
   const mk=(d,h,x)=>Object.assign({id:'s'+d+'_'+h,start_time:addDays(t,-d)+'T'+pad(h)+':00',sample:true,triggers:[],red_flags:[],differs:false,meds:[],note:'',duration_hours:null,saved_at:new Date().toISOString()},x);
   const mig=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:[d%2?'左側':'右側'],quality:['搏動/抽痛'],worse_with_activity:true,nausea_vomiting:i>=7,photophobia:true,phonophobia:true,duration_hours:8,meds:ms.map(med),relief_2h:'變輕微',function_impact:'需要休息/請假',triggers:tr});
   const tth=(d,h,i,ms,tr)=>mk(d,h,{intensity:i,side:['整個頭'],quality:['壓迫/緊箍'],duration_hours:3,meds:ms.map(med),relief_2h:ms.length?'完全不痛':'',function_impact:'效率降低',triggers:tr});
-  o.push(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),tth(17,15,4,[],['screen_posture']),mig(14,8,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),tth(12,15,3,['ibuprofen'],['stress']),mig(10,9,6,['ibuprofen'],['weather']),tth(8,15,4,[],['screen_posture','dehydration']),mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),tth(4,16,5,['acetaminophen'],['stress']),mig(3,9,7,['ibuprofen'],['stress','skipped_meal']),tth(3,15,3,['acetaminophen'],['sleep_short']),mig(2,9,6,['acetaminophen'],['sleep_short']),tth(1,15,3,[],['screen_posture']));return o}
+  /* 血壓：偏頭痛型那幾次多在 140–150，緊縮型稍低；另有三筆疼痛 0 分的「只記血壓」，讓血壓圖兩種顏色都看得到 */
+  const bp=(e,sy,di,pu)=>Object.assign(e,{bp_systolic:sy,bp_diastolic:di,pulse:pu}),bpo=(d,h,sy,di,pu)=>mk(d,h,{intensity:0,bp_systolic:sy,bp_diastolic:di,pulse:pu});
+  o.push(bp(mig(19,9,7,['acetaminophen_caffeine'],['sleep_short']),146,94,88),tth(17,15,4,[],['screen_posture']),bpo(16,21,122,78,72),bp(mig(14,8,8,['acetaminophen_caffeine'],['menstruation','sleep_short']),152,98,92),bp(tth(12,15,3,['ibuprofen'],['stress']),132,84,78),mig(10,9,6,['ibuprofen'],['weather']),bpo(9,21,126,80,70),tth(8,15,4,[],['screen_posture','dehydration']),bp(mig(6,8,7,['acetaminophen_caffeine'],['sleep_short','skipped_meal']),144,92,86),bpo(5,21,118,76,68),bp(tth(4,16,5,['acetaminophen'],['stress']),128,82,76),mig(3,9,7,['ibuprofen'],['stress','skipped_meal']),tth(3,15,3,['acetaminophen'],['sleep_short']),bp(mig(2,9,6,['acetaminophen'],['sleep_short']),148,94,88),tth(1,15,3,[],['screen_posture']));return o}
 const sampleWx=(e,i)=>Object.assign(e,{wx:{place:'台北市',lat:25.04,lon:121.56,src:'gps',t:16+(i*7)%9,rh:65+(i*11)%25,p:1012-(i%4),dp:[-6,-1.5,-5,2,-0.5,-4.5,1][i%7],code:[3,2,61,1,3,63,0][i%7]}});
 async function loadSample(){for(const [i,e] of makeSample().entries())await putEntry(sampleWx(e,i));render();toast('已放入範例，隨時可以清除')}
 async function clearSample(){const ids=S.entries.filter(e=>e.sample).map(e=>e.id);S.entries=S.entries.filter(e=>!e.sample);if(S.mode==='db'){for(const id of ids){try{await S.col.doc(id).delete()}catch(e){}}}else lsSave();render()}
@@ -1056,7 +1058,7 @@ async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=add
   const meas=document.createElement('canvas').getContext('2d');meas.font=`400 15px ${SAN}`;
   const info=[[`最痛：${r.maxTxt}`],...wxCardLines(n),[`單方 ${r.w.simple} 天，複方 ${r.w.combination} 天，專用藥 ${r.w.specific} 天`]];
   if(r.bp){const bt=bpTrend(r.all,S.period);info.push([bt.ha&&bt.na?`${KB.bp_trend.title}：頭痛時 ${bt.ha}，沒頭痛時 ${bt.na}`:`${KB.bp_trend.title}：量了 ${r.bp.n} 次，平均 ${r.bp.s}/${r.bp.d}`])};
-  {const tp=timePat(r.w.es,n);if(tp.card)info.push(['時間規律：'+tp.card])}
+  {const tp=timePat(r.es,n);if(tp.card)info.push(['時間規律：'+tp.card])}
   const sym=[...r.sym].sort((a,b)=>b[1]-a[1]).slice(0,3);if(sym.length)info.push(['常一起出現：'+sym.map(([k,v])=>`${k} ${v} 次`).join('、')]);
   const infoLines=info.flatMap(([t,m])=>{meas.font=`400 ${m?13:15}px ${SAN}`;return wrapText(meas,t,IW).map((x,i)=>[x,m,i])});
   const H=Math.round(150+rows*rowH+(n>30?54:40)+124+infoLines.reduce((t,[,m])=>t+(m?16:26),0)+90);
