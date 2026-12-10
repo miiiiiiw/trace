@@ -359,7 +359,7 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .tpcap{font-size:13px;color:var(--mute);margin:12px 0 0}.tpnote{margin:6px 0 4px}.hrs{margin-top:6px!important}
 .hm{display:grid;grid-template-columns:38px repeat(7,1fr) 30px;gap:3px;margin:12px 0 2px;font-size:12px}
 .hm b{font-weight:400;color:var(--mute);text-align:center;line-height:22px}.hm b.hh{text-align:right;padding-right:4px;font-size:11px;white-space:nowrap}.hm b.ht{font-size:11px}
-.hm .hc{display:block;height:22px;border-radius:5px;background:var(--hm0);font-style:normal;font-size:12px;line-height:22px;text-align:center;color:var(--ink)}.hm .hc.dk{color:#3b2a22;font-weight:600}
+.hm .hc{display:block;height:22px;border-radius:5px;background:var(--hm0);font-style:normal;font-size:12px;line-height:22px;text-align:center;color:var(--ink)}.hm .hc.dk{color:var(--paper);font-weight:600}
 :root{--hm0:color-mix(in srgb,var(--line) 55%,transparent)}
 </style>
 <svg id="orbLink" aria-hidden="true"><defs><mask id="olm" maskUnits="userSpaceOnUse"><path id="olmP" pathLength="1"/></mask></defs><path id="olP" mask="url(#olm)"/><g id="olDots"></g></svg>
@@ -948,13 +948,13 @@ function tpHtml(es,days){const T=KB.time_patterns,t=timePat(es,days);
   const head=`<h4 class="obh">${esc(T.copy.title)}</h4>`;
   if(!t.n)return head+`<p class="small mute" style="margin:0">${esc(T.copy.empty)}</p>`;
   const G=t.grid,mx=Math.max(1,...G.flat()),W='一二三四五六日',cs=W.split('').map((_,d)=>G.reduce((a,r)=>a+r[d],0)),rs=G.map(r=>r.reduce((a,b)=>a+b,0));
-  const cell=c=>{const x=c?Math.round(30+70*c/mx):0;return`<i class="hc${x>60?' dk':''}"${c?` style="background:color-mix(in srgb,var(--warm) ${x}%,var(--hm0))"`:''}>${c||''}</i>`};
+  const cell=c=>{const x=c?Math.round(18+52*c/mx):0;return`<i class="hc${x>42?' dk':''}"${c?` style="background:color-mix(in srgb,var(--ink) ${x}%,var(--hm0))"`:''}>${c||''}</i>`};
   const aria=G.flatMap((r,h)=>r.map((c,d)=>c?`星期${W[d]} ${2*h}–${2*h+2} 點 ${c} 次`:'')).filter(Boolean).join('，');
   return head+(t.enough?t.lines.map(l=>`<p class="obs-l">${esc(l)}</p>`).join(''):`<p class="small mute" style="margin:0">${esc(T.copy.few.replace('{min}',T.min_entries))}</p>`)
     +`<div class="hm" role="img" aria-label="${esc('發作時間分布：'+aria)}"><b></b>${W.split('').map(d=>`<b>${d}</b>`).join('')}<b class="ht">合計</b>`
     +G.map((r,h)=>`<b class="hh">${2*h}–${2*h+2}</b>${r.map(cell).join('')}<b class="ht">${rs[h]||''}</b>`).join('')
     +`<b class="hh">合計</b>${cs.map(c=>`<b class="ht">${c||''}</b>`).join('')}<b class="ht"></b></div>`
-    +`<p class="tpcap tpnote">${nw('左邊是幾點，數字是發作次數，顏色越深越常發作。')}</p>`+why(T.why,T.source_ids)}
+    +`<p class="tpcap tpnote">${nw('左邊是幾點，數字是發作次數，顏色越濃越常發作。')}</p>`+why(T.why,T.source_ids)}
 
 /* ---------- 摘要 ---------- */
 function reportData(n){const w=win(today(),n),es=w.es;const avg=es.length?(es.reduce((s,e)=>s+(+e.intensity||0),0)/es.length).toFixed(1):'–';
