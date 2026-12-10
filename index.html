@@ -368,7 +368,7 @@ body{text-wrap:pretty}.bpstat.q{display:grid;grid-template-columns:1fr 1fr}h1,h2
 :root{--bpha:#d07a55}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bpha:#e9a07f}}:root[data-theme=dark]{--bpha:#e9a07f}
 .cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -4px 16px;padding:0 4px 4px;scrollbar-width:none}.cards::-webkit-scrollbar{display:none}
 .cards .card{flex:0 0 100%;margin:0;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
-.cards:has(#card2Box:not([hidden])) .card{flex-basis:86%}
+.cards:has(#card2Box:not([hidden])){gap:10px}.cards:has(#card2Box:not([hidden])) .card{flex-basis:min(74%,320px);scroll-snap-align:start}.cards:has(#card2Box:not([hidden])) .card img{width:100%;max-width:none}
 .cards .card img{max-width:360px}
 .pick{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;font-size:14px;color:var(--mute);border-radius:999px}.pick input{width:18px;height:18px;accent-color:var(--link)}
 </style>
