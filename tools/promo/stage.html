@@ -16,16 +16,16 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#1d1917
 #island{position:absolute;top:16px;left:50%;width:148px;height:40px;margin-left:-74px;border-radius:20px;background:#0c0a09;z-index:3}
 #btn1,#btn2,#btn3{position:absolute;width:6px;border-radius:3px;background:#2a2421}
 #btn1{left:-6px;top:300px;height:90px}#btn2{left:-6px;top:410px;height:90px}#btn3{right:-6px;top:360px;height:140px}
-#card{position:absolute;left:48px;top:0;width:984px;height:1268px;transform-origin:50% 50%;z-index:4}
+#card{position:absolute;left:48px;top:0;width:984px;height:1320px;transform-origin:50% 50%;z-index:4}
 #card img{width:100%;height:100%;display:block;filter:drop-shadow(0 30px 60px rgba(0,0,0,.22))}
 #trail{position:absolute;left:0;top:0;z-index:4;pointer-events:none}
 #fwrap{position:absolute;inset:0;perspective:2600px;z-index:4;pointer-events:none;opacity:0;filter:drop-shadow(0 24px 40px rgba(0,0,0,.18))}
-#fold{position:absolute;left:0;top:0;width:984px;height:1268px;transform-style:preserve-3d;transform-origin:0 0}
-.col{position:absolute;top:0;width:492px;height:1268px;transform-style:preserve-3d}#colL{left:0}#colR{left:492px;transform-origin:0 50%}
-.q{position:absolute;left:0;width:492px;height:634px;transform-style:preserve-3d}#qTL,#qTR{top:0}#qBL,#qBR{top:634px;transform-origin:50% 0}
+#fold{position:absolute;left:0;top:0;width:984px;height:1320px;transform-style:preserve-3d;transform-origin:0 0}
+.col{position:absolute;top:0;width:492px;height:1320px;transform-style:preserve-3d}#colL{left:0}#colR{left:492px;transform-origin:0 50%}
+.q{position:absolute;left:0;width:492px;height:660px;transform-style:preserve-3d}#qTL,#qTR{top:0}#qBL,#qBR{top:660px;transform-origin:50% 0}
 .q i{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.q .f{background:url(assets/card_paper.png) no-repeat;background-size:984px 1268px}
-#qTL .f{background-position:0 0}#qTR .f{background-position:-492px 0}#qBL .f{background-position:0 -634px}#qBR .f{background-position:-492px -634px}
+.q .f{background:url(assets/card_paper.png) no-repeat;background-size:984px 1320px}
+#qTL .f{background-position:0 0}#qTR .f{background-position:-492px 0}#qBL .f{background-position:0 -660px}#qBR .f{background-position:-492px -660px}
 .q .b{background:#efe4d8;transform:rotateY(180deg);box-shadow:inset 0 0 0 1px rgba(155,127,112,.25)}
 #qTL .b{border-radius:0 52px 0 0}#qTR .b{border-radius:52px 0 0 0}#qBL .b{border-radius:0 0 52px 0}#qBR .b{border-radius:0 0 0 52px}
 #plane{position:absolute;left:0;top:0;opacity:0;z-index:5;transform-origin:50% 50%;filter:drop-shadow(0 12px 18px rgba(0,0,0,.16))}
@@ -93,7 +93,7 @@ let DOTS=[];
 async function init(){DOTS=await (await fetch('assets/dots.json')).json();
   $('#dots').innerHTML=DOTS.map(d=>`<div class="d" style="background:${d.c}">${d.med?'<i></i>':''}</div>`).join('');}
 const CS=0.915,CCX=540,CCY=1130;
-const cardPos=(px,py)=>[CCX+(px-492)*CS,CCY+(py-634)*CS];
+const cardPos=(px,py)=>[CCX+(px-492)*CS,CCY+(py-660)*CS];
 function calPos(i){const first=DOTS[0].dow,k=i+first,r=Math.floor(k/7),c=k%7;return[540+(c-3)*124,700+r*124]}
 
 window.CARDFLY=null;window.FING=[];window.CAM=[];window.XF=null;
@@ -124,7 +124,7 @@ function R(t){
   const card=$('#card');let co=0,cs=CS,cx=CCX,cy=CCY;
   if(t<8){co=prog(t,2.5,3.4)*(1-prog(t,4.9,5.9));const k=prog(t,4.5,5.9);cs=lerp(CS,.55,k);cy=lerp(CCY,1150,k)}
 
-  card.style.opacity=co;card.style.top=(cy-634)+'px';card.style.left=(cx-492)+'px';card.style.transform=`scale(${cs})`;
+  card.style.opacity=co;card.style.top=(cy-660)+'px';card.style.left=(cx-492)+'px';card.style.transform=`scale(${cs})`;
   /* phone: fade in, camera, dim for card, fade out */
   const ph=$('#phone');const cam=camAt(t);
   const dim=prog(t,49.4,50.8);
@@ -178,7 +178,7 @@ function fly(t){
   let fo=t<49.3?0:(t<53?prog(t,49.3,49.6)*(1-morphOut):(1-morphIn)*(1-prog(t,58.1,58.8)));
   const S=cs*paperS;
   $('#fwrap').style.opacity=fo;
-  fold.style.transform=`translate(${cx-(492-offx)*S}px,${cy-(634-offy)*S}px) scale(${S})`;
+  fold.style.transform=`translate(${cx-(492-offx)*S}px,${cy-(660-offy)*S}px) scale(${S})`;
   $('#colR').style.transform=`translateZ(3px) rotateY(${-a2}deg)`;
   $('#qBL').style.transform=`translateZ(1.5px) rotateX(${a1}deg)`;$('#qBR').style.transform=`translateZ(1.5px) rotateX(${a1}deg)`;
   /* plane */

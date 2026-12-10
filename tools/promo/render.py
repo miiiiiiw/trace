@@ -3,6 +3,8 @@ python3 tools/promo/render.py keys   只輸出關鍵格 JPEG，先看畫面
 python3 tools/promo/render.py full   逐場景輸出 mp4，串接並加上水聲，產出 out/Trace-promo.mp4"""
 import asyncio, json, sys, os, subprocess, datetime, urllib.parse
 from playwright.async_api import async_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from make_assets import route_fonts, ensure_fonts
 
 FPS = 30
 DUR = 63.0
@@ -13,7 +15,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 os.makedirs(OUT, exist_ok=True)
 # scene boundaries (seconds) -> one mp4 per scene
 SCENES = [(0, 7), (7, 15.8), (15.8, 22.4), (22.4, 33.0), (33.0, 40.2), (40.2, 47.6), (47.6, 52.0), (52.0, 58.4), (58.4, 63)]
-KEYS = [50.2, 50.45, 50.8, 51.05, 51.3, 55.4, 55.65, 56.0, 56.25]
+KEYS = [3.5, 10.0, 19.0, 26.0, 31.5, 34.5, 39.0, 41.0, 42.6, 45.5, 49.0, 52.5, 57.0, 61.0]
 
 SCALE, PX, PY = 1.62, 224, 460
 
@@ -45,6 +47,7 @@ async def main(mode):
                                   geolocation={"latitude": 25.03, "longitude": 121.56}, permissions=["geolocation"],
                                   service_workers="block")
         await ctx.route("**/*open-meteo.com/**", fake_meteo)
+        await route_fonts(ctx)
         pg = await ctx.new_page()
         # --- prepare data in the app's origin
         await pg.goto(BASE + "/index.html#today"); await pg.wait_for_timeout(1500)
@@ -52,13 +55,14 @@ async def main(mode):
         await pg.evaluate("""()=>{const k='hd-diary-v1',o=JSON.parse(localStorage.getItem(k));o.profile=Object.assign(o.profile||{},{tourDone:true,a2hsHinted:true,backupAt:new Date().toISOString(),place:{name:'臺北市',lat:25.0,lon:121.6}});
           localStorage.setItem(k,JSON.stringify(o));localStorage.setItem('hd-theme','dark')}""")
         # --- stage with fake clock
-        await pg.clock.install()
+        T0 = datetime.datetime.combine(datetime.date.today(), datetime.time(9, 10))   # 早上，影片裡記的那一筆落在 8–10 點那排
+        await pg.clock.install(time=T0)
         await pg.goto(BASE + "/tools/promo/stage.html"); await pg.wait_for_timeout(2500)
         await pg.evaluate("initStage()")
         await pg.evaluate("document.fonts.ready.then(()=>1)")
         await pg.evaluate("()=>{const d=document.getElementById('app').contentDocument;return d.fonts.ready.then(()=>1)}")
         await pg.wait_for_timeout(800)
-        await pg.clock.pause_at(datetime.datetime.now() + datetime.timedelta(seconds=2))
+        await pg.clock.pause_at(T0 + datetime.timedelta(seconds=8))
         fr = pg.frame_locator("#app")
         app = pg.frames[1]
 
@@ -148,24 +152,20 @@ async def main(mode):
                 await xfade(35.2, 1.6)
                 await app.evaluate("localStorage.setItem('hd-theme','light');document.documentElement.dataset.theme='light'")
             await once("theme", 35.2, theme)
-            # patterns
+            # patterns: 紀錄頁 → 慢慢往下到「什麼時候發作」熱力圖 → 鏡頭推近、停
             async def hist():
                 await xfade(40.3, 1.0); await app.evaluate("location.hash='#history';scrollTo(0,0)")
             await once("hist", 40.3, hist)
-            await once("m_prev", 40.9, lambda: mark(41.5, "#prevM"))
-            async def prev():
-                await xfade(41.5, 0.6); await app.evaluate("document.getElementById('prevM').click()")
-            await once("prev", 41.5, prev)
-            async def rep():
-                await xfade(43.3, 1.0); await app.evaluate("location.hash='#report';scrollTo(0,0)")
-            await once("rep", 43.3, rep)
-            if "rep" in st and t < 47.7 and st.get("rep_y") is None and t >= 43.35:
-                st["rep_y"] = await app.evaluate("""()=>{const w=[...document.querySelectorAll('#reportOut *')].find(e=>e.children.length===0&&/氣壓明顯下降時/.test(e.textContent));w.id='wxsent';const b=w.getBoundingClientRect();return Math.max(0,scrollY+b.top-innerHeight*.42)}""")
-                await app.evaluate(f"scrollTo(0,{st['rep_y']})")
-            await once("wcam", 43.9, lambda: cam("#wxsent", 44.2, 45.7, 46.8, 47.6, 1.45, 1150))
+            if "hist" in st and t < 47.7:
+                if st.get("hm_y") is None and t >= 40.35:
+                    st["hm_y"] = await scroll_to("#observe .hm", 0.5)
+                k = ease((t - 41.4) / 1.6)
+                if st.get("hm_y") is not None:
+                    await app.evaluate(f"scrollTo(0,{k * st['hm_y']:.1f})")
+            await once("hcam", 43.05, lambda: cam("#observe .hm", 43.2, 44.4, 46.8, 47.6, 1.32, 1130))
             # share card
             async def top():
-                await xfade(47.7, 1.0); await app.evaluate("scrollTo(0,0)")
+                await xfade(47.7, 1.0); await app.evaluate("location.hash='#report';scrollTo(0,0)")
             await once("top", 47.7, top)
             await once("m_share", 48.6, lambda: mark(49.2, "#shareImg"))
             async def fly():
@@ -222,6 +222,7 @@ def finish():
 
 
 if __name__ == "__main__":
+    ensure_fonts()
     mode = sys.argv[1] if len(sys.argv) > 1 else "keys"
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     import time; time.sleep(1)

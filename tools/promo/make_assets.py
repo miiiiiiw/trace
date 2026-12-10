@@ -15,10 +15,35 @@ OUT = os.path.join(HERE, "assets"); os.makedirs(OUT, exist_ok=True)
 PORT = 8767
 
 
+def ensure_fonts():
+    """Google 字型連不到時改用本機字型：用 npm 下載 Fontsource 的霞鶩文楷 TC 與 Noto Sans TC，產生 assets/fonts/fonts.css"""
+    d = os.path.join(OUT, "fonts")
+    if os.path.exists(os.path.join(d, "fonts.css")):
+        return
+    os.makedirs(d, exist_ok=True)
+    subprocess.run(["npm", "i", "--prefix", d, "--no-save", "--silent", "@fontsource/lxgw-wenkai-tc", "@fontsource/noto-sans-tc"], check=True)
+    css = []
+    for pkg, ws in (("lxgw-wenkai-tc", (400, 700)), ("noto-sans-tc", (400, 500))):
+        base = f"node_modules/@fontsource/{pkg}/"
+        for w in ws:
+            t = open(os.path.join(d, base, f"{w}.css"), encoding="utf-8").read()
+            css.append(t.replace("url(./files/", f"url(/tools/promo/assets/fonts/{base}files/"))
+    open(os.path.join(d, "fonts.css"), "w", encoding="utf-8").write("\n".join(css))
+
+
+async def route_fonts(ctx):
+    """把 fonts.googleapis.com 的請求改成本機 fonts.css（環境連不到 Google 字型時，畫面才會是正確字型）"""
+    css = open(os.path.join(OUT, "fonts", "fonts.css"), encoding="utf-8").read()
+    async def h(route):
+        await route.fulfill(status=200, content_type="text/css", headers={"Access-Control-Allow-Origin": "*"}, body=css)
+    await ctx.route("**/fonts.googleapis.com/**", h)
+    await ctx.route("**/fonts.gstatic.com/**", lambda r: r.abort())
+
+
 async def grab_card():
     async with async_playwright() as p:
         b = await p.chromium.launch(**({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}))
-        pg = await (await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)).new_page()
+        ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2); await route_fonts(ctx); pg = await ctx.new_page()
         await pg.goto(f"http://localhost:{PORT}/index.html#today"); await pg.wait_for_timeout(1200)
         await pg.click("#loadSample"); await pg.goto(f"http://localhost:{PORT}/index.html#report"); await pg.wait_for_timeout(2000)
         src = await pg.get_attribute("#cardImg", "src")
@@ -28,7 +53,7 @@ async def grab_card():
 
 def card_assets(im):
     # 卡片 1080×1364，外框 48px；日期點在 10 欄 × 3 列
-    paper = im.crop((48, 48, 1032, 1316))
+    paper = im.crop((48, 48, im.size[0] - 48, im.size[1] - 48))
     m = Image.new("L", paper.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, paper.size[0] - 1, paper.size[1] - 1), radius=52, fill=255)
     paper.putalpha(m); paper.save(os.path.join(OUT, "card_paper.png"))
     xs = [147, 234, 321, 409, 496, 583, 670, 758, 845, 932]; ys = [329, 445, 561]
@@ -59,6 +84,7 @@ def water(T=63, sr=48000):
 
 
 if __name__ == "__main__":
+    ensure_fonts()
     srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "-d", ROOT], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1)
     try:
