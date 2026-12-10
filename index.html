@@ -347,8 +347,8 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px color-mix(in srgb,var(--ink) 12%,transparent)}
 .bpch{display:block;width:100%;height:auto;margin:6px 0 14px;overflow:visible}
 .bpch .bpg{stroke:var(--mute);stroke-dasharray:3 4;opacity:.55}.bpch .bpt{font-size:11px;fill:var(--mute)}.bpch .bpx{font-size:8px;fill:var(--mute);opacity:.85}
-.bpch .bpl{stroke:var(--bpdot);opacity:.5;stroke-linecap:round}.bpch .bpr{stroke:var(--bpdot);opacity:.4;stroke-width:1.5;stroke-linecap:round}.bpch .bpc{stroke:var(--bpdot);stroke-width:2;stroke-linecap:round;opacity:.85}
-.bpch .bps{fill:var(--bpdot)}.bpch .bpd{fill:var(--paper);stroke:var(--bpdot);stroke-width:2}
+.bpch .bpl{stroke:var(--bpc,var(--bpdot));opacity:.5;stroke-linecap:round}.bpch .bpr{stroke:var(--bpc,var(--bpdot));opacity:.4;stroke-width:1.5;stroke-linecap:round}.bpch .bpc{stroke:var(--bpc,var(--bpdot));stroke-width:2;stroke-linecap:round;opacity:.85}
+.bpch .bps{fill:var(--bpc,var(--bpdot))}.bpch .bpd{fill:var(--paper);stroke:var(--bpc,var(--bpdot));stroke-width:2}
 @media(min-width:420px){.bpch .bpt{font-size:9px}.bpch .bpx{font-size:6.5px}}@media(min-width:520px){.bpch .bpt{font-size:7.5px}.bpch .bpx{font-size:5.5px}}@media(min-width:600px){.bpch .bpt{font-size:7px}.bpch .bpx{font-size:5px}}
 .bpkey{font-size:13px;color:var(--mute);margin:0 0 4px;line-height:1.6}
 .bpstat{display:flex;gap:8px;margin:2px 0 8px}.bpstat>div{flex:1;min-width:0;background:var(--bg);border-radius:14px;padding:10px 8px 9px;text-align:center}
@@ -363,7 +363,9 @@ body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-ri
 .hm .hc{display:block;height:22px;border-radius:5px;background:var(--hm0);font-style:normal;font-size:12px;line-height:22px;text-align:center;color:var(--ink)}.hm .hc.dk{color:var(--paper);font-weight:600}
 :root{--hm0:color-mix(in srgb,var(--line) 55%,transparent)}
 body{text-wrap:pretty}.bpstat.q{display:grid;grid-template-columns:1fr 1fr}h1,h2,h3,h4,.obh{text-wrap:balance}
-.bpch .nh{opacity:.45}
+.bpch .nh,.lg .nh{--bpc:var(--bpdot)}.bpch .ha,.lg .ha{--bpc:var(--bpha)}
+.bpstat .lg{margin-right:5px;vertical-align:1px}.lg{display:inline-flex;align-items:center;gap:5px;margin-right:12px;white-space:nowrap}.lg i{width:7px;height:7px;border-radius:50%;background:var(--bpc)}
+:root{--bpha:#d07a55}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bpha:#e9a07f}}:root[data-theme=dark]{--bpha:#e9a07f}
 .cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -4px 16px;padding:0 4px 4px;scrollbar-width:none}.cards::-webkit-scrollbar{display:none}
 .cards .card{flex:0 0 100%;margin:0;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
 .cards:has(#card2Box:not([hidden])) .card{flex-basis:86%}
@@ -912,9 +914,10 @@ function bpTrend(es,days){const T=KB.bp_trend,end=today(),start=addDays(end,-(da
   for(const f of [0,1/3,2/3,1]){const i=Math.round(f*(days-1));g+=`<text x="${X(i).toFixed(1)}" y="${H-4}" text-anchor="${f===0?'start':f===1?'end':'middle'}" class="bpt">${mdY(addDays(start,i))}</text>`}
   const aria=[];
   for(const [k,a] of Object.entries(by).sort()){const lt=!a.some(r=>r.ha),i=Math.round((parseLocal(k)-parseLocal(start))/864e5),x=X(i).toFixed(1),as=avg(a.map(r=>r.s)),ad=avg(a.map(r=>r.d)),r0=dense?3:4;
+    g+=`<g class="${lt?'nh':'ha'}">`;
     if(a.length>1){const ys=Y(Math.max(...a.map(r=>r.s))).toFixed(1),yd=Y(Math.min(...a.map(r=>r.d))).toFixed(1),cw=dense?2:3;
       g+=`<line x1="${x}" x2="${x}" y1="${ys}" y2="${yd}" class="bpr"/><line x1="${(x-cw).toFixed(1)}" x2="${(+x+cw).toFixed(1)}" y1="${ys}" y2="${ys}" class="bpc"/><line x1="${(x-cw).toFixed(1)}" x2="${(+x+cw).toFixed(1)}" y1="${yd}" y2="${yd}" class="bpc"/>`}
-    g+=`<g${lt?' class="nh"':''}><line x1="${x}" x2="${x}" y1="${Y(as).toFixed(1)}" y2="${Y(ad).toFixed(1)}" class="bpl" stroke-width="${dense?2:3}"/><circle cx="${x}" cy="${Y(as).toFixed(1)}" r="${r0}" class="bps"/><circle cx="${x}" cy="${Y(ad).toFixed(1)}" r="${r0-.5}" class="bpd"/></g>`;
+    g+=`<line x1="${x}" x2="${x}" y1="${Y(as).toFixed(1)}" y2="${Y(ad).toFixed(1)}" class="bpl" stroke-width="${dense?2:3}"/><circle cx="${x}" cy="${Y(as).toFixed(1)}" r="${r0}" class="bps"/><circle cx="${x}" cy="${Y(ad).toFixed(1)}" r="${r0-.5}" class="bpd"/></g>`;
     if(a.length>1&&!dense)g+=`<text x="${x}" y="${(Y(Math.max(...a.map(r=>r.s)))-5).toFixed(1)}" text-anchor="middle" class="bpx">×${a.length}</text>`;
     (out.pts=out.pts||[]).push({i,as,ad,mx:Math.max(...a.map(r=>r.s)),mn:Math.min(...a.map(r=>r.d)),n:a.length,lt});
     aria.push(`${mdY(k)}，${a.length>1?`量了 ${a.length} 次：`:''}${a.map(r=>`${r.t} ${r.s}/${r.d}${r.p?`，脈搏 ${r.p}`:''}${r.ha?'':'（沒頭痛）'}`).join('；')}`)}
@@ -923,7 +926,7 @@ const rs_nh=t=>!!t.na;
 function bpTrendBody(es,days){const T=KB.bp_trend,t=bpTrend(es,days);
   if(!t.n)return`<p class="small mute" style="margin:0">${esc(T.copy.empty)}</p>`;
   const C=T.copy,both=t.ha&&t.na,hi=[`${t.hi.s}/${t.hi.d}`,C.st_hi.replace('{date}',mdY(t.hi.k))],st=both?[[t.ha,C.st_ha],[t.na,C.st_na],hi].concat(t.p?[[String(t.p),C.st_pulse]]:[]):[[`${t.s}/${t.d}`,C.st_avg],hi].concat(t.p?[[String(t.p),C.st_pulse]]:[]);
-  return`<div class="bpstat${st.length===4?' q':''}">${st.map(([v,l])=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div><p class="bpsub">${esc(C.sub.replace('{days}',t.days).replace('{n}',t.n)+(t.k?C.sub_over.replace('{k}',t.k):C.sub_none))}</p>${t.enough?t.svg+`<p class="bpkey">${esc(T.copy.legend)}${rs_nh(t)?esc(T.copy.legend_nh):''}</p>`:`<p class="small mute" style="margin:0 0 6px">${esc(T.copy.few.replace('{min}',T.min_readings))}</p>`}${why(T.why,T.source_ids)}`}
+  return`<div class="bpstat${st.length===4?' q':''}">${st.map(([v,l])=>`<div><b>${esc(v)}</b><span>${l===C.st_ha?'<i class="lg"><i class="ha"></i></i>':l===C.st_na?'<i class="lg"><i class="nh"></i></i>':''}${esc(l)}</span></div>`).join('')}</div><p class="bpsub">${esc(C.sub.replace('{days}',t.days).replace('{n}',t.n)+(t.k?C.sub_over.replace('{k}',t.k):C.sub_none))}</p>${t.enough?t.svg+`<p class="bpkey">${esc(T.copy.legend)}</p><p class="bpkey">${t.ha?`<span class="lg"><i class="ha"></i>${esc(T.copy.st_ha)}</span>`:''}${t.na?`<span class="lg"><i class="nh"></i>${esc(T.copy.st_na)}</span>`:''}</p>`:`<p class="small mute" style="margin:0 0 6px">${esc(T.copy.few.replace('{min}',T.min_readings))}</p>`}${why(T.why,T.source_ids)}`}
 function bpTrendHtml(es){const d=S.profile.bpDays===90?90:30;
   if(!es.some(e=>e.bp_systolic&&e.bp_diastolic))return'';
   return`<div class="obhrow"><h4 class="obh">${esc(KB.bp_trend.title)}</h4><div class="seg" role="group" aria-label="期間">${[30,90].map(n=>`<button type="button" data-bpdays="${n}" aria-pressed="${d===n}">${n} 天</button>`).join('')}</div></div>${bpTrendBody(es,d)}`}
@@ -1098,7 +1101,7 @@ async function buildCard2(r){const seq=++card2Seq,n=S.period,end=today(),start=a
   if(!tp&&!bt){S.card2=null;$('#card2Box').hidden=true;return}
   try{await Promise.all([document.fonts.load('400 34px "LXGW WenKai TC"'),document.fonts.load('400 16px "Noto Sans TC"'),document.fonts.load('500 16px "Noto Sans TC"')])}catch(e){}
   if(seq!==card2Seq)return;
-  const C={bg:'#f6f0e8',paper:'#fffcf8',ink:'#3b3330',mute:'#857770',line:'#ece2d7',bp:'#4f6f8f',cell:'#f1e9e0'};
+  const C={bg:'#f6f0e8',paper:'#fffcf8',ink:'#3b3330',mute:'#857770',line:'#ece2d7',bp:'#4f6f8f',bpha:'#d07a55',cell:'#f1e9e0'};
   const SER='"LXGW WenKai TC","Noto Sans TC",serif',SAN='"Noto Sans TC",system-ui,sans-serif',W=540,X=52,IW=W-X*2;
   const meas=document.createElement('canvas').getContext('2d');meas.font=`400 15px ${SAN}`;
   const tpl=tp?(tp.enough?tp.lines:[]).flatMap(t=>wrapText(meas,t,IW)):[];
@@ -1106,7 +1109,7 @@ async function buildCard2(r){const seq=++card2Seq,n=S.period,end=today(),start=a
   const bsub=bt?B.copy.sub.replace('{days}',n).replace('{n}',bt.n)+(bt.k?B.copy.sub_over.replace('{k}',bt.k):B.copy.sub_none):'';
   const CH=22,GAP=3,hmH=20+12*(CH+GAP)+24;
   const hA=tp?34+tpl.length*26+hmH+34:0,hB=bt?34+86+30+(bt.enough?200:0)+26:0;
-  const H=Math.round(150+hA+(tp&&bt?34:0)+hB+70);
+  const H=Math.round(150+hA+(tp&&bt?34:0)+hB+84);
   const S2=2,cv=document.createElement('canvas');cv.width=W*S2;cv.height=H*S2;const c=cv.getContext('2d');c.scale(S2,S2);
   const rr=(x,y,w,h,r0)=>{c.beginPath();c.moveTo(x+r0,y);c.arcTo(x+w,y,x+w,y+h,r0);c.arcTo(x+w,y+h,x,y+h,r0);c.arcTo(x,y+h,x,y,r0);c.arcTo(x,y,x+w,y,r0);c.closePath()};
   c.fillStyle=C.bg;c.fillRect(0,0,W,H);rr(24,24,W-48,H-48,28);c.fillStyle=C.paper;c.fill();
@@ -1128,7 +1131,7 @@ async function buildCard2(r){const seq=++card2Seq,n=S.period,end=today(),start=a
     c.textAlign='left';c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(T.copy.note,X,y+14);y+=34}
   if(tp&&bt){c.strokeStyle=C.line;c.lineWidth=1;c.beginPath();c.moveTo(X,y+10);c.lineTo(W-X,y+10);c.stroke();y+=34}
   if(bt){head(B.title);const tw=(IW-10*(tiles.length-1))/tiles.length;
-    tiles.forEach(([v,l],k)=>{const bx=X+k*(tw+10);rr(bx,y,tw,72,16);c.fillStyle=C.bg;c.fill();c.textAlign='center';c.fillStyle=C.ink;c.font=`400 ${tiles.length>3?22:26}px ${SER}`;c.fillText(v,bx+tw/2,y+36);c.fillStyle=C.mute;c.font=`400 12px ${SAN}`;c.fillText(l,bx+tw/2,y+58)});
+    tiles.forEach(([v,l],k)=>{const bx=X+k*(tw+10);rr(bx,y,tw,72,16);c.fillStyle=C.bg;c.fill();c.textAlign='center';c.fillStyle=C.ink;c.font=`400 ${tiles.length>3?22:26}px ${SER}`;c.fillText(v,bx+tw/2,y+36);c.fillStyle=C.mute;c.font=`400 12px ${SAN}`;{const dc=l===B.copy.st_ha?C.bpha:l===B.copy.st_na?C.bp:null,lw=c.measureText(l).width;if(dc){c.beginPath();c.arc(bx+tw/2-lw/2-4,y+54,3.5,0,Math.PI*2);c.fillStyle=dc;c.fill();c.fillStyle=C.mute;c.fillText(l,bx+tw/2+5,y+58)}else c.fillText(l,bx+tw/2,y+58)}});
     y+=86;c.textAlign='left';c.fillStyle=C.mute;c.font=`400 14px ${SAN}`;c.fillText(bsub,X,y+14);y+=30;
     alt.push(tiles.map(([v,l])=>`${l} ${v}`).join('，'),bsub);
     if(bt.enough){const Ht=170,L=34,top=y+8,Yv=v=>top+(bt.hi2-v)/(bt.hi2-bt.lo)*(Ht-30),Xi=i=>X+L+(i+.5)*(IW-L)/n;
@@ -1136,11 +1139,11 @@ async function buildCard2(r){const seq=++card2Seq,n=S.period,end=today(),start=a
       c.fillStyle=C.mute;c.font=`400 11px ${SAN}`;c.textAlign='right';for(const v of [130,80])c.fillText(String(v),X+L-6,Yv(v)+4);
       c.textAlign='center';for(const f of [0,1/3,2/3,1]){const i=Math.round(f*(n-1));c.textAlign=f===0?'left':f===1?'right':'center';c.fillText(mdY(addDays(start,i)),f===0?X+L:f===1?X+IW:Xi(i),top+Ht-4)}
       const r0=n>45?3:4;
-      for(const q of bt.pts||[]){const x=Xi(q.i);c.globalAlpha=q.lt?.45:1;c.strokeStyle=C.bp;
-        if(q.n>1){c.globalAlpha*=.6;c.lineWidth=1.5;c.beginPath();c.moveTo(x,Yv(q.mx));c.lineTo(x,Yv(q.mn));c.stroke();const cwd=n>45?2:3;for(const v of [q.mx,q.mn]){c.lineWidth=2;c.beginPath();c.moveTo(x-cwd,Yv(v));c.lineTo(x+cwd,Yv(v));c.stroke()}c.globalAlpha=q.lt?.45:1}
-        c.globalAlpha*=.6;c.lineWidth=n>45?2:3;c.lineCap='round';c.beginPath();c.moveTo(x,Yv(q.as));c.lineTo(x,Yv(q.ad));c.stroke();c.globalAlpha=q.lt?.45:1;
-        c.beginPath();c.arc(x,Yv(q.as),r0,0,Math.PI*2);c.fillStyle=C.bp;c.fill();c.beginPath();c.arc(x,Yv(q.ad),r0-.5,0,Math.PI*2);c.fillStyle=C.paper;c.fill();c.lineWidth=2;c.stroke();c.globalAlpha=1}
-      c.lineCap='butt';y+=200;c.textAlign='left';c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(B.copy.legend+(both?B.copy.legend_nh:''),X,y+6);y+=26}
+      for(const q of bt.pts||[]){const x=Xi(q.i),col=q.lt?C.bp:C.bpha;c.globalAlpha=1;c.strokeStyle=col;
+        if(q.n>1){c.globalAlpha*=.6;c.lineWidth=1.5;c.beginPath();c.moveTo(x,Yv(q.mx));c.lineTo(x,Yv(q.mn));c.stroke();const cwd=n>45?2:3;for(const v of [q.mx,q.mn]){c.lineWidth=2;c.beginPath();c.moveTo(x-cwd,Yv(v));c.lineTo(x+cwd,Yv(v));c.stroke()}c.globalAlpha=1}
+        c.globalAlpha*=.6;c.lineWidth=n>45?2:3;c.lineCap='round';c.beginPath();c.moveTo(x,Yv(q.as));c.lineTo(x,Yv(q.ad));c.stroke();c.globalAlpha=1;
+        c.beginPath();c.arc(x,Yv(q.as),r0,0,Math.PI*2);c.fillStyle=col;c.fill();c.beginPath();c.arc(x,Yv(q.ad),r0-.5,0,Math.PI*2);c.fillStyle=C.paper;c.fill();c.lineWidth=2;c.stroke();c.globalAlpha=1}
+      c.lineCap='butt';y+=200;c.textAlign='left';c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(B.copy.legend,X,y+6);{let lx=X+c.measureText(B.copy.legend).width+16;for(const [on,col,lab] of [[bt.ha,C.bpha,B.copy.st_ha],[bt.na,C.bp,B.copy.st_na]]){if(!on)continue;c.beginPath();c.arc(lx+4,y+1,4,0,Math.PI*2);c.fillStyle=col;c.fill();c.fillStyle=C.mute;c.fillText(lab,lx+12,y+6);lx+=12+c.measureText(lab).width+14}}y+=26}
     else{c.textAlign='left';c.fillStyle=C.mute;c.font=`400 13px ${SAN}`;c.fillText(B.copy.few.replace('{min}',B.min_readings),X,y+6);y+=26}}
   y=H-58;c.strokeStyle=C.line;c.lineWidth=1;c.beginPath();c.moveTo(X,y-22);c.lineTo(W-X,y-22);c.stroke();
   const ed=parseLocal(end);c.textAlign='left';c.fillStyle=C.mute;c.font=`400 12px ${SAN}`;c.fillText(`產生於 ${ed.getFullYear()}/${ed.getMonth()+1}/${ed.getDate()}　僅供參考，不能取代醫師診斷`,X,y);

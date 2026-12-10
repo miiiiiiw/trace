@@ -839,7 +839,7 @@ async def bponly(p):
     check(n == 2 and "近 90 天 2 筆" in obs, "疼痛 0 分的紀錄不算進熱力圖與筆數")
     st = await pg.locator("#observe .bpstat").text_content()
     check("頭痛時" in st and "148/94" in st and "沒頭痛時" in st and "124/79" in st, "血壓分成頭痛時／沒頭痛時兩個平均")
-    check(await pg.locator("#observe .bpch .nh").count() == 2 and "淡色是沒頭痛時量的" in obs, "沒頭痛時的血壓在圖上用淡色")
+    check(await pg.locator("#observe .bpch g.nh").count() == 2 and await pg.locator("#observe .bpch g.ha").count() == 2 and await pg.locator("#observe .bpkey .lg").count() == 2, "頭痛時與沒頭痛時的血壓用兩種顏色，圖說有兩個色點")
     await pg.goto(URL + "#report"); await pg.wait_for_timeout(600)
     rep = await pg.locator("#reportOut").text_content()
     check("發作次數2 次" in rep.replace(" ","").replace("2次","2 次") or "2 次" in rep, "摘要的發作次數不算 0 分紀錄")
