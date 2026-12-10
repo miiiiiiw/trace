@@ -767,6 +767,8 @@ async def textscale(p):
       return{h:h.getBoundingClientRect().height<lh,seg:bs.every(b=>b.getBoundingClientRect().height<parseFloat(getComputedStyle(b).fontSize)*2.6),tiles:ts.every(d=>d.scrollWidth<=d.clientWidth+1)}}""")
     check(r["h"] and r["seg"], "字放大 130%：血壓小標題與 30／90 天切換不被擠成兩行")
     check(r["tiles"], "字放大 130%：三格數字不超出格子")
+    gap = await pg.evaluate("(()=>{const h=[...document.querySelectorAll('#observe .hm b.hh')].find(b=>b.textContent==='20–22'),c=h&&h.nextElementSibling;return h&&c?c.getBoundingClientRect().left-h.getBoundingClientRect().right:-1})()")
+    check(gap >= 2, "字放大 130%：熱力圖的時段標籤不貼住格子")
     check("pretty" in await pg.evaluate("getComputedStyle(document.querySelector('#observe p')).textWrap||getComputedStyle(document.querySelector('#observe p')).textWrapStyle||''"), "內文開啟防孤字換行（text-wrap: pretty）")
     await browser.close()
 
@@ -835,6 +837,10 @@ async def bponly(p):
     rep = await pg.locator("#reportOut").text_content()
     check("發作次數2 次" in rep.replace(" ","").replace("2次","2 次") or "2 次" in rep, "摘要的發作次數不算 0 分紀錄")
     check("每一次的紀錄（4）" in rep, "摘要的逐次紀錄仍列出只記血壓的那幾筆")
+    check("只記血壓" in rep and "0 分" not in rep, "0 分的紀錄顯示「只記血壓」")
+    check(await pg.locator("#reportOut .hm").count() == 1, "摘要頁也有熱力圖")
+    txt = await pg.evaluate("reportText()") if await pg.evaluate("typeof reportText==='function'") else ""
+    if txt: check("每一次的紀錄：" in txt and "只記血壓" in txt, "傳出文字列出全部紀錄，0 分寫「只記血壓」")
     await browser.close()
 
 async def timepat(p):
@@ -864,7 +870,8 @@ async def timepat(p):
     check("從什麼時候開始痛" not in await pg.inner_text("#form"), "已經有紀錄後不再提示改時間")
     await pg.goto(URL + "#report"); await pg.wait_for_timeout(600)
     await pg.evaluate("[...document.querySelectorAll('#v-report label')].find(b=>/90/.test(b.textContent))?.click()"); await pg.wait_for_timeout(600)
-    check("時間規律" in await pg.inner_text("#reportOut"), "摘要列出時間規律")
+    rep_t = await pg.inner_text("#reportOut")
+    check("什麼時候發作" in rep_t and "7–10 點之間發作" in rep_t and await pg.locator("#reportOut .hm").count() == 1, "摘要有「什麼時候發作」：結論句與熱力圖")
     await browser.close()
 
 

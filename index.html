@@ -466,7 +466,7 @@ function metrics(){const t=today(),w30=win(t,30),w7=win(t,7),p30=win(addDays(t,-
   let om=0;for(let i=0;i<12;i++){const w=i?win(addDays(t,-30*i),30):w30;if(overuse(w))om++;else break}
   const nr=k=>S.entries.some(e=>ekey(e)===k&&(e.meds||[]).length&&e.relief_2h==='沒什麼改善');let k=t;if(!nr(k))k=addDays(t,-1);let st=0;while(nr(k)&&st<60){st++;k=addDays(k,-1)}
   const tm=typeMatches(w90.es.filter(e=>+e.intensity>0));
-  return{w30,w7,p30,w90,tm,headache_days_30d:w30.hd,med_days_30d_simple:w30.simple,med_days_30d_combination:w30.combination,med_days_30d_specific:w30.specific,med_days_30d_any:w30.any,med_classes_30d:w30.classes,med_days_7d_any:w7.any,overuse_months:om,consecutive_med_days_no_relief:st,trend_30d_vs_prev:p30.hd?w30.hd/p30.hd:0,entry_count_90d:w90.es.length,bp_high_count_30d:w30.es.filter(e=>(+e.bp_systolic||0)>=130||(+e.bp_diastolic||0)>=80).length,type_match_ratio:tm.best?tm.best.ratio:0,unusual_days_30d:new Set(w30.es.filter(unusual).map(ekey)).size}}
+  return{w30,w7,p30,w90,tm,headache_days_30d:w30.hd,med_days_30d_simple:w30.simple,med_days_30d_combination:w30.combination,med_days_30d_specific:w30.specific,med_days_30d_any:w30.any,med_classes_30d:w30.classes,med_days_7d_any:w7.any,overuse_months:om,consecutive_med_days_no_relief:st,trend_30d_vs_prev:p30.hd?w30.hd/p30.hd:0,entry_count_90d:w90.es.filter(e=>+e.intensity>0).length,bp_high_count_30d:w30.es.filter(e=>(+e.bp_systolic||0)>=130||(+e.bp_diastolic||0)>=80).length,type_match_ratio:tm.best?tm.best.ratio:0,unusual_days_30d:new Set(w30.es.filter(unusual).map(ekey)).size}}
 const metricOnly=r=>!JSON.stringify(r.condition).includes('"field"');
 function notices(m){const out=[];
   for(const f of KB.red_flags){let hit=false;
@@ -883,11 +883,12 @@ const flagHtml=(e,cls)=>flagTxt(e)?`<div class="${cls} flg${flagEm(e)?' em':''}"
 const medLine=e=>{const m=(e.meds||[]).map(x=>x.name).join('、');if(!m)return'沒吃藥';return e.relief_2h?`${m}，2 小時後${e.relief_2h==='沒什麼改善'?'沒什麼改善':e.relief_2h}`:m};
 /* 換行只發生在逗號、頓號後，不把「氣壓持平」這種詞拆開 */
 const nw=t=>String(t).split(/(?<=[，、。])/).map(x=>`<span class="nw">${esc(x)}</span>`).join('');
+const BPO=e=>!(+e.intensity>0),scoreTxt=e=>BPO(e)?KB.bp_trend.copy.bp_only:`${e.intensity} 分，${ANC(e.intensity)}`;
 function entHtml(e){
   const id=esc(e.id),t=esc(String(e.start_time).slice(11,16));
-  return`<div class="ent rec sw"><div class="swa"><button data-del="${id}" tabindex="-1">刪除</button><button data-edit="${id}" tabindex="-1">修改</button></div><div class="swb" data-open="${id}" role="button" tabindex="0" aria-label="${t}，${esc(e.intensity)} 分。點一下修改，向左滑可以刪除"><div class="ehd"><div class="et"><span class="etime">${t}</span><span class="hand escore">${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</span>${e.sample?'<span class="pill off">範例</span>':''}</div></div><div class="ebd">${flagHtml(e,'meta')}${where(e)?`<div class="meta">${nw(where(e))}</div>`:''}<div class="meta">${nw(medLine(e))}</div>${bpTxt(e)?`<div class="meta">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,true)?`<div class="meta">${nw(wxTxt(e,true))}</div>`:''}${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div></div></div>`}
+  return`<div class="ent rec sw"><div class="swa"><button data-del="${id}" tabindex="-1">刪除</button><button data-edit="${id}" tabindex="-1">修改</button></div><div class="swb" data-open="${id}" role="button" tabindex="0" aria-label="${t}，${esc(scoreTxt(e))}。點一下修改，向左滑可以刪除"><div class="ehd"><div class="et"><span class="etime">${t}</span><span class="hand escore">${esc(scoreTxt(e))}</span>${e.sample?'<span class="pill off">範例</span>':''}</div></div><div class="ebd">${flagHtml(e,'meta')}${where(e)?`<div class="meta">${nw(where(e))}</div>`:''}<div class="meta">${nw(medLine(e))}</div>${bpTxt(e)?`<div class="meta">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,true)?`<div class="meta">${nw(wxTxt(e,true))}</div>`:''}${e.note?`<div class="small">${esc(e.note)}</div>`:''}</div></div></div>`}
 function subHtml(e){const st=String(e.start_time);
-  return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(e.intensity)} 分，${esc(ANC(e.intensity))}</b></div>${flagHtml(e,'sx')}${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="sx">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,false)?`<div class="sx">${esc(wxTxt(e,false))}</div>`:''}</div></div>`}
+  return`<div class="si"><div class="sd">${+st.slice(5,7)}/${+st.slice(8,10)}<span>${esc(st.slice(11,16))}</span></div><div class="sm"><div><b>${esc(scoreTxt(e))}</b></div>${flagHtml(e,'sx')}${where(e)?`<div class="sx">${esc(where(e))}</div>`:''}<div class="sx">${esc(medLine(e))}</div>${bpTxt(e)?`<div class="sx">${esc(bpTxt(e))}</div>`:''}${wxTxt(e,false)?`<div class="sx">${esc(wxTxt(e,false))}</div>`:''}</div></div>`}
 /* ---------- 頭痛時的血壓：一天一條（當天平均），量兩次以上加淡淡的範圍線與 ×n；照實際日期排列、不連線 ---------- */
 function bpTrend(es,days){const T=KB.bp_trend,end=today(),start=addDays(end,-(days-1));
   const rs=es.filter(e=>{const k=ekey(e);return k>=start&&k<=end&&Array.isArray(readBP(e.bp_systolic,e.bp_diastolic))}).map(e=>({k:ekey(e),t:String(e.start_time).slice(11,16),s:+e.bp_systolic,d:+e.bp_diastolic,p:+e.pulse||0,ha:+e.intensity>0,e}));
@@ -949,8 +950,8 @@ function timePat(es,days){const T=KB.time_patterns,C=T.copy,hr=e=>+String(e.star
   const nh=es.filter(e=>hr(e)<6).map(e=>+String(e.start_time).slice(11,13)+ +String(e.start_time).slice(14,16)/60).sort((a,b)=>a-b);
   for(let i=0;i<nh.length;i++){if(nh.filter(h=>h>=nh[i]&&h<=nh[i]+2).length>=T.night_cluster_min){out.lines.push(C.night);break}}
   return out}
-function tpHtml(es,days){const T=KB.time_patterns,t=timePat(es,days);
-  const head=`<h4 class="obh">${esc(T.copy.title)}</h4>`;
+function tpHtml(es,days){return`<h4 class="obh">${esc(KB.time_patterns.copy.title)}</h4>`+tpBody(es,days)}
+function tpBody(es,days){const T=KB.time_patterns,t=timePat(es,days),head='';
   if(!t.n)return head+`<p class="small mute" style="margin:0">${esc(T.copy.empty)}</p>`;
   const G=t.grid,mx=Math.max(1,...G.flat()),W='一二三四五六日',cs=W.split('').map((_,d)=>G.reduce((a,r)=>a+r[d],0)),rs=G.map(r=>r.reduce((a,b)=>a+b,0));
   const cell=c=>{const x=c?Math.round(18+52*c/mx):0;return`<i class="hc${x>42?' dk':''}"${c?` style="background:color-mix(in srgb,var(--ink) ${x}%,var(--hm0))"`:''}>${c||''}</i>`};
@@ -977,9 +978,10 @@ function renderReport(){const r=reportData(S.period);$('#bkLast').textContent=ba
   if(!has){$('#cardBox').hidden=true;S.card=null;$('#reportOut').innerHTML=`<div class="empty">${art('empty-first',200,200)}<b>這段期間還沒有紀錄。</b><span>${S.entries.length?'換成較長的期間看看。':'下次頭痛時，按下方「記一筆」就好。'}</span></div>`;return}
   buildCard(r);
   const line=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
-  $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}${(t=>t.card?line('時間規律',esc(t.card)):'')(timePat(r.es,S.period))}</div><details class="more inl"><summary>每一次的紀錄（${r.all.length}）</summary><div class="sub">${r.all.map(subHtml).join('')}</div></details></div>
-    ${(fe=>fe.length?`<div class="row"><h3 class="rh">出現過的警訊</h3><div class="kv">${[...fe].reverse().map(e=>`<div><span class="flg${flagEm(e)?' em':''}">${esc(flagTxt(e))}</span><b>${esc(dTxt(e.start_time))}</b></div>`).join('')}</div><p class="kvnote">看診時記得告訴醫師這幾次</p></div>`:'')(r.es.filter(e=>flagTxt(e)))}
+  $('#reportOut').innerHTML=`<div class="row"><h3 class="rh">重點數字</h3><div class="kv">${line('頭痛天數',r.w.hd+' 天')}${line('發作次數',r.es.length+' 次')}${line('平均疼痛程度',`${r.avg} / 10，約${r.avgAnc}`)}${line('最痛的一次',r.maxTxt)}${line('吃藥天數',r.mdt)}${line('單方／複方／專用藥',`${r.w.simple}／${r.w.combination}／${r.w.specific} 天`)}</div><details class="more inl"><summary>每一次的紀錄（${r.all.length}）</summary><div class="sub">${r.all.map(subHtml).join('')}</div></details></div>
+    ${(fe=>fe.length?`<div class="row"><h3 class="rh">出現過的警訊</h3><div class="kv">${[...fe].reverse().map(e=>`<div><span class="flg${flagEm(e)?' em':''}">${esc(flagTxt(e))}</span><b>${esc(dTxt(e.start_time))}</b></div>`).join('')}</div><p class="kvnote">看診時記得告訴醫師這幾次</p></div>`:'')(r.all.filter(e=>flagTxt(e)))}
     ${r.md.length?`<div class="row"><h3 class="rh">吃了哪些藥</h3>${kvRows(r.md,'天')}${Object.keys(r.rel).length?`<p class="kvnote">吃完 2 小時後：${Object.entries(r.rel).map(([k,v])=>`${esc(k)} ${v} 次`).join('，')}</p>`:''}</div>`:''}
+    ${r.es.length?`<div class="row"><h3 class="rh">${esc(KB.time_patterns.copy.title)}</h3>${tpBody(r.es,S.period)}</div>`:''}
     ${r.bp?`<div class="row"><h3 class="rh">${esc(KB.bp_trend.title)}</h3>${bpTrendBody(r.all,S.period)}</div>`:''}
     ${r.sym.length?`<div class="row"><h3 class="rh">伴隨症狀</h3>${kvRows([...r.sym].sort((x,y)=>y[1]-x[1]),'次')}</div>`:''}
     ${(()=>{const o=wxObs(S.period,true);return o?`<div class="row"><h3 class="rh">天氣</h3><p style="margin:6px 0 0">${esc(o)}</p><p class="kvnote">近 ${S.period} 天，用頭痛當時的氣壓和 24 小時前比較</p>${why(W().copy.more,W().source_ids)}</div>`:''})()}
@@ -994,8 +996,8 @@ function reportText(){const r=reportData(S.period),L=[];
   const bg=KB.red_flags.filter(f=>S.profile.bg[f.id]).map(f=>f.label);if(bg.length)L.push('其他狀況：'+bg.join('；'));
   const wo=wxObs(S.period,true);if(wo)L.push('天氣：'+wo);
   const tp=timePat(r.es,S.period);if(tp.card)L.push('時間規律：'+tp.card);
-  const fe=r.es.filter(e=>flagTxt(e));if(fe.length)L.push('出現過的警訊：'+[...fe].reverse().map(e=>`${dTxt(e.start_time)} ${flagTxt(e)}`).join('；'));
-  L.push('','每次發作：');for(const e of r.es)L.push(`${dTxt(e.start_time)}　${e.intensity} 分（${ANC(e.intensity)}）${flagTxt(e)?'，警訊：'+flagTxt(e):''}${where(e)?'，'+where(e):''}，${medLine(e)}${bpTxt(e)?'，'+bpTxt(e):''}${wxTxt(e,false)?'，'+wxTxt(e,false):''}`);
+  const fe=r.all.filter(e=>flagTxt(e));if(fe.length)L.push('出現過的警訊：'+[...fe].reverse().map(e=>`${dTxt(e.start_time)} ${flagTxt(e)}`).join('；'));
+  L.push('','每一次的紀錄：');for(const e of r.all)L.push(`${dTxt(e.start_time)}　${BPO(e)?KB.bp_trend.copy.bp_only:`${e.intensity} 分（${ANC(e.intensity)}）`}${flagTxt(e)?'，警訊：'+flagTxt(e):''}${where(e)?'，'+where(e):''}，${medLine(e)}${bpTxt(e)?'，'+bpTxt(e):''}${wxTxt(e,false)?'，'+wxTxt(e,false):''}`);
   L.push('','僅供參考，不能取代醫師診斷');
   return L.join('\n')}
 
@@ -1043,7 +1045,7 @@ async function buildCard(r){const seq=++cardSeq,n=S.period,end=today(),start=add
   const W=540,X=52,IW=W-X*2,cols=10,rows=Math.ceil(n/cols),cellW=IW/cols,dot=n<=10?34:n<=30?28:18,lab=n<=30,rowH=n<=30?dot+30:dot+8;
   const meas=document.createElement('canvas').getContext('2d');meas.font=`400 15px ${SAN}`;
   const info=[[`最痛：${r.maxTxt}`],...wxCardLines(n),[`單方 ${r.w.simple} 天，複方 ${r.w.combination} 天，專用藥 ${r.w.specific} 天`]];
-  if(r.bp)info.push([`${KB.bp_trend.title}：量了 ${r.bp.n} 次，平均 ${r.bp.s}/${r.bp.d}`]);
+  if(r.bp){const bt=bpTrend(r.all,S.period);info.push([bt.ha&&bt.na?`${KB.bp_trend.title}：頭痛時 ${bt.ha}，沒頭痛時 ${bt.na}`:`${KB.bp_trend.title}：量了 ${r.bp.n} 次，平均 ${r.bp.s}/${r.bp.d}`])};
   {const tp=timePat(r.w.es,n);if(tp.card)info.push(['時間規律：'+tp.card])}
   const sym=[...r.sym].sort((a,b)=>b[1]-a[1]).slice(0,3);if(sym.length)info.push(['常一起出現：'+sym.map(([k,v])=>`${k} ${v} 次`).join('、')]);
   const infoLines=info.flatMap(([t,m])=>{meas.font=`400 ${m?13:15}px ${SAN}`;return wrapText(meas,t,IW).map((x,i)=>[x,m,i])});
