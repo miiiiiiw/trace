@@ -7,24 +7,27 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_assets import route_fonts, ensure_fonts
 
 FPS = 30
-DUR = 70.0
-# 第十一版插入兩段：I1 血壓圖（原 47.3 起 4 秒）、I2 滑到第 2 張卡（原 48.9 起 3 秒）。N：原時間→影片時間；W：影片時間→原時間（插入段停住）
-I1, D1, I2, D2 = 47.3, 4.0, 48.9, 3.0
-def N(o): return o if o < I1 else (o + D1 if o < I2 else o + D1 + D2)
+DUR = 73.5
+# 插入段（原時間, 長度）：I0 記一筆往下填血壓、I1 血壓圖、I2 滑到第 2 張卡。N：原時間→影片時間；W：影片時間→原時間（插入段停住）
+INS = [(31.8, 3.5), (47.3, 4.0), (48.9, 3.0)]
+def N(o): return o + sum(d for a, d in INS if o >= a)
 def W(T):
-    if T < I1: return T
-    if T < I1 + D1: return I1
-    if T < I2 + D1: return T - D1
-    if T < I2 + D1 + D2: return I2
-    return T - D1 - D2
+    off = 0
+    for a, d in INS:
+        if T < a + off: return T - off
+        if T < a + off + d: return a
+        off += d
+    return T - off
+def S0(i): return INS[i][0] + sum(d for _, d in INS[:i])   # 第 i 段插入在影片裡的開始時間
+D1, D2 = INS[1][1], INS[2][1]
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PORT = 8766
 BASE = f"http://localhost:{PORT}"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 os.makedirs(OUT, exist_ok=True)
 # scene boundaries (seconds) -> one mp4 per scene
-SCENES = [(0, 7), (7, 15.8), (15.8, 22.4), (22.4, 33.0), (33.0, 40.2), (40.2, 51.6), (51.6, 59.0), (59.0, 65.4), (65.4, 70)]
-KEYS = [45.5, 48.0, 50.0, 52.0, 53.6, 55.0, 56.5, 59.5, 64.0, 68.0]
+SCENES = [(0, 7), (7, 15.8), (15.8, 22.4), (22.4, 36.5), (36.5, 43.7), (43.7, 55.1), (55.1, 62.5), (62.5, 68.9), (68.9, 73.5)]
+KEYS = [31.5, 32.6, 33.3, 34.6, 36.4, 50.0, 57.0]
 
 SCALE, PX, PY = 1.62, 224, 460
 
@@ -183,7 +186,28 @@ async def main(mode):
             await once("fly", 49.2, fly)
 
         async def ins(T):
+            # I0：記一筆往下帶到血壓欄，點一下、一個字一個字填 146/94
+            s0 = S0(0)
+            if s0 <= T < s0 + INS[0][1]:
+                if "bpf_y" not in st:
+                    st["bpf_y0"] = await app.evaluate("scrollY")
+                    st["bpf_y"] = await scroll_to("#bpS", 0.42)
+                k = ease((T - (s0 + .1)) / .9)
+                await app.evaluate(f"scrollTo(0,{st['bpf_y0'] + k * (st['bpf_y'] - st['bpf_y0']):.1f})")
+                if T >= s0 + 1.0 and "bpf_tap" not in st:
+                    st["bpf_tap"] = True
+                    r = await rect("#bpS")
+                    r2 = await rect("#bpD")
+                    await pg.evaluate("k=>{window.FING.push(...k);window.FING.sort((a,b)=>(a.t??a.t0)-(b.t??b.t0))}", [
+                        {"k": "tap", "t": s0 + 1.2, "x": PX + r[0] * SCALE, "y": PY + r[1] * SCALE},
+                        {"k": "tap", "t": s0 + 2.0, "x": PX + r2[0] * SCALE, "y": PY + r2[1] * SCALE}])
+                    await pg.evaluate("k=>window.CAM.push(k)", {"a": s0 + .95, "b": s0 + 1.6, "c": s0 + 2.85, "d": s0 + 3.45, "s": 1.35, "ty": 1060, "f": [540, PY + r[1] * SCALE]})
+                for j, (tt, sel, val) in enumerate(((1.4, "#bpS", "1"), (1.6, "#bpS", "14"), (1.8, "#bpS", "146"), (2.1, "#bpD", "9"), (2.3, "#bpD", "94"))):
+                    if T >= s0 + tt and f"bpk{j}" not in st:
+                        st[f"bpk{j}"] = True
+                        await app.evaluate("([s,v])=>{const e=document.querySelector(s);e.focus({preventScroll:true});e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}", [sel, val])
             # I1：熱力圖之後往下到血壓圖，鏡頭推近、停
+            I1 = S0(1)
             if I1 <= T < I1 + D1:
                 if "bp_y" not in st:
                     st["bp_y0"] = await app.evaluate("scrollY")
@@ -195,7 +219,7 @@ async def main(mode):
                     r = await rect("#observe .bpch")
                     await pg.evaluate("k=>window.CAM.push(k)", {"a": I1 + 1.2, "b": I1 + 2.0, "c": I1 + 3.25, "d": I1 + 3.9, "s": 1.3, "ty": 1060, "f": [PX + r[0] * SCALE, PY + r[1] * SCALE]})
             # I2：摘要頁把卡片往左滑，露出第 2 張，停一下再滑回來
-            s2 = I2 + D1
+            s2 = S0(2)
             if s2 <= T < s2 + D2:
                 if "row" not in st:
                     r = await rect("#cardBox")
