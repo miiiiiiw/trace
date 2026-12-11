@@ -67,7 +67,7 @@ def card_assets(im):
 
 
 def water(T=73.5, sr=48000):
-    n = sr * T; rng = np.random.default_rng(7); t = np.arange(n) / sr; ch = []
+    n = int(sr * T); rng = np.random.default_rng(7); t = np.arange(n) / sr; ch = []
     def brown(n):
         b = np.cumsum(rng.standard_normal(n)); b -= np.convolve(b, np.ones(4801) / 4801, "same"); return b / np.abs(b).max()
     for c in range(2):
